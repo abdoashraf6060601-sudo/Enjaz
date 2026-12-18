@@ -1,0 +1,15 @@
+ENJAZ MAP UPDATE V89
+
+- Added MapLibre GL JS 5.6.2 assets.
+- Customer checkout map now uses OpenFreeMap Liberty vector style as the primary map when Google Maps is not configured.
+- Added vector delivery-zone polygons, draggable delivery marker, map navigation/geolocation controls, and Photon Arabic/English place search integration.
+- Added a 12-second style-load fallback to the existing Leaflet/OpenStreetMap map if the vector style does not load.
+- Courier tracking map now uses the same OpenFreeMap/MapLibre style, with a courier marker and Leaflet fallback when MapLibre is unavailable.
+- Admin delivery-zone polygon drawing remains on Leaflet/Leaflet.draw to preserve its existing editing workflow.
+- Added MapLibre-specific styling and bumped app.js cache version to 89.0.
+
+Validation performed:
+- node --check passed for app.js, enjaz_v61.js, i18n.js, config.js, and sw.js.
+- index.html duplicate-ID scan passed.
+- Confirmed MapLibre initialization, courier tracking integration, Leaflet fallback, and admin drawing references are present.
+- Browser-based live render test could not run because the local browser runtime blocked localhost navigation; real-device map loading and Arabic village coverage remain to be checked.
