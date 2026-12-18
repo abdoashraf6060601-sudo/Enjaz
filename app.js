@@ -1664,7 +1664,7 @@ await loadAdmin()})}
 
 function applyProductListFilters(listId,searchId,statusId,rows){const q=($(searchId)?.value||'').trim().toLocaleLowerCase('ar');
 const status=$(statusId)?.value||'all';
-const filtered=rows.filter(x=>(!q||String(x.name||'').toLocaleLowerCase('ar').includes(q))&&(status==='all'||(status==='available'?x.is_available:status==='hidden'?!x.is_available:status==='unclassified'?String(x.category||'غير مصنف')==='غير مصنف':status==='classified'?String(x.category||'غير مصنف')!=='غير مصنف':true)));
+const filtered=rows.filter(x=>(!q||String(x.name||'').toLocaleLowerCase('ar').includes(q))&&(status==='all'||(status==='available'?x.is_available:!x.is_available)));
 const host=$(listId);
 if(!host)return;
 host.querySelectorAll('[data-product-list-item]').forEach(el=>{el.hidden=!filtered.some(x=>x.id===el.dataset.productListItem)})}
@@ -2099,27 +2099,34 @@ const price=Number(m[1].replace(',','.'));
 name=name.replace(/[|:：\-–—.]+$/,'').trim();
 if(!name||!Number.isFinite(price)||price<=0)continue;
 if(!rows.some(x=>x.name===name&&x.price===price))rows.push({name,price})}return rows}
-let menuDraftFilter='all';
-function renderMenuRows(){const root=$('menuRows'),tools=$('menuDraftTools');
-if(!root)return;
-const total=menuDraft.length,classified=menuDraft.filter(r=>String(r.category||'غير مصنف')!=='غير مصنف').length,unclassified=total-classified,needsReview=menuDraft.filter(r=>r.needsReview||!String(r.name||'').trim()||!(Number(r.price)>0)).length;
-const visible=menuDraft.map((r,i)=>({...r,_index:i})).filter(r=>menuDraftFilter==='all'||(menuDraftFilter==='classified'?String(r.category||'غير مصنف')!=='غير مصنف':menuDraftFilter==='unclassified'?String(r.category||'غير مصنف')==='غير مصنف':menuDraftFilter==='review'?(r.needsReview||!String(r.name||'').trim()||!(Number(r.price)>0)):true));
-if(tools){const shopId=$('menuShop')?.value;const cats=shopCategories.filter(c=>c.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
-tools.innerHTML=`<div class="menu-draft-stats"><span>إجمالي الأصناف <b>${total}</b></span><span class="is-classified">مصنف <b>${classified}</b></span><span class="is-unclassified">غير مصنف <b>${unclassified}</b></span><span class="needs-review">يحتاج مراجعة <b>${needsReview}</b></span></div><div class="menu-draft-actions"><label class="menu-select-all"><input type="checkbox" id="menuSelectVisible"> تحديد الظاهر</label><select id="menuDraftFilter"><option value="all" ${menuDraftFilter==='all'?'selected':''}>عرض كل الأصناف (${total})</option><option value="unclassified" ${menuDraftFilter==='unclassified'?'selected':''}>غير مصنف (${unclassified})</option><option value="classified" ${menuDraftFilter==='classified'?'selected':''}>تم تصنيفه (${classified})</option><option value="review" ${menuDraftFilter==='review'?'selected':''}>يحتاج مراجعة (${needsReview})</option></select><select id="menuDraftTarget"><option value="">اختر القسم للمحدد…</option>${cats.filter(c=>c.name!=='غير مصنف').map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}</select><button type="button" class="secondary" id="menuApplyBulkCategory">تطبيق على المحدد</button></div><p class="hint">اختار عدة أصناف مرة واحدة وعيّنها لقسم واحد. تقدر تعرض غير المصنف فقط عشان تكمّل الباقي.</p>`;
-$('menuDraftFilter').onchange=e=>{menuDraftFilter=e.target.value;renderMenuRows()};
-$('menuSelectVisible').onchange=e=>{visible.forEach(r=>menuDraft[r._index]._selected=e.target.checked);renderMenuRows()};
-$('menuApplyBulkCategory').onclick=()=>{const category=$('menuDraftTarget')?.value,selected=menuDraft.filter(r=>r._selected);if(!selected.length)return toast('حدد صنفًا واحدًا على الأقل.');if(!category)return toast('اختار القسم اللي هتنقل له الأصناف.');selected.forEach(r=>{r.category=category;r._selected=false});toast(`تم تصنيف ${selected.length} صنف في «${category}».`);renderMenuRows()};
-}
-root.innerHTML=visible.map(r=>{const i=r._index,cat=String(r.category||'غير مصنف'),classifiedNow=cat!=='غير مصنف';return `<div class="menu-row ${classifiedNow?'menu-row-classified':'menu-row-unclassified'}"><label class="menu-draft-check"><input type="checkbox" data-menu-select="${i}" ${r._selected?'checked':''} aria-label="تحديد ${esc(r.name||'الصنف')}"></label><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة"><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر"><select data-menu-category="${i}">${menuCategoryOptions(cat,$('menuShop')?.value)}</select><span class="menu-classification-status ${classifiedNow?'done':'pending'}">${classifiedNow?'✓ مصنف':'○ غير مصنف'}</span><button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">×</button><small class="menu-confidence">${r.needsReview?'⚠️ راجع الاسم أو السعر':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div>`}).join('')||'<p class="hint">لا توجد أصناف في هذا العرض.</p>';
-root.querySelectorAll('[data-menu-select]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuSelect)]._selected=x.checked;renderMenuRows()});
-root.querySelectorAll('[data-menu-name]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuName)].name=x.value});
-root.querySelectorAll('[data-menu-price]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuPrice)].price=x.value});
-root.querySelectorAll('[data-menu-category]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuCategory)].category=x.value;renderMenuRows()});
-root.querySelectorAll('[data-menu-remove]').forEach(x=>x.onclick=()=>{menuDraft.splice(Number(x.dataset.menuRemove),1);renderMenuRows()});
-$('menuReview').hidden=false;
-}
-
 let menuDraft=[];
+let menuSelectedIndexes=new Set();
+let menuReviewFilter='all';
+function menuRowNeedsReview(row){return !!row.needsReview||!String(row.name||'').trim()||!(Number(row.price)>0)}
+function menuRowIsClassified(row){return String(row.category||'غير مصنف').trim()!=='غير مصنف'}
+function updateMenuReviewStats(){
+ const total=menuDraft.length,classified=menuDraft.filter(menuRowIsClassified).length,review=menuDraft.filter(menuRowNeedsReview).length,unclassified=total-classified;
+ const values={menuStatTotal:total,menuStatClassified:classified,menuStatUnclassified:unclassified,menuStatReview:review};
+ Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el)el.textContent=value});
+ const count=$('menuSelectedCount');if(count)count.textContent=`المحدد: ${menuSelectedIndexes.size}`;
+ const visible=[...document.querySelectorAll('#menuRows [data-menu-select]')];
+ const all=$('menuSelectVisible');if(all){const selected=visible.filter(x=>x.checked).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length}
+}
+function renderMenuRows(){const root=$('menuRows');if(!root)return;
+ const shopId=$('menuShop')?.value;
+ const bulkCategory=$('menuBulkCategory');if(bulkCategory)bulkCategory.innerHTML=menuCategoryOptions('غير مصنف',shopId);
+ const filtered=menuDraft.map((row,index)=>({row,index})).filter(({row})=>menuReviewFilter==='all'||(menuReviewFilter==='unclassified'&&!menuRowIsClassified(row))||(menuReviewFilter==='classified'&&menuRowIsClassified(row))||(menuReviewFilter==='review'&&menuRowNeedsReview(row)));
+ root.innerHTML=filtered.map(({row:r,index:i})=>{const needsReview=menuRowNeedsReview(r),classified=menuRowIsClassified(r);return `<div class="menu-row ${needsReview?'menu-row-review':''}" data-menu-index="${i}"><label class="menu-select-cell"><input type="checkbox" data-menu-select="${i}" ${menuSelectedIndexes.has(i)?'checked':''} aria-label="تحديد ${esc(r.name||'الصنف '+(i+1))}"></label><div class="menu-item-main"><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة" aria-label="اسم الوجبة"><small class="menu-confidence">${needsReview?'⚠️ يحتاج مراجعة':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر" aria-label="السعر"><select data-menu-category="${i}" aria-label="قسم الصنف">${menuCategoryOptions(r.category||'غير مصنف',shopId)}</select><span class="menu-row-status ${classified?'is-classified':'is-unclassified'}">${classified?'مصنف':'غير مصنف'}</span><div class="menu-row-actions">${needsReview?`<button class="secondary" type="button" data-menu-reviewed="${i}">تمت المراجعة</button>`:''}<button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">حذف</button></div></div>`}).join('')||'<p class="hint menu-empty">لا توجد أصناف في الفلتر ده.</p>';
+ root.querySelectorAll('[data-menu-select]').forEach(x=>x.onchange=()=>{const i=Number(x.dataset.menuSelect);if(x.checked)menuSelectedIndexes.add(i);else menuSelectedIndexes.delete(i);updateMenuReviewStats()});
+ root.querySelectorAll('[data-menu-name]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuName)].name=x.value;updateMenuReviewStats()});
+ root.querySelectorAll('[data-menu-price]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuPrice)].price=x.value;updateMenuReviewStats()});
+ root.querySelectorAll('[data-menu-category]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuCategory)].category=x.value;renderMenuRows()});
+ root.querySelectorAll('[data-menu-reviewed]').forEach(x=>x.onclick=()=>{const row=menuDraft[Number(x.dataset.menuReviewed)];if(!String(row.name||'').trim()||!(Number(row.price)>0))return toast('اكتب اسم الصنف وسعره الصحيح الأول.');row.needsReview=false;renderMenuRows()});
+ root.querySelectorAll('[data-menu-remove]').forEach(x=>x.onclick=()=>{const removed=Number(x.dataset.menuRemove);menuDraft.splice(removed,1);menuSelectedIndexes=new Set([...menuSelectedIndexes].filter(i=>i!==removed).map(i=>i>removed?i-1:i));renderMenuRows()});
+ updateMenuReviewStats();$('menuReview').hidden=false}
+function applyMenuBulkCategory(){const category=$('menuBulkCategory')?.value;if(!category)return toast('اختار القسم المطلوب.');const indexes=[...menuSelectedIndexes].filter(i=>i>=0&&i<menuDraft.length);if(!indexes.length)return toast('حدد صنفًا واحدًا على الأقل من القائمة.');indexes.forEach(i=>menuDraft[i].category=category);menuSelectedIndexes.clear();renderMenuRows();toast(`تم تصنيف ${indexes.length} صنف في «${category}».`)}
+function selectVisibleMenuRows(checked){document.querySelectorAll('#menuRows [data-menu-select]').forEach(x=>{x.checked=checked;const i=Number(x.dataset.menuSelect);if(checked)menuSelectedIndexes.add(i);else menuSelectedIndexes.delete(i)});updateMenuReviewStats()}
+function setMenuReviewFilter(value){menuReviewFilter=value||'all';renderMenuRows()}
 async function prepareMenuImage(file){
  const bitmap=await createImageBitmap(file);
 const maxSide=4200,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
@@ -2152,7 +2159,7 @@ if(files.some(f=>!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)))return toas
 if(files.some(f=>f.size>20*1024*1024))return toast('حجم كل صفحة لازم يكون أقل من 20 ميجابايت.');
 setBusy('scanMenu',true);
 $('ocrStatus').textContent='جاري تجهيز صور المنيو الكاملة بدون قص…';
-menuDraft=[];
+menuDraft=[];menuSelectedIndexes.clear();menuReviewFilter='all';if($('menuReviewFilter'))$('menuReviewFilter').value='all';
 try{for(let i=0;i<files.length;i++){ $('ocrStatus').textContent=`جاري تجهيز وقراءة الصفحة ${i+1} من ${files.length}…`;
 const prepared=await prepareMenuImage(files[i]);
 const imageBase64=await fileToBase64(prepared.file);
@@ -2161,11 +2168,11 @@ if(error){let detail=error.message||'تعذر الاتصال بخدمة قراء
 try{const ctx=error.context;
 if(ctx&&typeof ctx.json==='function'){const payload=await ctx.json();
 if(payload?.error)detail=payload.error}}catch{}throw new Error(detail)}if(!data||!Array.isArray(data.items))throw new Error(data?.error||'الخدمة لم تُرجع أصنافًا. تأكد من نشر parse-menu على Supabase.');
-menuDraft.push(...data.items.map(x=>({name:String(x.name||''),price:x.price===null||x.price===undefined?'':String(x.price),category:allowedCategories.includes(x.category)?x.category:'غير مصنف',confidence:Number(x.confidence)||0,needsReview:!!x.needsReview||!x.name||!(Number(x.price)>0),_selected:false})))}if(!menuDraft.length){menuDraft=[{name:'',price:'',confidence:0,needsReview:true}];
+menuDraft.push(...data.items.map(x=>({name:String(x.name||''),price:x.price===null||x.price===undefined?'':String(x.price),category:allowedCategories.includes(x.category)?x.category:'غير مصنف',confidence:Number(x.confidence)||0,needsReview:!!x.needsReview||!x.name||!(Number(x.price)>0)})))}if(!menuDraft.length){menuDraft=[{name:'',price:'',confidence:0,needsReview:true}];
 $('ocrStatus').textContent='لم يتم العثور على أصناف واضحة. أضفها أو صححها يدويًا.'}else{$('ocrStatus').textContent=`تم استخراج ${menuDraft.length} صنف من ${files.length} صفحة. راجع كل اسم وسعر قبل الحفظ؛ الأصناف بعلامة ⚠️ تحتاج مراجعة.`}renderMenuRows()}catch(e){console.error('Gemini menu scan error:',e);
 $('ocrStatus').textContent='فشل تحليل المنيو: '+(e.message||'خطأ غير معروف')+' — راجع إعداد parse-menu ومفتاح Gemini في Supabase.';
 toast('مشكلة في قراءة المنيو: '+(e.message||''))}finally{setBusy('scanMenu',false)}}
-function addMenuDraftRow(){menuDraft.push({name:'',price:'',category:'غير مصنف',needsReview:true,_selected:false});
+function addMenuDraftRow(){menuDraft.push({name:'',price:'',category:'غير مصنف'});
 renderMenuRows()}
 async function saveMenuDraft(){const shop_id=$('menuShop').value;
 if(!shop_id)return toast('اختار المطعم أولًا.');
@@ -2173,14 +2180,13 @@ await ensureShopSections(shop_id);
 const allowedCategories=new Set(shopCategories.filter(c=>c.shop_id===shop_id).map(c=>c.name));
 const rows=menuDraft.map(x=>({shop_id,name:String(x.name||'').trim(),price:Number(x.price),category:allowedCategories.has(x.category)?x.category:'غير مصنف',description:'',is_available:true}));
 if(!rows.length||rows.some(x=>!x.name||!Number.isFinite(x.price)||x.price<=0))return toast('راجع كل أسماء الوجبات والأسعار وتأكد أنها صحيحة.');
+if(menuDraft.some(menuRowNeedsReview))return toast('في أصناف لسه محتاجة مراجعة. راجعها واضغط «تمت المراجعة» قبل الحفظ.');
 setBusy('saveMenuItems',true);
 const {error}=await db.from('w_products').insert(rows);
 setBusy('saveMenuItems',false);
 if(error)return toast('تعذر حفظ المنيو: '+error.message);
-menuDraft=[];
+menuDraft=[];menuSelectedIndexes.clear();
 $('menuRows').innerHTML='';
-if($('menuDraftTools'))$('menuDraftTools').innerHTML='';
-menuDraftFilter='all';
 $('menuReview').hidden=true;
 $('menuImages').value='';
 $('ocrStatus').textContent='تم حفظ كل الوجبات بنجاح.';
@@ -2486,6 +2492,9 @@ await authUI()};
 $('scanMenu').onclick=scanMenuImages;
 $('addMenuRow').onclick=addMenuDraftRow;
 $('saveMenuItems').onclick=saveMenuDraft;
+if($('menuBulkAssign'))$('menuBulkAssign').onclick=applyMenuBulkCategory;
+if($('menuSelectVisible'))$('menuSelectVisible').onchange=e=>selectVisibleMenuRows(e.target.checked);
+if($('menuReviewFilter'))$('menuReviewFilter').onchange=e=>setMenuReviewFilter(e.target.value);
 $('search').addEventListener('input',renderShops);
 $('refreshMyOrders').onclick=()=>user?loadMyOrders():toast('سجّل الدخول أولًا.');
 $('refreshAdmin').onclick=loadAdmin;
@@ -2543,7 +2552,7 @@ renderBulkMoveControls('adminBulkMove',$('productShop').value);
 document.querySelectorAll('#adminProducts [data-select-product]').forEach(x=>x.disabled=x.dataset.shopId!==$('productShop').value);
 $('newProductCategory').innerHTML=menuCategoryOptions('غير مصنف',$('productShop').value)});
 $('menuShop')?.addEventListener('change',async()=>{await ensureShopSections($('menuShop').value);
-if(menuDraft.length)renderMenuRows()});
+if(menuDraft.length){const allowed=new Set(shopCategories.filter(c=>c.shop_id===$('menuShop').value).map(c=>c.name));menuDraft.forEach(row=>{if(!allowed.has(row.category))row.category='غير مصنف'});menuSelectedIndexes.clear();renderMenuRows()}});
 $('adminMenuSections')?.addEventListener('click',e=>{const b=e.target.closest('[data-section-action]');
 if(b)manageShopSection(b.dataset.sectionAction,b.dataset.shopId,b.dataset.sectionId,false)});
 $('merchantMenuSections')?.addEventListener('click',e=>{const b=e.target.closest('[data-section-action]');
