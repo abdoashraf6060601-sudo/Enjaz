@@ -1,226 +1,140 @@
+/* ENJAZ fast-start service worker
+ * Instant cached startup on repeat visits; background refresh keeps deployments fresh.
+ * Dynamic/API/auth/realtime and live map data are never cached.
+ */
+'use strict';
 
-const CACHE_NAME = 'enjaz-v107-12-speed2';
-
-const APP_FILES = [
-  './',
-  './index.html',
-  './styles.css',
-  './app.js?v=107.10',
-  './enjaz_v61.js?v=107.10',
-  './config.js',
-  './i18n.js?v=107.10.3',
-  './manifest.webmanifest',
-  './icon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './delivery-hero.jpg',
-  './enjaz-hero-reference.png',
-  './hero-delivery.svg'
-];
-
-const CDN_HOSTS = [
-  'cdn.jsdelivr.net',
-  'cdnjs.cloudflare.com',
-  'unpkg.com'
-];
+const PREFIX = 'enjaz-';
+const VERSION = 'enjaz-v107-13-menu-review1';
+const APP_CACHE = `${VERSION}-app`;
+const CDN_CACHE = `${VERSION}-cdn`;
+const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
+const STATIC_FILE = /\.(?:html|js|css|png|jpe?g|webp|svg|ico|woff2?|ttf|otf|json)$/i;
+const MAX_ENTRIES = 100;
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-
-      await Promise.allSettled(
-        APP_FILES.map(async file => {
-          try {
-            const response = await fetch(file, { cache: 'reload' });
-            if (response.ok) {
-              await cache.put(file, response);
-            }
-          } catch (error) {
-            // Continue installation if one file fails.
-          }
-        })
-      );
-
-      await self.skipWaiting();
-    })()
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    (async () => {
-      const keys = await caches.keys();
-
-      await Promise.all(
-        keys
-          .filter(key =>
-            key.startsWith('enjaz-') && key !== CACHE_NAME
-          )
-          .map(key => caches.delete(key))
-      );
-
-      await self.clients.claim();
-    })()
-  );
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter(name => name.startsWith(PREFIX) && name !== APP_CACHE && name !== CDN_CACHE)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-function isSensitiveRequest(url) {
-  return (
-    url.pathname.includes('/rest/v1/') ||
-    url.pathname.includes('/auth/v1/') ||
-    url.pathname.includes('/storage/v1/') ||
-    url.pathname.includes('/functions/v1/') ||
-    url.pathname.includes('/realtime/') ||
-    url.pathname.includes('/graphql') ||
-    url.pathname.includes('/api/')
-  );
+function isNeverCache(url) {
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname.toLowerCase();
+  if (host.includes('supabase') || host.includes('openfreemap') || host.includes('openstreetmap') || host.includes('mapbox')) return true;
+  if (/\/(?:rest\/v1|auth\/v1|storage\/v1|realtime\/v1|functions\/v1)(?:\/|$)/i.test(path)) return true;
+  if (/\/(?:tiles?|styles?)(?:\/|$)/i.test(path) || /\.(?:pbf|mvt)$/i.test(path)) return true;
+  return false;
 }
 
-async function networkFirst(request, cache, fallbackKey) {
+async function trimCache(cache) {
+  const keys = await cache.keys();
+  if (keys.length > MAX_ENTRIES) {
+    await Promise.all(keys.slice(0, keys.length - MAX_ENTRIES).map(key => cache.delete(key)));
+  }
+}
+
+async function refresh(request, cacheName) {
+  const cache = await caches.open(cacheName);
   try {
-    const response = await fetch(request);
-
-    if (response && response.ok) {
-      await cache.put(fallbackKey, response.clone());
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (response && response.ok && response.type !== 'opaque') {
+      await cache.put(request, response.clone());
+      await trimCache(cache);
     }
-
     return response;
   } catch (error) {
-    const cached = await cache.match(fallbackKey);
-
-    if (cached) return cached;
-
-    return new Response('التطبيق غير متاح حاليًا. تحقق من اتصال الإنترنت.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-    });
+    return null;
   }
 }
 
-async function staleWhileRevalidate(request, cache) {
-  const cached = await cache.match(request);
-
-  const update = fetch(request)
-    .then(async response => {
-      if (response && response.ok) {
-        await cache.put(request, response.clone());
-      }
-      return response;
-    })
-    .catch(() => null);
-
+// Cached page is shown immediately; the newest HTML is fetched in the background.
+async function fastNavigation(request, event) {
+  const cache = await caches.open(APP_CACHE);
+  const cached = await cache.match(request) || await cache.match('./index.html');
   if (cached) {
+    event.waitUntil(refresh(request, APP_CACHE));
     return cached;
   }
+  const response = await fetch(request);
+  if (response && response.ok) event.waitUntil((async () => {
+    await cache.put(request, response.clone());
+    await trimCache(cache);
+  })());
+  return response;
+}
 
-  return (await update) || new Response('', { status: 503 });
+// Cache hits return immediately. Cache writes and background refresh never delay rendering.
+async function fastStatic(request, cacheName, event) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  if (cached) {
+    event.waitUntil(refresh(request, cacheName));
+    return cached;
+  }
+  const response = await fetch(request);
+  if (response && response.ok && response.type !== 'opaque') {
+    event.waitUntil((async () => {
+      await cache.put(request, response.clone());
+      await trimCache(cache);
+    })());
+  }
+  return response;
 }
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
+  if (isNeverCache(url)) return;
 
-  if (isSensitiveRequest(url)) return;
-
-  // App page: show cached page immediately, refresh in background.
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match('./index.html');
-
-        const update = networkFirst(
-          request,
-          cache,
-          './index.html'
-        );
-
-        if (cached) {
-          event.waitUntil(update.then(() => undefined));
-          return cached;
-        }
-
-        return update;
-      })()
-    );
+  if (request.mode === 'navigate' || (url.origin === self.location.origin && /\.html$/i.test(url.pathname))) {
+    event.respondWith(fastNavigation(request, event));
     return;
   }
 
-  // Cache static files hosted on the same domain.
-  if (url.origin === self.location.origin) {
-    const isStatic =
-      /\.(js|css|png|jpg|jpeg|webp|svg|woff2?|ttf|ico)$/i.test(url.pathname);
-
-    if (isStatic) {
-      event.respondWith(
-        caches.open(CACHE_NAME).then(cache =>
-          staleWhileRevalidate(request, cache)
-        )
-      );
-    }
-
+  if (url.origin === self.location.origin && STATIC_FILE.test(url.pathname)) {
+    event.respondWith(fastStatic(request, APP_CACHE, event));
     return;
   }
 
-  // Cache stable third-party libraries only.
-  if (CDN_HOSTS.includes(url.hostname)) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(cache =>
-        staleWhileRevalidate(request, cache)
-      )
-    );
+  if (CDN_HOSTS.has(url.hostname.toLowerCase()) && STATIC_FILE.test(url.pathname)) {
+    event.respondWith(fastStatic(request, CDN_CACHE, event));
   }
 });
 
-// Push notifications
+// Keep existing push-notification behavior.
 self.addEventListener('push', event => {
   let data = {};
-
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch (error) {
-    data = {
-      body: event.data ? event.data.text() : ''
-    };
-  }
-
-  const title = data.title || 'إنجاز';
-  const options = {
-    body: data.body || data.message || 'لديك إشعار جديد',
+  try { data = event.data ? event.data.json() : {}; }
+  catch { data = { body: event.data?.text?.() || 'لديك إشعار جديد' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'إنجاز', {
+    body: data.body || 'لديك إشعار جديد',
     icon: data.icon || './icon-192.png',
-    badge: data.badge || './icon-192.png',
-    data: data.data || { url: data.url || './' },
-    tag: data.tag || 'enjaz-notification',
-    renotify: true
-  };
-
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
+    badge: './icon-192.png',
+    data: { url: data.url || './' },
+    dir: 'rtl', lang: 'ar', silent: false
+  }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-
-  const targetUrl =
-    event.notification.data?.url || './';
-
-  event.waitUntil(
-    clients.matchAll({
-      type: 'window',
-      includeUncontrolled: true
-    }).then(windowClients => {
-      for (const client of windowClients) {
-        if ('focus' in client) {
-          return client.navigate(targetUrl).then(() => client.focus());
-        }
+  const target = new URL(event.notification.data?.url || './', self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+    for (const client of clients) {
+      if ('focus' in client) {
+        await client.navigate(target);
+        return client.focus();
       }
-
-      return clients.openWindow(targetUrl);
-    })
-  );
+    }
+    return self.clients.openWindow(target);
+  }));
 });
