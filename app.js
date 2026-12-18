@@ -1,3 +1,40 @@
+// Lazy-load map engines only when a map is actually opened.
+const ENJAZ_MAP_ASSETS={
+ maplibreCss:'https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css',
+ maplibreJs:'https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js',
+ drawCss:'https://unpkg.com/@mapbox/mapbox-gl-draw@1.5.0/dist/mapbox-gl-draw.css',
+ drawJs:'https://unpkg.com/@mapbox/mapbox-gl-draw@1.5.0/dist/mapbox-gl-draw.js',
+ leafletCss:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+ leafletJs:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+ leafletDrawCss:'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css',
+ leafletDrawJs:'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js'
+};
+const __enjazAssetPromises=new Map();
+function enjazLoadCss(key){
+ const url=ENJAZ_MAP_ASSETS[key];
+ if(!url)return Promise.reject(new Error('Unknown map stylesheet: '+key));
+ if(document.querySelector('link[data-enjaz-asset="'+key+'"]'))return Promise.resolve();
+ if(__enjazAssetPromises.has(key))return __enjazAssetPromises.get(key);
+ const promise=new Promise((resolve,reject)=>{const link=document.createElement('link');link.rel='stylesheet';link.href=url;link.dataset.enjazAsset=key;link.onload=resolve;link.onerror=()=>reject(new Error('Failed to load '+key));document.head.appendChild(link)});
+ __enjazAssetPromises.set(key,promise);return promise;
+}
+function enjazLoadJs(key){
+ const url=ENJAZ_MAP_ASSETS[key];
+ if(!url)return Promise.reject(new Error('Unknown map script: '+key));
+ if((key==='maplibreJs'&&window.maplibregl)||(key==='drawJs'&&window.MapboxDraw)||(key==='leafletJs'&&window.L)||(key==='leafletDrawJs'&&window.L?.Control?.Draw))return Promise.resolve();
+ if(__enjazAssetPromises.has(key))return __enjazAssetPromises.get(key);
+ const promise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=url;script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Failed to load '+key));document.head.appendChild(script)});
+ __enjazAssetPromises.set(key,promise);return promise;
+}
+async function enjazLoadMapLibre(withDraw=false){
+ await Promise.all([enjazLoadCss('maplibreCss'),enjazLoadJs('maplibreJs')]);
+ if(withDraw)await Promise.all([enjazLoadCss('drawCss'),enjazLoadJs('drawJs')]);
+}
+async function enjazLoadLeaflet(withDraw=false){
+ await Promise.all([enjazLoadCss('leafletCss'),enjazLoadJs('leafletJs')]);
+ if(withDraw)await Promise.all([enjazLoadCss('leafletDrawCss'),enjazLoadJs('leafletDrawJs')]);
+}
+
 const CATS=["الكل","مطاعم","سوبر ماركت","صيدليات","حلويات","كافيهات","أخرى"];
 function menuCategoryOptions(selected='غير مصنف',shopId=null){const names=shopId?shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order).map(x=>x.name):[];
 const values=[...new Set(['غير مصنف',...names,selected].filter(Boolean))];
@@ -215,7 +252,7 @@ renderShops()}else{renderCategory();
 showPage('categoryPage')}})}
 async function refresh(){if(!db){$('shops').innerHTML='<p class="muted">إعداد قاعدة البيانات غير مكتمل. راجع دليل التشغيل.</p>';
 return}
- const [s,p,z,c,og,op]=await Promise.all([db.from('w_shops').select('*').eq('is_active',true).order('name'),db.from('w_products').select('*').eq('is_available',true).order('name'),db.from('w_zones').select('*').eq('is_active',true),db.from('w_shop_categories').select('*').order('sort_order'),db.from('w_product_option_groups').select('*').order('sort_order'),db.from('w_product_options').select('*').eq('is_available',true).order('sort_order')]);
+ const [s,p,z,c,og,op,vr]=await Promise.all([db.from('w_shops').select('*').eq('is_active',true).order('name'),db.from('w_products').select('*').eq('is_available',true).order('name'),db.from('w_zones').select('*').eq('is_active',true),db.from('w_shop_categories').select('*').order('sort_order'),db.from('w_product_option_groups').select('*').order('sort_order'),db.from('w_product_options').select('*').eq('is_available',true).order('sort_order'),db.from('w_product_variants').select('*').eq('is_available',true).order('sort_order')]);
  const err=s.error||p.error||z.error;
 if(err){$('shops').innerHTML=`<p class="muted">تعذر تحميل البيانات: ${esc(err.message)}</p>`;
 return}
@@ -225,7 +262,6 @@ products=(p.data||[]).filter(x=>activeIds.has(x.shop_id));
 shopCategories=c.error?[]:(c.data||[]);
 productOptionGroups=og.error?[]:(og.data||[]);
 productOptions=op.error?[]:(op.data||[]);
-const [vr]=await Promise.all([db.from('w_product_variants').select('*').eq('is_available',true).order('sort_order')]);
 productVariants=vr.error?[]:(vr.data||[]);
 products.forEach(x=>{x.variants=productVariants.filter(v=>v.product_id===x.id);
 x.optionGroups=productOptionGroups.filter(g=>g.product_id===x.id).map(g=>({...g,options:productOptions.filter(o=>o.group_id===g.id)}))});
@@ -1465,7 +1501,11 @@ const extra=Number(zone?.extra_trip_fee||0);
 $('zoneInfo').textContent=zone?`منطقة ${zone.name} — رسوم التوصيل الثابتة ${money(deliveryFee)} — كل مشوار إضافي ${money(extra)}`:'الموقع خارج مناطق التوصيل المفعّلة.';
 renderCart();
 saveEnjazSessionState()}
-function initMaps(){initMapLibreCustomerMap()}
+async function initMaps(){
+ if(customerMap)return;
+ try{await enjazLoadMapLibre(false);initMapLibreCustomerMap();}
+ catch(error){console.warn('MapLibre unavailable; loading Leaflet fallback:',error);try{await enjazLoadLeaflet(false);initLeafletCustomerMap()}catch(fallbackError){console.error('No map engine could be loaded:',fallbackError);toast('تعذر تحميل الخريطة. تحقق من اتصال الإنترنت وحاول مرة أخرى.')}}
+}
 function initMapLibreCustomerMap(){if(!window.maplibregl||customerMap)return;
 const el=$('customerMap');
 if(!el)return;
@@ -1482,14 +1522,13 @@ renderZones()});
 customerMap.on('click',e=>setMapLibrePoint(e.lngLat.lng,e.lngLat.lat,true));
 customerMap.on('error',e=>console.warn('OpenFreeMap tile/style error:',e?.error||e));
 const mapInstance=customerMap;
-setTimeout(()=>{if(customerMap===mapInstance&&!mapInstance.isStyleLoaded()){console.warn('OpenFreeMap style did not load; falling back to Leaflet');
+setTimeout(async()=>{if(customerMap===mapInstance&&!mapInstance.isStyleLoaded()){console.warn('OpenFreeMap style did not load; falling back to Leaflet');
 mapInstance.remove();
 customerMap=null;
 customerMapEngine='';
 customerMapMarkerElement=null;
 customerMarker=null;
-initLeafletCustomerMap();
-toast('تعذر تحميل الخريطة الحديثة؛ تم تشغيل الخريطة الاحتياطية.')}},12000);
+try{await enjazLoadLeaflet(false);initLeafletCustomerMap();toast('تعذر تحميل الخريطة الحديثة؛ تم تشغيل الخريطة الاحتياطية.')}catch(error){console.error('Leaflet fallback failed:',error);toast('تعذر تحميل الخريطة. تحقق من اتصال الإنترنت.')}}},12000);
 setTimeout(()=>customerMap?.resize(),250)}
 function initLeafletCustomerMap(){if(!window.L||customerMap)return;
 customerMap=L.map('customerMap',{zoomControl:true,scrollWheelZoom:true}).setView([30.9706,31.1669],13);
@@ -1534,8 +1573,9 @@ updateSelectedZone()}
 function renderZones(){if(customerMapEngine==='maplibre'&&customerMap?.getSource('enjaz-delivery-zones')){const features=(zones||[]).filter(z=>z.geojson).map(z=>({type:'Feature',properties:{name:z.name||''},geometry:z.geojson.geometry||z.geojson}));
 customerMap.getSource('enjaz-delivery-zones').setData({type:'FeatureCollection',features})}if(customerZonesLayer){customerZonesLayer.clearLayers();
 zones.forEach(z=>{if(z.geojson)L.geoJSON(z.geojson,{style:{color:'#f36b25',weight:2,fillOpacity:.08}}).addTo(customerZonesLayer)})}if(adminMap)drawAdminZones()}
-function initAdminMap(){if(adminMap||!$('adminMap'))return;
+async function initAdminMap(){if(adminMap||!$('adminMap'))return;
 const host=$('adminMap');
+try{await enjazLoadMapLibre(true)}catch(error){console.warn('MapLibre/Draw unavailable; loading Leaflet Draw fallback:',error);try{await enjazLoadLeaflet(true)}catch(fallbackError){console.error('No admin map engine could be loaded:',fallbackError);toast('تعذر تحميل أدوات الخريطة. تحقق من الاتصال.');return}}
 if(window.maplibregl&&window.MapboxDraw){adminMapEngine='maplibre';
 ensureArabicMapText();
 adminMap=new maplibregl.Map({container:host,style:'https://tiles.openfreemap.org/styles/liberty',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false});
@@ -1624,7 +1664,7 @@ await loadAdmin()})}
 
 function applyProductListFilters(listId,searchId,statusId,rows){const q=($(searchId)?.value||'').trim().toLocaleLowerCase('ar');
 const status=$(statusId)?.value||'all';
-const filtered=rows.filter(x=>(!q||String(x.name||'').toLocaleLowerCase('ar').includes(q))&&(status==='all'||(status==='available'?x.is_available:!x.is_available)));
+const filtered=rows.filter(x=>(!q||String(x.name||'').toLocaleLowerCase('ar').includes(q))&&(status==='all'||(status==='available'?x.is_available:status==='hidden'?!x.is_available:status==='unclassified'?String(x.category||'غير مصنف')==='غير مصنف':status==='classified'?String(x.category||'غير مصنف')!=='غير مصنف':true)));
 const host=$(listId);
 if(!host)return;
 host.querySelectorAll('[data-product-list-item]').forEach(el=>{el.hidden=!filtered.some(x=>x.id===el.dataset.productListItem)})}
@@ -2059,14 +2099,26 @@ const price=Number(m[1].replace(',','.'));
 name=name.replace(/[|:：\-–—.]+$/,'').trim();
 if(!name||!Number.isFinite(price)||price<=0)continue;
 if(!rows.some(x=>x.name===name&&x.price===price))rows.push({name,price})}return rows}
-function renderMenuRows(){const root=$('menuRows');
-root.innerHTML=menuDraft.map((r,i)=>`<div class="menu-row"><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة"><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر"><select data-menu-category="${i}">${menuCategoryOptions(r.category||'غير مصنف',$('menuShop')?.value)}</select><button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">×</button><small class="menu-confidence">${r.needsReview?'⚠️ راجع الاسم أو السعر':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div>`).join('');
-root.querySelectorAll('[data-menu-name]').forEach(x=>x.oninput=()=>menuDraft[Number(x.dataset.menuName)].name=x.value);
-root.querySelectorAll('[data-menu-price]').forEach(x=>x.oninput=()=>menuDraft[Number(x.dataset.menuPrice)].price=x.value);
-root.querySelectorAll('[data-menu-category]').forEach(x=>x.onchange=()=>menuDraft[Number(x.dataset.menuCategory)].category=x.value);
-root.querySelectorAll('[data-menu-remove]').forEach(x=>x.onclick=()=>{menuDraft.splice(Number(x.dataset.menuRemove),1);
-renderMenuRows()});
-$('menuReview').hidden=false}
+let menuDraftFilter='all';
+function renderMenuRows(){const root=$('menuRows'),tools=$('menuDraftTools');
+if(!root)return;
+const total=menuDraft.length,classified=menuDraft.filter(r=>String(r.category||'غير مصنف')!=='غير مصنف').length,unclassified=total-classified,needsReview=menuDraft.filter(r=>r.needsReview||!String(r.name||'').trim()||!(Number(r.price)>0)).length;
+const visible=menuDraft.map((r,i)=>({...r,_index:i})).filter(r=>menuDraftFilter==='all'||(menuDraftFilter==='classified'?String(r.category||'غير مصنف')!=='غير مصنف':menuDraftFilter==='unclassified'?String(r.category||'غير مصنف')==='غير مصنف':menuDraftFilter==='review'?(r.needsReview||!String(r.name||'').trim()||!(Number(r.price)>0)):true));
+if(tools){const shopId=$('menuShop')?.value;const cats=shopCategories.filter(c=>c.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
+tools.innerHTML=`<div class="menu-draft-stats"><span>إجمالي الأصناف <b>${total}</b></span><span class="is-classified">مصنف <b>${classified}</b></span><span class="is-unclassified">غير مصنف <b>${unclassified}</b></span><span class="needs-review">يحتاج مراجعة <b>${needsReview}</b></span></div><div class="menu-draft-actions"><label class="menu-select-all"><input type="checkbox" id="menuSelectVisible"> تحديد الظاهر</label><select id="menuDraftFilter"><option value="all" ${menuDraftFilter==='all'?'selected':''}>عرض كل الأصناف (${total})</option><option value="unclassified" ${menuDraftFilter==='unclassified'?'selected':''}>غير مصنف (${unclassified})</option><option value="classified" ${menuDraftFilter==='classified'?'selected':''}>تم تصنيفه (${classified})</option><option value="review" ${menuDraftFilter==='review'?'selected':''}>يحتاج مراجعة (${needsReview})</option></select><select id="menuDraftTarget"><option value="">اختر القسم للمحدد…</option>${cats.filter(c=>c.name!=='غير مصنف').map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}</select><button type="button" class="secondary" id="menuApplyBulkCategory">تطبيق على المحدد</button></div><p class="hint">اختار عدة أصناف مرة واحدة وعيّنها لقسم واحد. تقدر تعرض غير المصنف فقط عشان تكمّل الباقي.</p>`;
+$('menuDraftFilter').onchange=e=>{menuDraftFilter=e.target.value;renderMenuRows()};
+$('menuSelectVisible').onchange=e=>{visible.forEach(r=>menuDraft[r._index]._selected=e.target.checked);renderMenuRows()};
+$('menuApplyBulkCategory').onclick=()=>{const category=$('menuDraftTarget')?.value,selected=menuDraft.filter(r=>r._selected);if(!selected.length)return toast('حدد صنفًا واحدًا على الأقل.');if(!category)return toast('اختار القسم اللي هتنقل له الأصناف.');selected.forEach(r=>{r.category=category;r._selected=false});toast(`تم تصنيف ${selected.length} صنف في «${category}».`);renderMenuRows()};
+}
+root.innerHTML=visible.map(r=>{const i=r._index,cat=String(r.category||'غير مصنف'),classifiedNow=cat!=='غير مصنف';return `<div class="menu-row ${classifiedNow?'menu-row-classified':'menu-row-unclassified'}"><label class="menu-draft-check"><input type="checkbox" data-menu-select="${i}" ${r._selected?'checked':''} aria-label="تحديد ${esc(r.name||'الصنف')}"></label><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة"><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر"><select data-menu-category="${i}">${menuCategoryOptions(cat,$('menuShop')?.value)}</select><span class="menu-classification-status ${classifiedNow?'done':'pending'}">${classifiedNow?'✓ مصنف':'○ غير مصنف'}</span><button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">×</button><small class="menu-confidence">${r.needsReview?'⚠️ راجع الاسم أو السعر':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div>`}).join('')||'<p class="hint">لا توجد أصناف في هذا العرض.</p>';
+root.querySelectorAll('[data-menu-select]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuSelect)]._selected=x.checked;renderMenuRows()});
+root.querySelectorAll('[data-menu-name]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuName)].name=x.value});
+root.querySelectorAll('[data-menu-price]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuPrice)].price=x.value});
+root.querySelectorAll('[data-menu-category]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuCategory)].category=x.value;renderMenuRows()});
+root.querySelectorAll('[data-menu-remove]').forEach(x=>x.onclick=()=>{menuDraft.splice(Number(x.dataset.menuRemove),1);renderMenuRows()});
+$('menuReview').hidden=false;
+}
+
 let menuDraft=[];
 async function prepareMenuImage(file){
  const bitmap=await createImageBitmap(file);
@@ -2109,11 +2161,11 @@ if(error){let detail=error.message||'تعذر الاتصال بخدمة قراء
 try{const ctx=error.context;
 if(ctx&&typeof ctx.json==='function'){const payload=await ctx.json();
 if(payload?.error)detail=payload.error}}catch{}throw new Error(detail)}if(!data||!Array.isArray(data.items))throw new Error(data?.error||'الخدمة لم تُرجع أصنافًا. تأكد من نشر parse-menu على Supabase.');
-menuDraft.push(...data.items.map(x=>({name:String(x.name||''),price:x.price===null||x.price===undefined?'':String(x.price),category:allowedCategories.includes(x.category)?x.category:'غير مصنف',confidence:Number(x.confidence)||0,needsReview:!!x.needsReview||!x.name||!(Number(x.price)>0)})))}if(!menuDraft.length){menuDraft=[{name:'',price:'',confidence:0,needsReview:true}];
+menuDraft.push(...data.items.map(x=>({name:String(x.name||''),price:x.price===null||x.price===undefined?'':String(x.price),category:allowedCategories.includes(x.category)?x.category:'غير مصنف',confidence:Number(x.confidence)||0,needsReview:!!x.needsReview||!x.name||!(Number(x.price)>0),_selected:false})))}if(!menuDraft.length){menuDraft=[{name:'',price:'',confidence:0,needsReview:true}];
 $('ocrStatus').textContent='لم يتم العثور على أصناف واضحة. أضفها أو صححها يدويًا.'}else{$('ocrStatus').textContent=`تم استخراج ${menuDraft.length} صنف من ${files.length} صفحة. راجع كل اسم وسعر قبل الحفظ؛ الأصناف بعلامة ⚠️ تحتاج مراجعة.`}renderMenuRows()}catch(e){console.error('Gemini menu scan error:',e);
 $('ocrStatus').textContent='فشل تحليل المنيو: '+(e.message||'خطأ غير معروف')+' — راجع إعداد parse-menu ومفتاح Gemini في Supabase.';
 toast('مشكلة في قراءة المنيو: '+(e.message||''))}finally{setBusy('scanMenu',false)}}
-function addMenuDraftRow(){menuDraft.push({name:'',price:'',category:'غير مصنف'});
+function addMenuDraftRow(){menuDraft.push({name:'',price:'',category:'غير مصنف',needsReview:true,_selected:false});
 renderMenuRows()}
 async function saveMenuDraft(){const shop_id=$('menuShop').value;
 if(!shop_id)return toast('اختار المطعم أولًا.');
@@ -2127,6 +2179,8 @@ setBusy('saveMenuItems',false);
 if(error)return toast('تعذر حفظ المنيو: '+error.message);
 menuDraft=[];
 $('menuRows').innerHTML='';
+if($('menuDraftTools'))$('menuDraftTools').innerHTML='';
+menuDraftFilter='all';
 $('menuReview').hidden=true;
 $('menuImages').value='';
 $('ocrStatus').textContent='تم حفظ كل الوجبات بنجاح.';
