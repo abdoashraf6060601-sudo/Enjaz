@@ -1,7 +1,0 @@
-ENJAZ V107.10.1 - Language stability and English coverage
-- Fixed both language controls (authentication and app header) to keep readable labels and strong contrast.
-- Kept the existing authentication toggle handler to avoid duplicate toggling.
-- Expanded English translations for additional checkout, product-category, merchant, courier, notification, and admin interface strings.
-- Added dynamic text and attribute observation so newly rendered or updated interface text is translated after page changes.
-- Preserved customer-entered content and database values; translation applies to interface strings.
-- Updated script cache versions in index.html.
