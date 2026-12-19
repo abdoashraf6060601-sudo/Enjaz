@@ -1,0 +1,4 @@
+ENJAZ PWA auto-update patch
+Files included: index.html, app.js, sw.js
+Validation: node --check app.js PASS; node --check sw.js PASS.
+No database migration included or required for this frontend update.
