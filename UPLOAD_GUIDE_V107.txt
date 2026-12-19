@@ -1,5 +1,0 @@
-ENJAZ V107.10
-
-Upload all extracted files to the site root (index.html must remain at root). Keep all app assets and images in their original relative paths.
-
-This release updates the orange/white visual system, dark mode, home hero and Arabic RTL shaping for MapLibre labels. No production database migration is included in this UI release.
