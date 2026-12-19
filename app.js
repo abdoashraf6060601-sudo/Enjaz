@@ -2785,7 +2785,34 @@ authUI()}else toast('أضف إعدادات Supabase لتشغيل الحسابا�
 function optimizeEnjazImages(root=document){const imgs=root.querySelectorAll?root.querySelectorAll('img'):[];imgs.forEach(img=>{if(img.dataset.enjazImageOptimized)return;img.dataset.enjazImageOptimized='1';img.decoding='async';const rect=img.getBoundingClientRect();if(rect.top>window.innerHeight||rect.bottom<0)img.loading='lazy';if(!img.hasAttribute('fetchpriority')&&img.loading==='lazy')img.fetchPriority='low'})}
 optimizeEnjazImages();
 if('MutationObserver'in window){const imageObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('img'))optimizeEnjazImages({querySelectorAll:()=>[node]});optimizeEnjazImages(node)}});imageObserver.observe(document.body,{childList:true,subtree:true})}
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+// ENJAZ automatic PWA updates: check on startup/return and reload only after
+// the new worker controls an already-running page. Saved page/session state is restored.
+if('serviceWorker'in navigator){
+  let enjazHadController=!!navigator.serviceWorker.controller;
+  let enjazUpdateReloadScheduled=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!enjazHadController){enjazHadController=true;return}
+    if(enjazUpdateReloadScheduled)return;
+    enjazUpdateReloadScheduled=true;
+    try{if(typeof saveEnjazSessionState==='function')saveEnjazSessionState()}catch(e){}
+    window.setTimeout(()=>window.location.reload(),250);
+  });
+  const checkEnjazUpdate=async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      if(registration.waiting&&navigator.serviceWorker.controller){
+        try{registration.waiting.postMessage({type:'ENJAZ_ACTIVATE_UPDATE'})}catch(e){}
+      }
+      await registration.update();
+    }catch(e){console.warn('ENJAZ update check skipped',e)}
+  };
+  window.addEventListener('load',checkEnjazUpdate,{once:true});
+  window.addEventListener('focus',checkEnjazUpdate);
+  window.setInterval(checkEnjazUpdate,30*60*1000);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')checkEnjazUpdate();
+  });
+}
 
 // Read-only bridge for the separately loaded V61 feature module.
 window.ENJAZ_V61_CONTEXT=()=>({db,user,profile,toast,esc,money});
