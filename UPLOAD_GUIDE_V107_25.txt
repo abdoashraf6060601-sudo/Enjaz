@@ -1,0 +1,19 @@
+ENJAZ V107.25 — UPLOAD GUIDE
+
+Replace these five files together in the existing application hosting folder:
+- index.html
+- app.js
+- styles.css
+- i18n.js
+- sw.js
+
+Keep all other existing project files (config.js, enjaz_v61.js, manifest.webmanifest, icons, images, _redirects, and any existing deployment configuration) unchanged.
+
+The connected Supabase project already has the courier contact profile column and customer-only RLS policy. Product sizes use the existing w_product_variants table. Do not run an additional SQL migration for this front-end update.
+
+After upload, reload the site or clear the old service-worker cache if an old interface remains visible. Test:
+1. Admin and merchant: open a product's Sizes & Prices editor and add Small/Medium/Large with three different prices in one action.
+2. Customer: order a product with variants and confirm the selected size and price appear correctly in cart and order details.
+3. Customer: on an active order assigned to a courier, confirm courier name/photo and call/WhatsApp buttons appear when available.
+4. Confirm courier contact is not shown on delivered or cancelled orders.
+5. Confirm live map tracking remains optional and still opens from an out-for-delivery order.

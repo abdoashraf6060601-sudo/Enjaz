@@ -1,0 +1,21 @@
+ENJAZ V107.25 — Courier contact and quick sandwich sizes
+
+Changes
+- Customer order cards now show the assigned courier's name and profile photo, with direct call and WhatsApp actions when a phone number is available.
+- Courier contact details are requested only for the signed-in customer's active orders with an assigned courier. The existing RLS policy restricts profile visibility to the customer who owns an active order assigned to that courier. Contact details disappear from the customer UI after delivery or cancellation.
+- Live courier map tracking remains optional and is available from the active out-for-delivery order.
+- Product size editor now has a quick preset to add Small, Medium, and Large in one save with separate prices. Existing sizes are protected from accidental duplicates; individual add/edit/disable/delete actions remain available.
+- Quick size entry is available from both the admin and merchant product lists because both use the shared product-variant editor.
+- Added English translations and responsive/dark-mode styling for the new controls.
+- Bumped static asset references and service-worker cache to V107.25.
+
+Database
+- Uses the existing w_product_variants table; no schema change is required for sizes.
+- Courier contact support uses w_profiles.avatar_url and the existing customer-active-courier RLS policy, already applied to the connected Supabase project. No additional migration is required for this front-end upload.
+
+Changed upload files
+- index.html
+- app.js
+- styles.css
+- i18n.js
+- sw.js
