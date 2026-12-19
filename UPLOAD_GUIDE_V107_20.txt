@@ -1,0 +1,10 @@
+ENJAZ V107.20 — FULL APPLICATION UPLOAD GUIDE
+
+1. Upload the complete contents of this ZIP to the existing application hosting, replacing the prior static app files.
+2. Ensure the Supabase project is the same project already configured in config.js.
+3. Confirm public.w_map_places exists and the active village rows are correct. مجول and محلة زياد are already present in the connected project; their coordinates are approximate.
+4. After deployment, close and reopen the app or refresh the website so the new service-worker cache is installed.
+
+Validation limitations:
+- Static JavaScript syntax checks only.
+- No physical-device test, live map tile performance test, or production deployment was performed as part of packaging.

@@ -1,0 +1,12 @@
+ENJAZ V107.22 — Admin village marker positioning
+
+- Added an admin-only control in the delivery-zones map to enable/disable village marker dragging.
+- Added draggable village markers on both MapLibre and Leaflet admin map engines; customer and courier markers remain read-only.
+- Saving happens after drag-end and updates lat/lng plus updated_at in public.w_map_places.
+- Added save feedback, coordinate validation, permission/error handling, and marker rollback when the database update fails.
+- Updated the in-memory places cache so subsequent customer/courier map loads use the adjusted coordinates.
+- Confirmed public.w_map_places has RLS enabled and an authenticated admin ALL policy guarded by w_is_admin(); no database policy or schema change was needed.
+- Bumped static asset cache-busting URLs and service-worker cache version to 107.22.0.
+- Preserved the V107.21 password-page restore fix and previous application changes.
+
+Validation: JavaScript syntax checks and ZIP integrity check. Database policy/schema were inspected; no real village coordinates were changed during validation. No physical-device drag test or hosting deployment was performed.

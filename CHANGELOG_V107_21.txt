@@ -1,0 +1,9 @@
+ENJAZ V107.21 - Password page restore fix
+
+- Prevented accountPasswordPage (Change Password) from being saved as a resumable page.
+- When the user opens Change Password, the persisted startup page is normalized to Home and the stale last-non-home entry is cleared.
+- Added validation when restoring saved pages so legacy/stale password-page state cannot reopen the password form at startup or on pageshow/visibility resume.
+- Preserved normal restoration behavior for valid pages, shops, cart, map, and the existing V107.20 features.
+- Updated asset cache-busting version to 107.21.0 and service-worker cache version.
+
+Validation: JavaScript syntax checks and ZIP integrity check. No live hosting deployment or physical-device test was performed.

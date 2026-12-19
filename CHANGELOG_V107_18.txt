@@ -1,0 +1,12 @@
+ENJAZ V107.18 — Full application with the existing InstaPay link wired in
+
+- Reused the exact InstaPay payment link previously supplied for the order checkout:
+  https://ipn.eg/S/aboody_xxv/instapay/4jLJSB
+- The same direct-open button is now available in wallet top-up instructions and checkout payment instructions.
+- Existing admin-configured valid InstaPay links remain supported; blank settings fall back to the known link.
+- Kept the existing IPA account aboody_xxv@instapay and recipient عبدالرحمن.
+- Preserved manual transfer reference, proof-image upload, and admin approval; no automatic payment confirmation.
+- Included V107.17 page-resume/performance changes and V107.16 restaurant-offers changes.
+- Preserved the rest of the full V107.15 application package and its existing project files.
+
+Database: run DB_MIGRATION_V107_18_INSTAPAY_LINK.sql once before deployment.

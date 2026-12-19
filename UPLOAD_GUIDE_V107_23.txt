@@ -1,0 +1,13 @@
+ENJAZ V107.23 — FULL APPLICATION UPLOAD GUIDE
+
+1. Back up the currently hosted application files.
+2. Extract this ZIP and upload all files/folders to the same application hosting directory, preserving the existing structure.
+3. Replace existing files when prompted; do not upload the ZIP as a single file.
+4. Open the app and hard-refresh if the old version remains cached.
+5. Sign in with an admin account and open Delivery Zones.
+6. Tap “إضافة قرية” to open the form. Enter the name, choose the place type, and optionally enter governorate and district.
+7. Tap “تحديد الموقع على الخريطة”, then tap the exact location on the map. The selected coordinates appear below the form.
+8. Tap “حفظ القرية الجديدة”. The new active place is saved in public.w_map_places and becomes available to customer/courier maps when they refresh/reload.
+9. To adjust a saved point later, use “تحريك مواقع القرى” and drag its marker.
+
+This package is based on the V107.22 full application and preserves prior changes. Database schema and admin RLS policy were inspected; no database migration is required. The package was syntax-checked and ZIP integrity verified. It has not been deployed to hosting or physically tested on a phone.

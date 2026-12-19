@@ -779,3 +779,34 @@ html[data-theme='dark'] #toast{background:#f6eee8!important;color:#241b15!import
 html[dir='ltr'] .auth-brand{direction:ltr}
 
 .zone-map-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 8px;padding:10px;border:1px solid var(--line,#eadbd2);border-radius:14px;background:var(--panel,#fff)}.zone-map-tools button{min-height:42px;touch-action:manipulation;position:relative;z-index:3}.zone-map-tools .hint{flex:1 1 100%;margin:0}.maplibregl-ctrl-top-left,.mapboxgl-ctrl-top-left{z-index:12!important}.mapboxgl-ctrl-group{overflow:visible!important}.mapbox-gl-draw_ctrl-draw-btn{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;touch-action:manipulation!important;pointer-events:auto!important}
+
+
+/* V107.16: compact latest restaurant-offers module on the home screen */
+.offers-strip{margin:14px 0 18px!important;padding:15px!important;border:1px solid #f0d9c9!important;border-radius:20px!important;background:linear-gradient(135deg,#fff4ec 0%,#fffaf6 100%)!important;overflow:hidden}
+.offers-head{align-items:center!important;margin-bottom:5px}
+.offers-head h2{font-size:1.08rem!important;font-weight:800!important}
+.offers-head small{display:block;color:var(--muted,#76675d);font-size:.78rem;margin-top:3px}
+.offers-swipe-hint{font-size:.7rem;color:var(--ej-orange-deep,#a64d18);white-space:nowrap}
+.home-offers-track{display:flex!important;gap:11px!important;overflow-x:auto!important;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory!important;padding:11px 2px 8px!important;scrollbar-width:thin}
+.home-offers-track .home-offer-card{flex:0 0 225px!important;width:225px!important;max-width:225px!important;scroll-snap-align:start;display:flex;flex-direction:column;min-height:100%;border:1px solid #f0e5dc!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 16px rgba(78,48,28,.07)!important}
+.home-offer-image{height:125px;position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f8d9c6,#fff0e5);color:#b85b24;font-size:2.2rem}
+.home-offer-image img{width:100%;height:100%;object-fit:cover}
+.home-offer-new{position:absolute;top:9px;right:9px;padding:4px 8px;border-radius:20px;background:#e75d25;color:#fff;font-size:.68rem;font-weight:800}
+.home-offer-card .offer-card-copy{padding:11px!important;gap:6px!important;flex:1}
+.home-offer-shop{font-weight:700;color:#8a5a3b!important}
+.home-offer-card .offer-card-copy>b{font-size:.94rem;line-height:1.4}
+.home-offer-card .offer-card-copy strong{font-size:1rem;font-weight:800;color:#d6531c!important}
+.home-offer-card .offer-card-copy p{font-size:.78rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-offer-card .offer-card-copy button{margin-top:auto;width:100%;min-height:38px}
+@media(max-width:420px){.home-offers-track .home-offer-card{flex-basis:205px!important;width:205px!important;max-width:205px!important}.home-offer-image{height:115px}.offers-swipe-hint{font-size:.65rem}}
+html[data-theme='dark'] .offers-strip{background:#30251f!important;border-color:#514035!important}
+html[data-theme='dark'] .home-offer-card{background:#24201d!important;border-color:#403832!important}
+@media(prefers-reduced-motion:reduce){.home-offers-track{scroll-behavior:auto}}
+
+/* V107.17: clear, touch-friendly InstaPay handoff link */
+.instapay-open-link{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;margin:10px 0;padding:12px 14px;border-radius:12px;font-weight:800;min-height:46px;box-sizing:border-box}
+/* Compact, readable village labels above the map without extra tile layers. */
+.enjaz-village-label{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;max-width:150px;padding:4px 9px;border:1px solid #fff;border-radius:999px;background:#fff8e9;color:#63391f;font:700 12px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 2px 7px #35251c45;pointer-events:auto;cursor:pointer;transform:translateY(-3px)}
+.enjaz-village-label:before{content:"";width:6px;height:6px;flex:0 0 6px;margin-inline-end:5px;border-radius:50%;background:#ed6b2c}
+
+.village-add-form[hidden]{display:none}.village-add-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;padding:10px;border:1px dashed var(--line,#eadbd2);border-radius:12px;background:var(--panel,#fff)}.village-add-form input,.village-add-form select{flex:1 1 170px;min-width:0;min-height:42px}.village-add-form button{flex:0 1 auto}.village-add-form .hint{flex:1 1 100%}

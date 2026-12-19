@@ -1,0 +1,19 @@
+ENJAZ V107.20 — Map village overlay and performance tuning
+
+Changes:
+- Added cached loading of active custom places from public.w_map_places.
+- Added village name markers to the customer map, admin map, and courier tracking map, including the Leaflet fallback.
+- Uses the OpenFreeMap Positron style for MapLibre maps.
+- Tuned MapLibre tile/image cache and map refresh behavior for lighter map rendering.
+- Kept OpenStreetMap/Leaflet fallback when MapLibre style loading fails.
+- Bumped static asset cache-busting URLs and service-worker cache version.
+- Preserved the previous V107.19 session-restoration changes and all existing application files.
+
+Database:
+- Expects public.w_map_places with active places and columns: id, name, place_type, governorate, district, lat, lng, is_active.
+- The existing active entries for مجول and محلة زياد were verified in Supabase.
+- Their coordinates are approximate and should be checked/adjusted from accurate map pins.
+
+Validation:
+- JavaScript syntax checks are performed for app.js, i18n.js, sw.js, enjaz_v61.js, and config.js.
+- Static checks only. No physical-device performance test or production deployment is claimed.

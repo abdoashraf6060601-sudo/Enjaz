@@ -1,0 +1,15 @@
+ENJAZ V107.18 — FULL APPLICATION UPLOAD GUIDE
+
+1. Back up the current deployed application and database first.
+2. Run DB_MIGRATION_V107_18_INSTAPAY_LINK.sql once in Supabase SQL Editor.
+3. Upload/replace the full application files from this package together; do not mix with older frontend files.
+4. Keep config.js and the existing Supabase project configuration from this package.
+5. Test on a real phone:
+   - Wallet > Top up > InstaPay direct-open button.
+   - Checkout > InstaPay direct-open button.
+   - Enter transfer reference and upload proof image.
+   - Confirm the request remains pending until admin review.
+   - Return to the same app page after switching away and back.
+6. Clear/refresh the service-worker cache if an older app version remains visible.
+
+No production deployment was performed from this workspace.

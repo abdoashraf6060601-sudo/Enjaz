@@ -1,0 +1,7 @@
+ENJAZ V107.15 — FULL UPLOAD
+
+Upload all files from this ZIP together to the same deployment root (flat structure). Do not upload the ZIP as a nested folder and do not omit app.js, index.html, i18n.js, sw.js, styles.css, config.js, or enjaz_v61.js.
+
+This release adds restaurant menu search and optional OCR category suggestions while retaining the V107.14 features. After deployment, refresh the app once; the service-worker cache version has changed to fetch the new files.
+
+Keep config.js and the existing Supabase project configuration unchanged. This package does not change database schema or credentials.

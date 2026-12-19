@@ -131,7 +131,8 @@ const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE
 const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
 let user=null,profile=null,deliveryFee=0,selectedPoint=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[];
 let notificationChannel=null,notificationPoll=null,notificationRows=[],courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
-// Session-only checkout continuity; never stores credentials or auth tokens.
+// Session continuity: block page-state writes until auth bootstrap and restoration finish.
+window.enjazAuthReady=false;
 function cartStorageKey(){return `enjaz_cart_v54:${user?.id||'guest'}`}
 function persistCart(){try{const safe=cart.filter(x=>x&&x.id&&Number.isInteger(Number(x.qty))&&Number(x.qty)>0&&Number.isFinite(Number(x.price))&&Number(x.price)>=0).map(x=>({id:String(x.id),name:String(x.name||''),price:Number(x.price),qty:Math.min(50,Number(x.qty)),shop_id:String(x.shop_id||''),shop_name:String(x.shop_name||''),customer_note:String(x.customer_note||'').slice(0,300),variant_id:x.variant_id||null,variant_name:x.variant_name||null,base_price:Number(x.base_price??x.price),selected_options:Array.isArray(x.selected_options)?x.selected_options:[],cart_key:x.cart_key||`${x.id}:${x.variant_id||'base'}`}));
 localStorage.setItem(cartStorageKey(),JSON.stringify({version:1,updated_at:Date.now(),items:safe}))}catch(e){console.warn('Persistent cart save skipped',e)}}
@@ -143,14 +144,16 @@ if(guest){const v=JSON.parse(guest);
 if(v?.version===1&&Array.isArray(v.items)){cart=v.items;
 localStorage.setItem(key,JSON.stringify(v));
 localStorage.removeItem('enjaz_cart_v54:guest')}}else persistCart()}else persistCart()}catch(e){console.warn('Persistent cart restore skipped',e)}}
-function saveEnjazSessionState(scrollOverride){try{const page=document.querySelector('.page.active')?.id||'homePage';
+function isEnjazRestorablePage(page){return typeof page==='string'&&page!=='accountPasswordPage'&&$(page)}
+function saveEnjazSessionState(scrollOverride){if(!window.enjazAuthReady)return;try{const activePage=document.querySelector('.page.active')?.id||'homePage';const page=isEnjazRestorablePage(activePage)?activePage:'homePage';
 const savedScroll=Number.isFinite(Number(scrollOverride))?Math.max(0,Number(scrollOverride)):Math.max(0,window.scrollY||0);
 const state={version:3,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:$('menuCategoryTitle')?.textContent||'',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,updatedAt:Date.now()};
 const packed=JSON.stringify(state);
 localStorage.setItem('enjaz_v45_state',packed);
 sessionStorage.setItem('enjaz_v45_state',packed);
+if(page!=='homePage'){localStorage.setItem('enjaz_v45_last_non_home',packed);sessionStorage.setItem('enjaz_v45_last_non_home',packed)}else{localStorage.removeItem('enjaz_v45_last_non_home');sessionStorage.removeItem('enjaz_v45_last_non_home')}
 persistCart()}catch(e){console.warn('Session state save skipped',e)}}
-function restoreEnjazSessionState(){try{const raw=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');
+function restoreEnjazSessionState(){try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');const parsedPrimary=primary?JSON.parse(primary):null;const raw=parsedPrimary?.page&&parsedPrimary.page!=='homePage'?primary:(localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home')||primary);
 if(!raw)return;
 const v=JSON.parse(raw);
 if(v.updatedAt&&Date.now()-Number(v.updatedAt)>30*24*60*60*1000)return;
@@ -161,7 +164,7 @@ if(typeof v.activeCategory==='string')active=v.activeCategory;
 if(v.shopId)window.currentShopId=v.shopId;
 if(v.shopReturnPage)window.shopReturnPage=v.shopReturnPage;
 window.enjazRestoreMenuCategory=String(v.menuCategory||'');
-window.enjazRestorePage=v.page==='menuCategoryPage'?'shopPage':(typeof v.page==='string'&&$(v.page)?v.page:'homePage');
+window.enjazRestorePage=v.page==='menuCategoryPage'?'shopPage':(isEnjazRestorablePage(v.page)?v.page:'homePage');
 window.enjazRestoreScroll=Number.isFinite(Number(v.scrollY))?Math.max(0,Number(v.scrollY)):0;
 window.enjazRestoreAdminTab=typeof v.adminTab==='string'&&$(v.adminTab)?v.adminTab:'shopsTab'}catch(e){console.warn('Session state restore skipped',e)}}
 const STATUS={pending:'جديد',accepted:'تم قبول الطلب',preparing:'قيد التجهيز',out_for_delivery:'خرج للتوصيل',delivered:'تم التسليم',cancelled:'ملغي'};
@@ -382,7 +385,9 @@ else{const base=Number(variant?.price??product.price),extra=normalizedOptions.re
 cart.push({id:product.id,name:product.name,price:base+extra,base_price:base,selected_options:normalizedOptions,variant_id:variant?.id||null,variant_name:variant?.name||null,cart_key:key,qty,shop_id:product.shop_id,shop_name:shops.find(x=>x.id===product.shop_id)?.name||'محل',customer_note:''})}added++}renderCart();
 if(added){showPage('cartPage');
 toast(`تمت إضافة ${added} صنف من الطلب السابق${missing.length?'، وبعض الأصناف لم تعد متاحة':''}.`)}else toast('كل منتجات الطلب السابق غير متاحة حاليًا.')}
-function openMenuCategory(category){const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===category);
+function normalizeMenuSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\sـ]+/g,' ').trim()}
+function renderShopMenuSearch(){const input=$('shopMenuSearch'),root=$('menuCategoryProducts');if(!root)return;const query=normalizeMenuSearch(input?.value);if(!query){const active=document.querySelector('[data-menu-category-open].active')?.dataset.menuCategoryOpen||$('menuCategoryTitle')?.textContent||'غير مصنف';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===active);if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=active;root.innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons(root);return}const list=products.filter(p=>p.shop_id===window.currentShopId&&[p.name,p.description,p.category].some(v=>normalizeMenuSearch(v).includes(query)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=`نتائج البحث (${list.length})`;root.innerHTML=list.map(p=>`<div class="menu-search-result"><small class="menu-search-category">${esc(p.category||'غير مصنف')}</small>${menuProductCard(p)}</div>`).join('')||'<p class="muted">لا توجد أصناف مطابقة للبحث.</p>';bindMenuAddButtons(root)}
+function openMenuCategory(category){const input=$('shopMenuSearch');if(input)input.value='';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===category);
 if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=category;
 $('menuCategoryProducts').innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';
 bindMenuAddButtons($('menuCategoryProducts'));
@@ -394,6 +399,7 @@ function openShop(id){window.shopReturnPage=document.getElementById('categoryPag
 const shop=shops.find(x=>x.id===id);
 if(!shop)return;
 window.currentShopId=id;
+if($('shopMenuSearch'))$('shopMenuSearch').value='';
 $('catalogTitle').innerHTML=`${esc(shop.name)}<small class="shop-details">${esc(shop.description||'')}${shop.address?' · '+esc(shop.address):''}${shop.phone?' · '+esc(shop.phone):''}</small>`;
 const shopOffersBox=$('shopOffersInShop');
 if(shopOffersBox){const relevant=shopOffers.filter(o=>o.shop_id===id);
@@ -642,7 +648,7 @@ window.enjazRestoringViewport=false}));
 window.enjazRestorePage=null;
 window.enjazRestoreScroll=0;
 window.enjazRestoreMenuCategory='';
-window.enjazRestoreAdminTab=null}window.dispatchEvent(new Event('enjaz:auth-ready'))}
+window.enjazRestoreAdminTab=null}window.enjazAuthReady=true;window.dispatchEvent(new Event('enjaz:auth-ready'))}
 const appBaseUrl=()=>{try{return typeof window.ENJAZ_BUILD_APP_URL==='function'?window.ENJAZ_BUILD_APP_URL(''):(window.ENJAZ_APP_BASE_URL||new URL('./',window.location.href).href)}catch{return new URL('./',window.location.href).href}};
 function normalizeShopSlug(value){const slug=String(value||'').normalize('NFKD').toLowerCase().trim().replace(/[^a-z0-9\s-]/g,'').replace(/[\s_]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
 return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)&&slug.length<=80?slug:null}
@@ -1102,14 +1108,16 @@ stopCourierTracking();
 destination=destination&&Number.isFinite(destination.lat)&&Number.isFinite(destination.lng)&&Math.abs(destination.lat)<=90&&Math.abs(destination.lng)<=180?destination:null;
 const useVector=!!window.maplibregl;
 let markerElement=null,destinationMarker=null,routeLine=null,lastRouteAt=0,lastRouteOrigin=null,routeEtaMinutes=null;
-if(useVector){ensureArabicMapText();courierTrackMap=new maplibregl.Map({container:'courierTrackingMap',style:'https://tiles.openfreemap.org/styles/liberty',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false});
+if(useVector){ensureArabicMapText();courierTrackMap=new maplibregl.Map({container:'courierTrackingMap',style:'https://tiles.openfreemap.org/styles/positron',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8});
 courierTrackMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
 courierTrackMap.on('error',e=>console.warn('Courier map error:',e?.error||e));
 await new Promise(resolve=>courierTrackMap.once('load',resolve));
+addEnjazPlacesToMap(courierTrackMap,'maplibre',{fit:false});
 if(destination){destinationMarker=new maplibregl.Marker({color:'#f36b2b'}).setLngLat([destination.lng,destination.lat]).setPopup(new maplibregl.Popup({offset:20}).setText('عنوان التوصيل')).addTo(courierTrackMap);
 courierTrackMap.addSource('enjaz-live-route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
 courierTrackMap.addLayer({id:'enjaz-live-route-line',type:'line',source:'enjaz-live-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#f36b2b','line-width':5,'line-opacity':.88}})}}else if(window.L){courierTrackMap=L.map('courierTrackingMap').setView([30.9706,31.1669],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(courierTrackMap);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:2}).addTo(courierTrackMap);
+addEnjazPlacesToMap(courierTrackMap,'leaflet',{fit:false});
 if(destination){destinationMarker=L.marker([destination.lat,destination.lng]).addTo(courierTrackMap).bindPopup('عنوان التوصيل');
 routeLine=L.polyline([],{color:'#f36b2b',weight:5,opacity:.88}).addTo(courierTrackMap)}}else{$('courierTrackingStatus').textContent='تعذر تحميل الخريطة.';
 return}setTimeout(()=>{if(courierTrackMap?.resize)courierTrackMap.resize();
@@ -1501,6 +1509,99 @@ const extra=Number(zone?.extra_trip_fee||0);
 $('zoneInfo').textContent=zone?`منطقة ${zone.name} — رسوم التوصيل الثابتة ${money(deliveryFee)} — كل مشوار إضافي ${money(extra)}`:'الموقع خارج مناطق التوصيل المفعّلة.';
 renderCart();
 saveEnjazSessionState()}
+// Small, cached village overlay shared by customer, admin and courier maps.
+let enjazMapPlacesCache=null,enjazMapPlacesPromise=null,enjazMapPlacesFetchedAt=0;
+let enjazVillageEditMode=false;
+let enjazVillageAddMode=false,enjazVillagePendingPoint=null;
+async function getEnjazMapPlaces(force=false){
+ if(!db)return[];
+ if(!force&&enjazMapPlacesCache&&Date.now()-enjazMapPlacesFetchedAt<300000)return enjazMapPlacesCache;
+ if(enjazMapPlacesPromise)return enjazMapPlacesPromise;
+ enjazMapPlacesPromise=(async()=>{try{const {data,error}=await db.from('w_map_places').select('id,name,place_type,governorate,district,lat,lng,is_active').eq('is_active',true).limit(300);if(error)throw error;
+ enjazMapPlacesCache=(data||[]).filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lng))&&Math.abs(Number(x.lat))<=90&&Math.abs(Number(x.lng))<=180);
+ enjazMapPlacesFetchedAt=Date.now();return enjazMapPlacesCache;
+ }catch(e){console.warn('تعذر تحميل القرى المخصصة للخريطة:',e);return enjazMapPlacesCache||[]}finally{enjazMapPlacesPromise=null}})();return enjazMapPlacesPromise;
+}
+function enjazVillageElement(place){const el=document.createElement('div');el.className='enjaz-village-label';el.textContent=place.name;el.title=[place.name,place.district,place.governorate].filter(Boolean).join(' - ');return el}
+function enjazVillageStatus(message,isError=false){const el=$('villageMapStatus');if(el){el.textContent=message;el.classList.toggle('error',!!isError)}}
+async function saveEnjazVillagePosition(place,lat,lng,marker,engine){
+ const oldLat=Number(place.lat),oldLng=Number(place.lng);
+ if(profile?.role!=='admin'||!user||!db){enjazVillageStatus('لازم تسجل الدخول بحساب الإدارة لحفظ موقع القرية.',true);return false}
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){enjazVillageStatus('الإحداثيات غير صحيحة؛ تم إرجاع العلامة لمكانها السابق.',true);return false}
+ enjazVillageStatus(`جارٍ حفظ موقع ${place.name}...`);
+ try{
+  const {data,error}=await db.from('w_map_places').update({lat,lng,updated_at:new Date().toISOString()}).eq('id',place.id).select('id,lat,lng').maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error('لم يتم تحديث القرية. تأكد من صلاحية حساب الإدارة.');
+  place.lat=Number(data.lat);place.lng=Number(data.lng);
+  if(!enjazMapPlacesCache)enjazMapPlacesCache=[];
+  const cached=enjazMapPlacesCache.find(x=>String(x.id)===String(place.id));if(cached){cached.lat=place.lat;cached.lng=place.lng}
+  enjazMapPlacesFetchedAt=Date.now();
+  enjazVillageStatus(`تم حفظ موقع ${place.name} بنجاح. سيظهر الموقع الجديد على باقي الخرائط.`);
+  return true;
+ }catch(error){console.error('تعذر حفظ موقع القرية:',error);if(engine==='maplibre')marker.setLngLat([oldLng,oldLat]);else marker.setLatLng([oldLat,oldLng]);enjazVillageStatus(`فشل حفظ موقع ${place.name}: ${error.message||'خطأ غير معروف'}. رجّعنا العلامة لمكانها السابق.`,true);return false}
+}
+function setEnjazVillageEditMode(enabled){
+ if(profile?.role!=='admin'){toast('تحريك القرى متاح لحساب الإدارة فقط.');return}
+ enjazVillageEditMode=!!enabled;
+ const button=$('villageEditToggle');if(button){button.textContent=enjazVillageEditMode?'إيقاف تحريك القرى':'📍 تحريك مواقع القرى';button.classList.toggle('primary',enjazVillageEditMode);button.classList.toggle('secondary',!enjazVillageEditMode);button.setAttribute('aria-pressed',String(enjazVillageEditMode))}
+ const markers=adminMap?.__enjazPlaceMarkers||[];
+ markers.forEach(marker=>{if(adminMapEngine==='maplibre')marker.setDraggable(enjazVillageEditMode);else if(marker.dragging){if(enjazVillageEditMode)marker.dragging.enable();else marker.dragging.disable()}});
+ enjazVillageStatus(enjazVillageEditMode?'وضع تعديل القرى شغّال: اسحب علامة القرية للمكان الصحيح وسيتم حفظها بعد الإفلات.':'تحريك القرى متوقف. فعّله عند الحاجة لتعديل المواقع.');
+}
+function setEnjazVillageAddMode(enabled){
+ if(profile?.role!=='admin'){toast('إضافة القرى متاحة لحساب الإدارة فقط.');return}
+ enjazVillageAddMode=!!enabled;
+ if(enjazVillageAddMode){enjazVillageEditMode=false;setEnjazVillageEditMode(false);if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw)adminMap.__enjazDraw.changeMode('simple_select')}
+ const button=$('villagePickLocation');if(button){button.classList.toggle('primary',enjazVillageAddMode);button.classList.toggle('secondary',!enjazVillageAddMode);button.textContent=enjazVillageAddMode?'اضغط على الخريطة لاختيار المكان':'📍 تحديد الموقع على الخريطة'}
+ enjazVillageStatus(enjazVillageAddMode?'وضع إضافة قرية نشط: اضغط على مكان القرية بالخريطة لتحديد موقعها.':'تم إيقاف تحديد موقع القرية.');
+}
+function setEnjazVillagePickedPoint(lat,lng){
+ if(!enjazVillageAddMode)return;
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+ enjazVillagePendingPoint={lat:Number(lat),lng:Number(lng)};
+ const out=$('villagePickedCoords');if(out)out.textContent=`الموقع المحدد: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+ const save=$('villageSaveNew');if(save)save.disabled=false;
+ setEnjazVillageAddMode(false);
+ enjazVillageStatus('تم تحديد الموقع. راجع البيانات واضغط «حفظ القرية الجديدة».');
+}
+async function refreshEnjazAdminVillageMarkers(){
+ if(!adminMap)return;
+ (adminMap.__enjazPlaceMarkers||[]).forEach(marker=>{try{marker.remove()}catch(_){}});
+ adminMap.__enjazPlaceMarkers=await addEnjazPlacesToMap(adminMap,adminMapEngine,{fit:false,editable:profile?.role==='admin'});
+ if(enjazVillageEditMode)setEnjazVillageEditMode(true);
+}
+async function saveEnjazNewVillage(){
+ if(profile?.role!=='admin'||!user||!db){toast('سجّل الدخول بحساب الإدارة أولًا.');return}
+ const name=$('villageNewName')?.value.trim(),governorate=$('villageNewGovernorate')?.value.trim(),district=$('villageNewDistrict')?.value.trim(),placeType=$('villageNewType')?.value||'village';
+ if(!name){toast('اكتب اسم القرية أولًا.');$('villageNewName')?.focus();return}
+ if(!enjazVillagePendingPoint){toast('حدد موقع القرية على الخريطة أولًا.');return}
+ const save=$('villageSaveNew');if(save)save.disabled=true;
+ const status=$('villageAddStatus');if(status)status.textContent='جارٍ حفظ القرية...';
+ try{
+  const payload={name,place_type:placeType,...(governorate?{governorate}:{}),...(district?{district}:{}),lat:enjazVillagePendingPoint.lat,lng:enjazVillagePendingPoint.lng,is_active:true};
+  const {data,error}=await db.from('w_map_places').insert(payload).select('id,name,place_type,governorate,district,lat,lng,is_active').single();
+  if(error)throw error;
+  enjazMapPlacesCache=null;enjazMapPlacesFetchedAt=0;enjazMapPlacesPromise=null;
+  await getEnjazMapPlaces(true);await refreshEnjazAdminVillageMarkers();
+  $('villageNewName').value='';$('villageNewGovernorate').value='';$('villageNewDistrict').value='';$('villageNewType').value='village';enjazVillagePendingPoint=null;
+  const coords=$('villagePickedCoords');if(coords)coords.textContent='لم يتم تحديد موقع بعد.';
+  if(status)status.textContent=`تمت إضافة «${data.name}» بنجاح، وستظهر على خرائط التطبيق.`;
+  toast(`تمت إضافة قرية ${data.name} بنجاح.`);
+ }catch(error){console.error('تعذر إضافة القرية:',error);if(status)status.textContent=`فشل حفظ القرية: ${error.message||'خطأ غير معروف'}`;toast('تعذر إضافة القرية. راجع صلاحيات قاعدة البيانات وحاول مرة أخرى.');}
+ finally{if(save)save.disabled=!enjazVillagePendingPoint}
+}
+
+async function addEnjazPlacesToMap(map,engine='maplibre',opts={}){
+ const places=await getEnjazMapPlaces();if(!map||!places.length)return[];
+ if(engine==='maplibre'){
+  const markers=[];for(const place of places){const marker=new maplibregl.Marker({element:enjazVillageElement(place),anchor:'bottom',draggable:!!opts.editable&&enjazVillageEditMode}).setLngLat([Number(place.lng),Number(place.lat)]).setPopup(new maplibregl.Popup({offset:18}).setText([place.name,place.district,place.governorate].filter(Boolean).join(' - '))).addTo(map);marker.__enjazPlace=place;if(opts.editable)marker.on('dragend',()=>{const ll=marker.getLngLat();saveEnjazVillagePosition(place,ll.lat,ll.lng,marker,'maplibre')});markers.push(marker)}
+  if(opts.fit&& !opts.selectedPoint){const bounds=new maplibregl.LngLatBounds([31.1669,30.9706],[31.1669,30.9706]);places.forEach(x=>bounds.extend([Number(x.lng),Number(x.lat)]));map.fitBounds(bounds,{padding:42,maxZoom:12.2,duration:0})}return markers;
+ }
+ if(engine==='leaflet'&&window.L){const group=L.layerGroup().addTo(map),markers=[];places.forEach(place=>{const marker=L.marker([Number(place.lat),Number(place.lng)],{keyboard:true,draggable:!!opts.editable&&enjazVillageEditMode}).bindTooltip(place.name,{permanent:true,direction:'top',offset:[0,-8],opacity:.95}).bindPopup([place.name,place.district,place.governorate].filter(Boolean).join(' - ')).addTo(group);marker.__enjazPlace=place;if(opts.editable)marker.on('dragend',()=>{const ll=marker.getLatLng();saveEnjazVillagePosition(place,ll.lat,ll.lng,marker,'leaflet')});markers.push(marker)});if(opts.fit&&!opts.selectedPoint){const pts=places.map(x=>[Number(x.lat),Number(x.lng)]);pts.push([30.9706,31.1669]);map.fitBounds(pts,{padding:[28,28],maxZoom:12})}return markers}
+ return[];
+}
+
 async function initMaps(){
  if(customerMap)return;
  try{await enjazLoadMapLibre(false);initMapLibreCustomerMap();}
@@ -1511,14 +1612,14 @@ const el=$('customerMap');
 if(!el)return;
 customerMapEngine='maplibre';
 ensureArabicMapText();
-customerMap=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/liberty',center:[30.9706,31.1669],zoom:13,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false});
+customerMap=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/positron',center:[31.1669,30.9706],zoom:13,attributionControl:true,fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8});
 customerMap.addControl(new maplibregl.NavigationControl({showCompass:true,visualizePitch:false}),'top-left');
 customerMap.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'top-left');
 customerMap.on('load',()=>{customerMap.addSource('enjaz-delivery-zones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
 customerMap.addLayer({id:'enjaz-zones-fill',type:'fill',source:'enjaz-delivery-zones',paint:{'fill-color':'#f36b25','fill-opacity':0.10}});
 customerMap.addLayer({id:'enjaz-zones-line',type:'line',source:'enjaz-delivery-zones',paint:{'line-color':'#f36b25','line-width':2}});
 if(selectedPoint)setMapLibrePoint(selectedPoint.lng,selectedPoint.lat,false);
-renderZones()});
+renderZones();addEnjazPlacesToMap(customerMap,'maplibre',{fit:true,selectedPoint:!!selectedPoint}).then(markers=>{customerMap.__enjazPlaceMarkers=markers});});
 customerMap.on('click',e=>setMapLibrePoint(e.lngLat.lng,e.lngLat.lat,true));
 customerMap.on('error',e=>console.warn('OpenFreeMap tile/style error:',e?.error||e));
 const mapInstance=customerMap;
@@ -1535,6 +1636,7 @@ customerMap=L.map('customerMap',{zoomControl:true,scrollWheelZoom:true}).setView
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',minZoom:3,maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:4,crossOrigin:true}).addTo(customerMap);
 customerZonesLayer=L.layerGroup().addTo(customerMap);
 customerMap.on('click',e=>setLeafletPoint(e.latlng,true));
+addEnjazPlacesToMap(customerMap,'leaflet',{fit:true,selectedPoint:!!selectedPoint});
 if(selectedPoint){const ll=L.latLng(selectedPoint.lat,selectedPoint.lng);
 customerMap.setView(ll,16);
 setLeafletPoint(ll,false)}setTimeout(()=>customerMap.invalidateSize(),250)}
@@ -1578,7 +1680,7 @@ const host=$('adminMap');
 try{await enjazLoadMapLibre(true)}catch(error){console.warn('MapLibre/Draw unavailable; loading Leaflet Draw fallback:',error);try{await enjazLoadLeaflet(true)}catch(fallbackError){console.error('No admin map engine could be loaded:',fallbackError);toast('تعذر تحميل أدوات الخريطة. تحقق من الاتصال.');return}}
 if(window.maplibregl&&window.MapboxDraw){adminMapEngine='maplibre';
 ensureArabicMapText();
-adminMap=new maplibregl.Map({container:host,style:'https://tiles.openfreemap.org/styles/liberty',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false});
+adminMap=new maplibregl.Map({container:host,style:'https://tiles.openfreemap.org/styles/positron',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8});
 adminMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
 const draw=new MapboxDraw({displayControlsDefault:false,controls:{polygon:true,trash:true},defaultMode:'simple_select'});
 adminMap.addControl(draw,'top-left');
@@ -1586,11 +1688,12 @@ adminMap.__enjazDraw=draw;
 adminMap.on('load',()=>{adminMap.addSource('enjaz-admin-zones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
 adminMap.addLayer({id:'enjaz-admin-zones-fill',type:'fill',source:'enjaz-admin-zones',paint:{'fill-color':'#f36b2b','fill-opacity':.12}});
 adminMap.addLayer({id:'enjaz-admin-zones-line',type:'line',source:'enjaz-admin-zones',paint:{'line-color':'#e85b20','line-width':2}});
-drawAdminZones()});
+drawAdminZones();addEnjazPlacesToMap(adminMap,'maplibre',{fit:true,editable:profile?.role==='admin'}).then(markers=>{adminMap.__enjazPlaceMarkers=markers;if(enjazVillageEditMode)setEnjazVillageEditMode(true)});});
 adminMap.on('draw.create',e=>{drawnGeo=e.features?.[0]?.geometry||null;const st=$('zoneDrawStatus');if(st)st.textContent=drawnGeo?'تم رسم الحدود. تقدر تعدّلها أو تحفظ المنطقة.':'لم يتم رسم حدود بعد.'});
 adminMap.on('draw.update',e=>{drawnGeo=e.features?.[0]?.geometry||null;const st=$('zoneDrawStatus');if(st)st.textContent='تم تحديث حدود المنطقة.'});
 adminMap.on('draw.delete',()=>{drawnGeo=null;const st=$('zoneDrawStatus');if(st)st.textContent='تم مسح الرسم. ابدأ رسمًا جديدًا.'});
 adminMap.on('draw.modechange',e=>{const st=$('zoneDrawStatus');if(st&&e.mode==='draw_polygon')st.textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد الزوايا، ثم اضغط على أول نقطة أو انقر مرتين لإنهاء المضلع.'});
+adminMap.on('click',e=>{if(enjazVillageAddMode){e.preventDefault?.();setEnjazVillagePickedPoint(e.lngLat.lat,e.lngLat.lng)}});
 adminMap.on('error',e=>console.warn('Admin OpenFreeMap error:',e?.error||e));
 setTimeout(()=>adminMap?.resize(),250);
 return}if(!window.L)return;
@@ -1598,24 +1701,27 @@ adminMapEngine='leaflet';
 adminMap=L.map('adminMap').setView([30.9706,31.1669],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',minZoom:3,maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:4,crossOrigin:true}).addTo(adminMap);
 adminZonesLayer=L.layerGroup().addTo(adminMap);
+addEnjazPlacesToMap(adminMap,'leaflet',{fit:true,editable:profile?.role==='admin'}).then(markers=>{adminMap.__enjazPlaceMarkers=markers;if(enjazVillageEditMode)setEnjazVillageEditMode(true)});
 drawnLayer=new L.FeatureGroup().addTo(adminMap);
 const draw=new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},polyline:false,rectangle:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:drawnLayer}});
 adminMap.addControl(draw);
+adminMap.on('click',e=>{if(enjazVillageAddMode)setEnjazVillagePickedPoint(e.latlng.lat,e.latlng.lng)});
 adminMap.on(L.Draw.Event.CREATED,e=>{drawnLayer.clearLayers();
 drawnLayer.addLayer(e.layer);
 drawnGeo=e.layer.toGeoJSON().geometry});
 adminMap.on(L.Draw.Event.EDITED,e=>e.layers.eachLayer(l=>drawnGeo=l.toGeoJSON().geometry));
 drawAdminZones()}
 
-const DEFAULT_PAYMENT_SETTINGS={id:'main',recipient_name:'',instapay_handle:'',vodafone_cash:'',orange_cash:'',etisalat_cash:'',we_pay:'',instapay_enabled:false,vodafone_cash_enabled:false,orange_cash_enabled:false,etisalat_cash_enabled:false,we_pay_enabled:false};
-const PAYMENT_SETTING_FIELDS=['recipient_name','instapay_handle','vodafone_cash','orange_cash','etisalat_cash','we_pay','instapay_enabled','vodafone_cash_enabled','orange_cash_enabled','etisalat_cash_enabled','we_pay_enabled'];
+const DEFAULT_PAYMENT_SETTINGS={id:'main',recipient_name:'',instapay_handle:'',instapay_link:'https://ipn.eg/S/aboody_xxv/instapay/4jLJSB',vodafone_cash:'',orange_cash:'',etisalat_cash:'',we_pay:'',instapay_enabled:false,vodafone_cash_enabled:false,orange_cash_enabled:false,etisalat_cash_enabled:false,we_pay_enabled:false};
+const PAYMENT_SETTING_FIELDS=['recipient_name','instapay_handle','instapay_link','vodafone_cash','orange_cash','etisalat_cash','we_pay','instapay_enabled','vodafone_cash_enabled','orange_cash_enabled','etisalat_cash_enabled','we_pay_enabled'];
 async function loadPaymentSettings(){if(!db||!user)return;
 const {data,error}=await db.from('w_payment_settings').select('*').eq('id','main').maybeSingle();
 if(error){console.warn('Payment settings unavailable:',error.message);
 paymentSettings=null;
-}else paymentSettings=data?{...DEFAULT_PAYMENT_SETTINGS,...data}:null;
+}else paymentSettings=data?{...DEFAULT_PAYMENT_SETTINGS,...data,instapay_link:safeInstaPayShareLink(data.instapay_link)||DEFAULT_PAYMENT_SETTINGS.instapay_link}:null;
 renderPaymentInstructions();
 if(profile?.role==='admin')fillPaymentSettingsForm()}
+function safeInstaPayShareLink(value){try{const u=new URL(String(value||'').trim());return u.protocol==='https:'&&u.hostname==='ipn.eg'&&u.pathname.startsWith('/S/')?u.href:''}catch{return ''}}
 function paymentAccountFor(method){if(!paymentSettings)return null;
 const s=paymentSettings;
 return ({instapay:{enabled:s.instapay_enabled,account:s.instapay_handle,label:'عنوان InstaPay',name:s.recipient_name},vodafone_cash:{enabled:s.vodafone_cash_enabled,account:s.vodafone_cash,label:'رقم Vodafone Cash',name:s.recipient_name},orange_cash:{enabled:s.orange_cash_enabled,account:s.orange_cash,label:'رقم Orange Cash',name:s.recipient_name},etisalat_cash:{enabled:s.etisalat_cash_enabled,account:s.etisalat_cash,label:'رقم Etisalat Cash',name:s.recipient_name},we_pay:{enabled:s.we_pay_enabled,account:s.we_pay,label:'رقم WE Pay',name:s.recipient_name}})[method]||null}
@@ -1628,7 +1734,7 @@ if(!needs){wrap.hidden=true;
 return}const info=paymentAccountFor(method);
 const enabled=!!(info?.enabled&&info?.account);
 wrap.hidden=false;
-wrap.innerHTML=enabled?`<div class="payment-instructions payment-compact"><b>حوّل المبلغ إلى البيانات التالية</b><p>${esc(info.label)}: <strong dir="ltr">${esc(info.account)}</strong></p><p>اسم المستلم: <strong>${esc(info.name||'إنجاز')}</strong></p><button type="button" class="secondary full" id="copyPaymentAccount">نسخ بيانات التحويل</button><p class="hint">بعد التحويل، ارجع لإنجاز واكتب رقم مرجع العملية ثم اضغط تأكيد الطلب. سيظل الدفع قيد المراجعة حتى تؤكده الإدارة.</p></div>`:`<p class="hint">وسيلة الدفع دي غير مفعّلة حاليًا أو بيانات التحويل لم تُضاف بعد. اختار وسيلة أخرى أو تواصل مع الإدارة.</p>`;
+wrap.innerHTML=enabled?`<div class="payment-instructions payment-compact"><b>حوّل المبلغ إلى البيانات التالية</b><p>${esc(info.label)}: <strong dir="ltr">${esc(info.account)}</strong></p><p>اسم المستلم: <strong>${esc(info.name||'إنجاز')}</strong></p>${method==='instapay'&&safeInstaPayShareLink(paymentSettings?.instapay_link)?`<a class="primary full instapay-open-link" href="${esc(safeInstaPayShareLink(paymentSettings.instapay_link))}" target="_blank" rel="noopener noreferrer">فتح التحويل في InstaPay ↗</a>`:''}<button type="button" class="secondary full" id="copyPaymentAccount">نسخ بيانات التحويل</button><p class="hint">بعد التحويل، ارجع لإنجاز واكتب رقم مرجع العملية ثم اضغط تأكيد الطلب. سيظل الدفع قيد المراجعة حتى تؤكده الإدارة.</p></div>`:`<p class="hint">وسيلة الدفع دي غير مفعّلة حاليًا أو بيانات التحويل لم تُضاف بعد. اختار وسيلة أخرى أو تواصل مع الإدارة.</p>`;
 const copy=$('copyPaymentAccount');
 if(copy)copy.onclick=async()=>{const txt=`${info.label}: ${info.account}\nاسم المستلم: ${info.name||'إنجاز'}`;
 try{if(!navigator.clipboard?.writeText)throw new Error('clipboard unavailable');
@@ -1642,7 +1748,8 @@ async function savePaymentSettings(){if(!db||profile?.role!=='admin')return toas
 const row={id:'main'};
 for(const f of PAYMENT_SETTING_FIELDS){const el=$('paySetting_'+f);
 if(!el)continue;
-row[f]=el.type==='checkbox'?el.checked:el.value.trim()}const anyEnabled=PAYMENT_SETTING_FIELDS.some(f=>f.endsWith('_enabled')&&row[f]);
+row[f]=el.type==='checkbox'?el.checked:el.value.trim();if(!row.instapay_link)row.instapay_link=DEFAULT_PAYMENT_SETTINGS.instapay_link}const anyEnabled=PAYMENT_SETTING_FIELDS.some(f=>f.endsWith('_enabled')&&row[f]);
+if(row.instapay_link&&!safeInstaPayShareLink(row.instapay_link))return toast('رابط InstaPay غير صحيح. استخدم رابط المشاركة الرسمي الذي يبدأ بـ https://ipn.eg/S/.');
 if(anyEnabled&&(!row.recipient_name||row.instapay_enabled&&!row.instapay_handle||row.vodafone_cash_enabled&&!row.vodafone_cash||row.orange_cash_enabled&&!row.orange_cash||row.etisalat_cash_enabled&&!row.etisalat_cash||row.we_pay_enabled&&!row.we_pay))return toast('اكتب اسم المستلم وبيانات كل وسيلة دفع مفعّلة.');
 const {error}=await db.from('w_payment_settings').upsert(row,{onConflict:'id'});
 if(error)return toast('تعذر حفظ إعدادات الدفع: '+error.message);
@@ -2103,6 +2210,7 @@ let menuDraft=[];
 let menuSelectedIndexes=new Set();
 let menuReviewFilter='all';
 function menuRowNeedsReview(row){return !!row.needsReview||!String(row.name||'').trim()||!(Number(row.price)>0)}
+function markPossibleMenuDuplicates(){const seen=new Map();for(let i=0;i<menuDraft.length;i++){const row=menuDraft[i],key=`${String(row.name||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('ar')}|${Number(row.price)||0}`;if(!row.name||!(Number(row.price)>0))continue;if(seen.has(key)){const first=seen.get(key);row.duplicateHint=true;menuDraft[first].duplicateHint=true;row.needsReview=true;menuDraft[first].needsReview=true}else seen.set(key,i)}}
 function menuRowIsClassified(row){return String(row.category||'غير مصنف').trim()!=='غير مصنف'}
 function updateMenuReviewStats(){
  const total=menuDraft.length,classified=menuDraft.filter(menuRowIsClassified).length,review=menuDraft.filter(menuRowNeedsReview).length,unclassified=total-classified;
@@ -2112,15 +2220,18 @@ function updateMenuReviewStats(){
  const visible=[...document.querySelectorAll('#menuRows [data-menu-select]')];
  const all=$('menuSelectVisible');if(all){const selected=visible.filter(x=>x.checked).length;all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length}
 }
+function suggestMenuCategory(name,shopId){const text=normalizeMenuSearch(name);const rules=[['مشروبات',['مياه','بيبسي','كولا','عصير','مانجو','قهوة','نسكافيه','شاي','مشروب','ice coffee','coffee','juice','cola','water']],['حلويات',['كيك','تورت','جاتوه','دونات','دونت','وافل','بان كيك','كريب حلو','ايس كريم','آيس كريم','مهلبية','رز بلبن','حلو','chocolate','cake','waffle','dessert']],['بيتزا',['بيتزا','pizza']],['سندوتشات',['سندوتش','ساندوتش','شاورما','برجر','برغر','كريب','hot dog','هوت دوج','wrap','راب']],['وجبات',['وجبة','وجبات','فراخ','دجاج','مشوي','كباب','كفتة','مكرونة','ارز','أرز','فتة','chicken','meal','pasta','rice']],['إضافات',['اضافة','إضافة','صوص','كاتشب','مايونيز','جبنة اضافية','extra','sauce']]];for(const [category,words] of rules)if(words.some(w=>text.includes(normalizeMenuSearch(w)))){const available=shopCategories.filter(c=>c.shop_id===shopId).map(c=>c.name);if(available.includes(category))return category}return null}
+function applyMenuCategorySuggestion(index){const row=menuDraft[index],suggestion=suggestMenuCategory(row?.name,$('menuShop')?.value);if(!row||!suggestion)return toast('مفيش اقتراح واضح للقسم؛ اختاره يدويًا.');row.category=suggestion;renderMenuRows();toast(`تم اختيار اقتراح «${suggestion}» — راجعه قبل الحفظ.`)}
 function renderMenuRows(){const root=$('menuRows');if(!root)return;
  const shopId=$('menuShop')?.value;
  const bulkCategory=$('menuBulkCategory');if(bulkCategory)bulkCategory.innerHTML=menuCategoryOptions('غير مصنف',shopId);
  const filtered=menuDraft.map((row,index)=>({row,index})).filter(({row})=>menuReviewFilter==='all'||(menuReviewFilter==='unclassified'&&!menuRowIsClassified(row))||(menuReviewFilter==='classified'&&menuRowIsClassified(row))||(menuReviewFilter==='review'&&menuRowNeedsReview(row)));
- root.innerHTML=filtered.map(({row:r,index:i})=>{const needsReview=menuRowNeedsReview(r),classified=menuRowIsClassified(r);return `<div class="menu-row ${needsReview?'menu-row-review':''}" data-menu-index="${i}"><label class="menu-select-cell"><input type="checkbox" data-menu-select="${i}" ${menuSelectedIndexes.has(i)?'checked':''} aria-label="تحديد ${esc(r.name||'الصنف '+(i+1))}"></label><div class="menu-item-main"><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة" aria-label="اسم الوجبة"><small class="menu-confidence">${needsReview?'⚠️ يحتاج مراجعة':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر" aria-label="السعر"><select data-menu-category="${i}" aria-label="قسم الصنف">${menuCategoryOptions(r.category||'غير مصنف',shopId)}</select><span class="menu-row-status ${classified?'is-classified':'is-unclassified'}">${classified?'مصنف':'غير مصنف'}</span><div class="menu-row-actions">${needsReview?`<button class="secondary" type="button" data-menu-reviewed="${i}">تمت المراجعة</button>`:''}<button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">حذف</button></div></div>`}).join('')||'<p class="hint menu-empty">لا توجد أصناف في الفلتر ده.</p>';
+ root.innerHTML=filtered.map(({row:r,index:i})=>{const needsReview=menuRowNeedsReview(r),classified=menuRowIsClassified(r);return `<div class="menu-row ${needsReview?'menu-row-review':''}" data-menu-index="${i}"><label class="menu-select-cell"><input type="checkbox" data-menu-select="${i}" ${menuSelectedIndexes.has(i)?'checked':''} aria-label="تحديد ${esc(r.name||'الصنف '+(i+1))}"></label><div class="menu-item-main"><input data-menu-name="${i}" value="${esc(r.name)}" placeholder="اسم الوجبة" aria-label="اسم الوجبة"><small class="menu-confidence">${r.duplicateHint?'⚠️ تكرار محتمل — راجع الصنف':needsReview?'⚠️ يحتاج مراجعة':`دقة تقديرية: ${Math.round((r.confidence||0)*100)}٪`}</small></div><input data-menu-price="${i}" type="number" min="0.01" step="0.01" value="${esc(r.price)}" placeholder="السعر" aria-label="السعر"><select data-menu-category="${i}" aria-label="قسم الصنف">${menuCategoryOptions(r.category||'غير مصنف',shopId)}</select>${!menuRowIsClassified(r)&&suggestMenuCategory(r.name,shopId)?`<button class="secondary menu-suggest-category" type="button" data-menu-suggest="${i}">اقتراح: ${esc(suggestMenuCategory(r.name,shopId))}</button>`:''}<span class="menu-row-status ${classified?'is-classified':'is-unclassified'}">${classified?'مصنف':'غير مصنف'}</span><div class="menu-row-actions">${needsReview?`<button class="secondary" type="button" data-menu-reviewed="${i}">تمت المراجعة</button>`:''}<button class="danger" type="button" data-menu-remove="${i}" aria-label="حذف الصنف">حذف</button></div></div>`}).join('')||'<p class="hint menu-empty">لا توجد أصناف في الفلتر ده.</p>';
  root.querySelectorAll('[data-menu-select]').forEach(x=>x.onchange=()=>{const i=Number(x.dataset.menuSelect);if(x.checked)menuSelectedIndexes.add(i);else menuSelectedIndexes.delete(i);updateMenuReviewStats()});
  root.querySelectorAll('[data-menu-name]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuName)].name=x.value;updateMenuReviewStats()});
  root.querySelectorAll('[data-menu-price]').forEach(x=>x.oninput=()=>{menuDraft[Number(x.dataset.menuPrice)].price=x.value;updateMenuReviewStats()});
  root.querySelectorAll('[data-menu-category]').forEach(x=>x.onchange=()=>{menuDraft[Number(x.dataset.menuCategory)].category=x.value;renderMenuRows()});
+ root.querySelectorAll('[data-menu-suggest]').forEach(x=>x.onclick=()=>applyMenuCategorySuggestion(Number(x.dataset.menuSuggest)));
  root.querySelectorAll('[data-menu-reviewed]').forEach(x=>x.onclick=()=>{const row=menuDraft[Number(x.dataset.menuReviewed)];if(!String(row.name||'').trim()||!(Number(row.price)>0))return toast('اكتب اسم الصنف وسعره الصحيح الأول.');row.needsReview=false;renderMenuRows()});
  root.querySelectorAll('[data-menu-remove]').forEach(x=>x.onclick=()=>{const removed=Number(x.dataset.menuRemove);menuDraft.splice(removed,1);menuSelectedIndexes=new Set([...menuSelectedIndexes].filter(i=>i!==removed).map(i=>i>removed?i-1:i));renderMenuRows()});
  updateMenuReviewStats();$('menuReview').hidden=false}
@@ -2169,7 +2280,7 @@ try{const ctx=error.context;
 if(ctx&&typeof ctx.json==='function'){const payload=await ctx.json();
 if(payload?.error)detail=payload.error}}catch{}throw new Error(detail)}if(!data||!Array.isArray(data.items))throw new Error(data?.error||'الخدمة لم تُرجع أصنافًا. تأكد من نشر parse-menu على Supabase.');
 menuDraft.push(...data.items.map(x=>({name:String(x.name||''),price:x.price===null||x.price===undefined?'':String(x.price),category:allowedCategories.includes(x.category)?x.category:'غير مصنف',confidence:Number(x.confidence)||0,needsReview:!!x.needsReview||!x.name||!(Number(x.price)>0)})))}if(!menuDraft.length){menuDraft=[{name:'',price:'',confidence:0,needsReview:true}];
-$('ocrStatus').textContent='لم يتم العثور على أصناف واضحة. أضفها أو صححها يدويًا.'}else{$('ocrStatus').textContent=`تم استخراج ${menuDraft.length} صنف من ${files.length} صفحة. راجع كل اسم وسعر قبل الحفظ؛ الأصناف بعلامة ⚠️ تحتاج مراجعة.`}renderMenuRows()}catch(e){console.error('Gemini menu scan error:',e);
+$('ocrStatus').textContent='لم يتم العثور على أصناف واضحة. أضفها أو صححها يدويًا.'}else{markPossibleMenuDuplicates();const duplicateCount=menuDraft.filter(x=>x.duplicateHint).length;$('ocrStatus').textContent=`تم استخراج ${menuDraft.length} صنف من ${files.length} صفحة.${duplicateCount?` يوجد ${duplicateCount} صنفًا في تكرارات محتملة؛ راجعها قبل الحفظ.`:''} راجع كل اسم وسعر قبل الحفظ.`}renderMenuRows()}catch(e){console.error('Gemini menu scan error:',e);
 $('ocrStatus').textContent='فشل تحليل المنيو: '+(e.message||'خطأ غير معروف')+' — راجع إعداد parse-menu ومفتاح Gemini في Supabase.';
 toast('مشكلة في قراءة المنيو: '+(e.message||''))}finally{setBusy('scanMenu',false)}}
 function addMenuDraftRow(){menuDraft.push({name:'',price:'',category:'غير مصنف'});
@@ -2315,7 +2426,7 @@ async function loadMyTopups(){if(!user)return;
 const [b,r]=await Promise.all([db.rpc('w_wallet_balance',{p_user_id:user.id}),db.from('w_wallet_topups').select('amount,payment_method,status,admin_note,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)]);
 if($('topupBalance'))$('topupBalance').textContent=`رصيد المحفظة الحالي: ${money(b.error?0:b.data)}`;
 if($('topupInstructions')){const x=paymentAccountFor($('topupMethod')?.value||'instapay');
-$('topupInstructions').innerHTML=x?.enabled&&x?.account?`حوّل إلى: <b dir="ltr">${esc(x.account)}</b> — ${esc(x.name||'إنجاز')} <button type="button" class="secondary" id="copyTopupAccount">نسخ البيانات</button>`:'بيانات التحويل غير مفعّلة حاليًا. راجع الإدارة.';
+$('topupInstructions').innerHTML=x?.enabled&&x?.account?`حوّل إلى: <b dir="ltr">${esc(x.account)}</b> — ${esc(x.name||'إنجاز')} ${$('topupMethod')?.value==='instapay'&&safeInstaPayShareLink(paymentSettings?.instapay_link)?`<a class="primary full instapay-open-link" href="${esc(safeInstaPayShareLink(paymentSettings.instapay_link))}" target="_blank" rel="noopener noreferrer">فتح التحويل في InstaPay ↗</a>`:''} <button type="button" class="secondary" id="copyTopupAccount">نسخ البيانات</button>`:'بيانات التحويل غير مفعّلة حاليًا. راجع الإدارة.';
 const c=$('copyTopupAccount');
 if(c)c.onclick=()=>navigator.clipboard?.writeText(x.account).then(()=>toast('تم نسخ بيانات التحويل')).catch(()=>toast('تعذر النسخ على هذا المتصفح'))}if($('myTopups'))$('myTopups').innerHTML=r.error?`<p class="hint">${esc(r.error.message)}</p>`:(r.data||[]).map(x=>`<div class="admin-row"><b>${money(x.amount)} · ${paymentMethodLabel(x.payment_method)}</b><span>${x.status==='approved'?'مقبول':x.status==='rejected'?'مرفوض':'قيد المراجعة'}</span><small>${esc(x.admin_note||'')} · ${new Date(x.created_at).toLocaleString('ar-EG')}</small></div>`).join('')||'<p class="hint">لا توجد طلبات شحن.</p>'}
 async function loadWalletReviews(){if(profile?.role!=='admin')return;
@@ -2351,15 +2462,30 @@ function offerStatusAr(x){return x.status==='approved'?'معتمد':x.status==='
 function offerDiscountText(x){return x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'تفاصيل الخصم لم تكتمل بعد'}
 function offerCard(x,admin=false){const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
 return `<article class="offer-card">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(x.title||'عرض من المطعم')}</b><small>${esc(shop?.name||'مطعم')}</small>${x.product_id?`<small>العرض على: ${esc(product?.name||'منتج محدد')}</small>`:''}<strong>${esc(offerDiscountText(x))}</strong>${x.description?`<p>${esc(x.description)}</p>`:''}${admin?`<small>الحالة: ${offerStatusAr(x)} · ${x.is_active?'مفعّل':'موقوف'}</small>${x.rejection_reason?`<small>سبب الرفض: ${esc(x.rejection_reason)}</small>`:''}<div class="offer-actions"><button class="secondary" data-offer-edit="${esc(x.id)}">تعديل</button>${x.status!=='approved'?`<button class="primary" data-offer-approve="${esc(x.id)}">اعتماد</button>`:''}<button class="secondary" data-offer-reject="${esc(x.id)}">رفض</button><button class="secondary" data-offer-toggle="${esc(x.id)}" data-next="${!x.is_active}">${x.is_active?'إيقاف':'تفعيل'}</button><button class="danger" data-offer-delete="${esc(x.id)}">حذف</button></div>`:`<button class="primary" data-offer-shop="${esc(x.shop_id)}">شوف المطعم</button>`}</div></article>`}
+function homeShopOfferCard(x){
+const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
+const discount=x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'عرض خاص';
+return `<article class="offer-card home-offer-card"><div class="home-offer-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy">`:'<span aria-hidden="true">🎁</span>'}<span class="home-offer-new">عرض</span></div><div class="offer-card-copy"><small class="home-offer-shop">${esc(shop?.name||'مطعم مشارك')}</small><b>${esc(x.title||'عرض من المطعم')}</b>${product?`<small>على: ${esc(product.name||'منتج محدد')}</small>`:''}<strong>${esc(discount)}</strong>${x.description?`<p>${esc(x.description)}</p>`:''}<button class="primary" type="button" data-offer-shop="${esc(x.shop_id)}">شوف العرض</button></div></article>`;
+}
 async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;
-const {data,error}=await db.from('w_shop_offers').select('*').eq('status','approved').eq('is_active',true).order('created_at',{ascending:false}).limit(30);
-if(error){console.warn('Shop offers:',error.message);
-return}const rows=(data||[]).filter(x=>(!x.starts_at||new Date(x.starts_at)<=new Date())&&(!x.ends_at||new Date(x.ends_at)>new Date()));
+// The home module is specifically for restaurants; keep cafés and other shop categories out.
+const restaurantIds=new Set(shops.filter(s=>s.category==='مطاعم').map(s=>s.id));
+if(!restaurantIds.size){shopOffers=[];$('homeOffers').innerHTML='';$('homeOffersWrap').hidden=true;return}
+const {data,error}=await db.from('w_shop_offers').select('*').in('shop_id',[...restaurantIds]).eq('status','approved').eq('is_active',true).order('created_at',{ascending:false}).limit(30);
+if(error){console.warn('Shop offers:',error.message);return}
+const now=Date.now();
+const rows=(data||[]).filter(x=>{
+ if(!restaurantIds.has(x.shop_id))return false;
+ const start=x.starts_at?new Date(x.starts_at).getTime():null;
+ const end=x.ends_at?new Date(x.ends_at).getTime():null;
+ if(start!==null&&(!Number.isFinite(start)||start>now))return false;
+ if(end!==null&&(!Number.isFinite(end)||end<=now))return false;
+ return true;
+}).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime()).slice(0,30);
 shopOffers=rows;
-const cards=rows.map(x=>offerCard(x)).join('');
-$('homeOffers').innerHTML=rows.length>1?cards+cards:cards;
+$('homeOffers').innerHTML=rows.map(homeShopOfferCard).join('');
 $('homeOffersWrap').hidden=!rows.length;
-$('homeOffers').classList.toggle('offers-auto',rows.length>1);
+$('homeOffers').classList.remove('offers-auto');
 $('homeOffers').querySelectorAll('[data-offer-shop]').forEach(b=>b.onclick=()=>openShop(b.dataset.offerShop));
 }
 function offerPayload(prefix,shopId){const merchant=prefix==='merchantOffer',val=$(merchant?'merchantOfferDiscountValue':prefix+'Value')?.value;
@@ -2565,6 +2691,10 @@ $('saveZone').onclick=saveZone;
 $('zoneDrawStart')?.addEventListener('click',()=>{if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){adminMap.__enjazDraw.changeMode('draw_polygon');$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد الزوايا، ثم اضغط على أول نقطة أو انقر مرتين لإنهاء المضلع.';adminMap.getCanvas()?.focus?.()}else if(adminMapEngine==='leaflet'){document.querySelector('.leaflet-draw-draw-polygon')?.click();$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد زوايا المنطقة.'}else toast('الخريطة لم تكتمل. انتظر تحميلها ثم حاول مرة أخرى.')});
 $('zoneDrawFinish')?.addEventListener('click',()=>{if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){const features=adminMap.__enjazDraw.getAll()?.features||[];const polygon=[...features].reverse().find(f=>f.geometry?.type==='Polygon');if(polygon)drawnGeo=polygon.geometry;adminMap.__enjazDraw.changeMode('simple_select');$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة. ابدأ الرسم وحدد نقاط المنطقة.'}else if(adminMapEngine==='leaflet'){$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة.'}});
 $('zoneDrawCancel')?.addEventListener('click',()=>{drawnGeo=null;if(adminMapEngine==='maplibre')adminMap?.__enjazDraw?.deleteAll();else drawnLayer?.clearLayers();$('zoneDrawStatus').textContent='تم إلغاء الرسم. ابدأ من جديد عند الحاجة.'});
+$('villageEditToggle')?.addEventListener('click',()=>setEnjazVillageEditMode(!enjazVillageEditMode));
+$('villagePickLocation')?.addEventListener('click',()=>setEnjazVillageAddMode(!enjazVillageAddMode));
+$('villageAddToggle')?.addEventListener('click',()=>{const form=$('villageNewName')?.closest('.village-add-form');if(form)form.hidden=!form.hidden;});
+$('villageSaveNew')?.addEventListener('click',saveEnjazNewVillage);
 $('useGPS').onclick=locateMe;
 $('saveAccountName').onclick=saveAccountName;
 $('saveMarketingPreference').onclick=saveMarketingPreference;
@@ -2632,6 +2762,7 @@ $('customDeliveryGps')?.addEventListener('click',()=>captureCustomPlaceGps('deli
 restoreEnjazSessionState();
 renderCats();
 renderCart();
+const shopMenuSearchInput=$('shopMenuSearch');if(shopMenuSearchInput)shopMenuSearchInput.addEventListener('input',renderShopMenuSearch);
 applyTheme();
 handlePaymentReturn();
 $('address')?.addEventListener('input',saveEnjazSessionState);
@@ -2641,12 +2772,17 @@ window.addEventListener('scroll',()=>{if(window.enjazRestoringViewport||enjazScr
 enjazScrollSaveFrame=requestAnimationFrame(()=>{enjazScrollSaveFrame=0;
 if(!window.enjazRestoringViewport)saveEnjazSessionState()})},{passive:true});
 window.addEventListener('pagehide',saveEnjazSessionState);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveEnjazSessionState()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveEnjazSessionState()}else if(document.visibilityState==='visible'){restorePageIfNeeded()}});
+window.addEventListener('pageshow',()=>restorePageIfNeeded());
 window.addEventListener('beforeunload',saveEnjazSessionState);
+function restorePageIfNeeded(){if(!window.enjazAuthReady||!user||window.enjazRestoringViewport)return;try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state');const parsedPrimary=primary?JSON.parse(primary):null;const lastNonHome=localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home');const primaryUsable=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page)&&parsedPrimary.page!=='homePage';const fallbackState=lastNonHome?JSON.parse(lastNonHome):null;const raw=primaryUsable?primary:(fallbackState&&isEnjazRestorablePage(fallbackState.page)&&fallbackState.page!=='homePage'?lastNonHome:primary);if(!raw)return;const state=JSON.parse(raw);if(!state||Date.now()-Number(state.updatedAt||0)>30*24*60*60*1000)return;const saved=isEnjazRestorablePage(state.page)?state.page:'homePage';const current=document.querySelector('.page.active')?.id||'homePage';if(saved==='homePage'||saved===current)return;window.enjazRestoringViewport=true;if((saved==='shopPage'||saved==='menuCategoryPage')&&state.shopId){window.currentShopId=state.shopId;openShop(state.shopId);if(saved==='menuCategoryPage'&&state.menuCategory)openMenuCategory(state.menuCategory)}else showPage(saved,{restore:true});const y=Math.max(0,Number(state.scrollY)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});window.enjazRestoringViewport=false}))}catch(e){console.warn('Page resume restore skipped',e);window.enjazRestoringViewport=false}}
 const splash=document.getElementById('appSplash');
 if(splash)window.addEventListener('load',()=>setTimeout(()=>splash.classList.add('is-hidden'),650),{once:true});
 if(db){db.auth.onAuthStateChange((event)=>{if(['SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','INITIAL_SESSION','PASSWORD_RECOVERY'].includes(event))setTimeout(()=>{authUI()},0)});
 authUI()}else toast('أضف إعدادات Supabase لتشغيل الحسابات والطلبات.');
+function optimizeEnjazImages(root=document){const imgs=root.querySelectorAll?root.querySelectorAll('img'):[];imgs.forEach(img=>{if(img.dataset.enjazImageOptimized)return;img.dataset.enjazImageOptimized='1';img.decoding='async';const rect=img.getBoundingClientRect();if(rect.top>window.innerHeight||rect.bottom<0)img.loading='lazy';if(!img.hasAttribute('fetchpriority')&&img.loading==='lazy')img.fetchPriority='low'})}
+optimizeEnjazImages();
+if('MutationObserver'in window){const imageObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('img'))optimizeEnjazImages({querySelectorAll:()=>[node]});optimizeEnjazImages(node)}});imageObserver.observe(document.body,{childList:true,subtree:true})}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 // Read-only bridge for the separately loaded V61 feature module.

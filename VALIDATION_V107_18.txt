@@ -1,0 +1,32 @@
+ENJAZ V107.18 — VALIDATION REPORT
+
+PASS  node_check_app.js
+PASS  node_check_i18n.js
+PASS  node_check_sw.js
+PASS  node_check_enjaz_v61.js
+PASS  node_check_config.js
+PASS  wallet_topup_page_present
+PASS  admin_insta_link_field_present
+PASS  exact_link_in_app_default
+PASS  wallet_topup_direct_link_logic
+PASS  checkout_direct_link_logic
+PASS  manual_review_preserved
+PASS  service_worker_v107_17_cache
+PASS  all_original_zip_entries_preserved
+PASS  preserved_enjaz_v61.js
+PASS  preserved__redirects
+PASS  preserved_enjaz-hero-reference.png
+PASS  preserved_icon.svg
+PASS  preserved_manifest.webmanifest
+PASS  preserved_icon-512.png
+PASS  preserved_hero-delivery.svg
+PASS  preserved_icon-192.png
+PASS  preserved_RELEASE_AUDIT_V107_15.txt
+PASS  preserved_UPLOAD_GUIDE_V107_15.txt
+PASS  preserved_delivery-hero.jpg
+PASS  preserved_config.js
+
+Notes:
+- Static validation only; no live Supabase or real-device test was performed.
+- Database migration must be run before deployment.
+- Production deployment was not performed.

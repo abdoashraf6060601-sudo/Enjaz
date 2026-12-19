@@ -1,0 +1,10 @@
+ENJAZ V107.22 — FULL APPLICATION UPLOAD GUIDE
+
+1. Back up the currently hosted application files.
+2. Extract this ZIP and upload all files/folders to the same application hosting directory, preserving the existing structure.
+3. Replace existing files when prompted; do not upload the ZIP as a single file.
+4. Open the app and hard-refresh it if the old version remains cached.
+5. Sign in with an admin account, open Delivery Zones, tap “تحريك مواقع القرى”, drag a village label to its accurate position, and release. The new coordinates are saved automatically.
+6. Verify the saved village position on the customer/courier map after refreshing those views.
+
+This package includes the complete V107.21 working tree plus the V107.22 village-position editing feature. Supabase RLS was inspected: the table is RLS-enabled and has an admin-only write policy. The package was syntax-checked and ZIP integrity verified. It has not been deployed to hosting or physically tested on a phone.

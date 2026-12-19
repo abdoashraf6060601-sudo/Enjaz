@@ -1,0 +1,9 @@
+ENJAZ V107.21 - Upload Guide
+
+1. Take a backup of the currently hosted application files.
+2. Upload the contents of this ZIP to the same application hosting directory, preserving the existing folder structure.
+3. Replace the existing files when prompted; do not upload the ZIP as a single file.
+4. Open the app and perform a hard refresh / clear the site's cached app data if the old version remains visible.
+5. Sign in and verify that the app opens on Home. Open Change Password manually from Account to confirm it remains available.
+
+This package includes the complete V107.20 working tree plus the V107.21 password-page restore fix. The package was syntax-checked and its ZIP integrity verified, but it has not been deployed to hosting or tested on a physical phone.

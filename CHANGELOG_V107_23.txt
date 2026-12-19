@@ -1,0 +1,14 @@
+ENJAZ V107.23 — Admin village and locality creation
+
+- Added an admin-only Add Village/Locality form in Delivery Zones.
+- Admin can enter a name, choose village/hamlet/nagaa/landmark type, and optionally enter governorate and district.
+- Added map point-picking: activate location selection and tap the exact position on the admin map.
+- Added insert into public.w_map_places with active status; database defaults are preserved when governorate/district are left blank.
+- Added validation, save feedback, error handling, and refresh of the admin map markers and shared places cache.
+- New locations are loaded by the existing customer and courier map overlay.
+- Preserved existing draggable village markers and all prior application changes.
+- Bumped static asset cache-busting URLs and service-worker cache version to 107.23.0.
+
+Database verification: public.w_map_places schema supports the inserted fields; RLS is enabled and policy w_map_places_admin_all allows authenticated admins (w_is_admin()) to insert/update. No schema or policy change was needed. No test row was inserted.
+
+Validation: JavaScript syntax check and ZIP integrity check. No physical-device map interaction test or hosting deployment was performed.

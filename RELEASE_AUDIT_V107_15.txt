@@ -1,0 +1,23 @@
+ENJAZ V107.15 RELEASE AUDIT
+
+Base: V107.14 full package. Existing files and features were retained; changes are additive.
+
+Changes in this package:
+- Added restaurant-menu search on the restaurant page. It searches item name, description, and category across the current restaurant only.
+- Search results show each item's category and retain existing add-to-cart and favorites actions.
+- Selecting a menu category clears the search and returns to that category view.
+- Added optional, user-confirmed category suggestions to OCR menu review rows. Suggestions are offered only when the matching category exists for the selected shop. Existing manual category selection, bulk classification, duplicate warnings, review gate, and save gate remain.
+- Added English translations for the new menu search text.
+- Bumped app asset versions and service-worker cache version to prevent stale cached assets.
+- Currency remains Egyptian pounds (EGP / ج.م); no currency conversion or price data changes were made.
+
+Validation performed:
+- node --check: app.js, i18n.js, sw.js
+- manifest.webmanifest parses as JSON.
+- All local src/href references in index.html resolve within the package.
+- No duplicate HTML IDs detected.
+- ZIP integrity and flat-root structure checked.
+
+Not claimed:
+- No live Vercel deployment or authenticated end-to-end browser test was performed.
+- Performance work is conservative: cache version refresh only; this package does not claim a measured speed benchmark.
