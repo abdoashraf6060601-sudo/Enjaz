@@ -35,20 +35,34 @@ async function enjazLoadLeaflet(withDraw=false){
  if(withDraw)await Promise.all([enjazLoadCss('leafletDrawCss'),enjazLoadJs('leafletDrawJs')]);
 }
 
-const CATS=["الكل","مطاعم","سوبر ماركت","صيدليات","حلويات","كافيهات","أخرى"];
+const CATS=["الكل","مطاعم","سوبر ماركت","صيدليات","مخابز","حلويات","كافيهات","أخرى"];
 function menuCategoryOptions(selected='غير مصنف',shopId=null){const names=shopId?shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order).map(x=>x.name):[];
 const values=[...new Set(['غير مصنف',...names,selected].filter(Boolean))];
 return values.map(c=>`<option value="${esc(c)}" ${c===selected?'selected':''}>${esc(c)}</option>`).join('')}
+const SHOP_SECTION_TEMPLATES={
+ 'مطاعم':['وجبات','سندوتشات','مشويات','فراخ','بيتزا','برجر','كشري ومكرونة','أطباق جانبية','سلطات ومقبلات','مشروبات','حلويات'],
+ 'سوبر ماركت':['بقالة ومواد غذائية','ألبان وأجبان','مخبوزات','مشروبات وعصائر','مياه','سناكس وشيبسي','بسكويت وحلويات','مجمدات','لحوم ودواجن','خضار وفاكهة','معلبات وزيوت','منظفات','ورقيات','عناية شخصية','مستلزمات أطفال'],
+ 'مخابز':['عيش بلدي','عيش فينو','عيش شامي وسوري','عيش سياحي وتوست','فطائر ومناقيش','كرواسون ومعجنات','باتيه','قرص وكعك','بقسماط وقرشلة','مخبوزات شرقية','مخبوزات غربية','حلويات ومخبوزات','منتجات دايت وخالية من الجلوتين'],
+ 'صيدليات':['أدوية بوصفة طبية','أدوية بدون وصفة','مسكنات وخافض حرارة','البرد والسعال','فيتامينات ومكملات','العناية بالبشرة','العناية بالشعر','العناية بالفم والأسنان','مستلزمات طبية','إسعافات أولية','الأم والطفل','أجهزة قياس'],
+ 'حلويات':['حلويات شرقية','حلويات غربية','تورت وجاتوه','كيك','مخبوزات','شوكولاتة','آيس كريم','مشروبات'],
+ 'كافيهات':['قهوة ومشروبات ساخنة','شاي','مشروبات باردة','عصائر','فرابيه','حلويات','ساندوتشات','فطار'],
+ 'أخرى':['منتجات متنوعة','عروض','خدمات']
+};
 async function ensureShopSections(shopId){if(!shopId||!db)return[];
-const [sr,pr]=await Promise.all([db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order'),db.from('w_products').select('category').eq('shop_id',shopId)]);
+const [sr,pr,shopResult]=await Promise.all([db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order'),db.from('w_products').select('category').eq('shop_id',shopId),db.from('w_shops').select('category').eq('id',shopId).maybeSingle()]);
 if(sr.error)return[];
 let rows=sr.data||[],names=new Set(rows.map(x=>x.name));
-const desired=[...new Set((pr.data||[]).map(x=>String(x.category||'غير مصنف').trim()||'غير مصنف'))];
-if(!names.has('غير مصنف'))desired.unshift('غير مصنف');
+const shopType=String(shopResult.data?.category||'').trim();
+// Seed the activity template only for a new/empty section list. Existing custom sections are preserved.
+const hasCustomSections=rows.some(x=>x.name!=='غير مصنف');
+const template=hasCustomSections?[]:(SHOP_SECTION_TEMPLATES[shopType]||[]);
+const productCategories=(pr.data||[]).map(x=>String(x.category||'غير مصنف').trim()||'غير مصنف');
+const desired=[...new Set(['غير مصنف',...template,...productCategories])];
 const missing=desired.filter(n=>!names.has(n));
 if(missing.length){const {error}=await db.from('w_shop_categories').insert(missing.map((name,i)=>({shop_id:shopId,name,sort_order:rows.length+i})));
 if(!error){const r=await db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order');
-if(!r.error)rows=r.data||[]}}shopCategories=shopCategories.filter(x=>x.shop_id!==shopId).concat(rows);
+if(!r.error)rows=r.data||[]}}
+shopCategories=shopCategories.filter(x=>x.shop_id!==shopId).concat(rows);
 return rows}
 function renderSectionManager(containerId,shopId,merchantOnly=false,rowsOverride=null){
  const host=$(containerId);
@@ -270,7 +284,7 @@ renderZones();
 loadPublicShopOffers();
 if(selectedPoint)updateSelectedZone();else if(selectedZoneId)selectCheckoutZone(selectedZoneId);
 }
-function shopCard(x){return `<article class="shop">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<span class="emoji">${x.category==='مطاعم'?'🍔':x.category==='صيدليات'?'💊':x.category==='حلويات'?'🍰':x.category==='كافيهات'?'☕':'🛍️'}</span>`}<b>${esc(x.name)}</b><small>المحلة الكبرى · ${esc(x.category||'محل')}</small>${x.address?`<small>${esc(x.address)}</small>`:''}<div class="two"><button class="primary" data-open-shop="${esc(x.id)}">عرض المنتجات</button><button class="secondary" data-share-shop="${esc(x.id)}">مشاركة</button></div></article>`}
+function shopCard(x){return `<article class="shop">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<span class="emoji">${x.category==='مطاعم'?'🍔':x.category==='صيدليات'?'💊':x.category==='حلويات'?'🍰':x.category==='مخابز'?'🥖':x.category==='كافيهات'?'☕':'🛍️'}</span>`}<b>${esc(x.name)}</b><small>المحلة الكبرى · ${esc(x.category||'محل')}</small>${x.address?`<small>${esc(x.address)}</small>`:''}<div class="two"><button class="primary" data-open-shop="${esc(x.id)}">عرض المنتجات</button><button class="secondary" data-share-shop="${esc(x.id)}">مشاركة</button></div></article>`}
 function bindShopButtons(root){root.querySelectorAll('[data-open-shop]').forEach(b=>b.onclick=()=>openShop(b.dataset.openShop));
 root.querySelectorAll('[data-share-shop]').forEach(b=>b.onclick=()=>shareShopLink(shops.find(x=>x.id===b.dataset.shareShop)))}
 function renderShops(){const q=$('search').value.trim().toLowerCase();
@@ -2005,6 +2019,87 @@ if(error){if(control)control.value=previous;
 toast('تعذر تحديث حالة الطلب: '+error.message);
 return}toast('تم تحديث حالة الطلب إلى: '+statusAr(status));
 await Promise.all([loadAdmin(),loadMyOrders()])}
+const directoryAreas={
+ 'المحلة الكبرى، الغربية، مصر':{radius:4200},
+ 'محلة الزياد، الغربية، مصر':{radius:2200},
+ 'مجول، سمنود، الغربية، مصر':{radius:2200},
+ 'سمنود، الغربية، مصر':{radius:3500}
+};
+let directoryCandidates=[];
+function directoryCategory(tags={}){
+ const amenity=String(tags.amenity||'').toLowerCase(),shop=String(tags.shop||'').toLowerCase();
+ if(['restaurant','fast_food','food_court'].includes(amenity))return 'مطاعم';
+ if(amenity==='cafe'||amenity==='ice_cream')return 'كافيهات';
+ if(amenity==='pharmacy'||shop==='chemist')return 'صيدليات';
+ if(['supermarket','convenience','grocery','greengrocer'].includes(shop))return 'سوبر ماركت';
+ if(['bakery','confectionery','pastry'].includes(shop))return 'حلويات';
+ return null;
+}
+function directoryMatchesType(category,type){return type==='all'||(type==='food'&&['مطاعم','كافيهات'].includes(category))||(type==='grocery'&&category==='سوبر ماركت')||(type==='sweets'&&category==='حلويات')||(type==='pharmacy'&&category==='صيدليات')}
+function directoryAddress(tags,area){return [tags['addr:housenumber'],tags['addr:street'],tags['addr:suburb'],tags['addr:city']].filter(Boolean).join('، ')||area.replace(/، مصر$/,'')}
+async function directoryFetch(url,options={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),25000);
+ try{return await fetch(url,{...options,signal:controller.signal,headers:{'Accept':'application/json',...(options.headers||{})}})}finally{clearTimeout(timer)}
+}
+async function searchDirectoryShops(){
+ if(profile?.role!=='admin')return toast('الميزة متاحة للإدارة فقط.');
+ const area=$('directoryArea')?.value||Object.keys(directoryAreas)[0],type=$('directoryType')?.value||'all',host=$('directoryResults'),status=$('directoryStatus'),button=$('directorySearch');
+ if(!host||!status||!button)return;
+ button.disabled=true;host.innerHTML='';status.textContent='جاري تحديد المنطقة والبحث عن المحلات…';directoryCandidates=[];
+ try{
+  const geoUrl='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=eg&accept-language=ar&q='+encodeURIComponent(area);
+  const geoResponse=await directoryFetch(geoUrl);
+  if(!geoResponse.ok)throw new Error('تعذر الوصول لخدمة تحديد المنطقة. حاول مرة أخرى بعد قليل.');
+  const geoRows=await geoResponse.json(),geo=geoRows?.[0];
+  if(!geo)throw new Error('لم نعثر على موقع واضح للمنطقة. جرّب اختيار منطقة أخرى.');
+  const lat=Number(geo.lat),lon=Number(geo.lon),radius=directoryAreas[area]?.radius||3000;
+  const selector=type==='food'?'["amenity"~"restaurant|fast_food|food_court|cafe|ice_cream"]':type==='grocery'?'["shop"~"supermarket|convenience|grocery|greengrocer"]':type==='sweets'?'["shop"~"bakery|confectionery|pastry"]':type==='pharmacy'?'["amenity"="pharmacy"]':'["shop"~"supermarket|convenience|grocery|greengrocer|bakery|confectionery|pastry|chemist"]';
+  const amenitySelector=type==='all'||type==='food'?'["amenity"~"restaurant|fast_food|food_court|cafe|ice_cream"]':type==='pharmacy'?'["amenity"="pharmacy"]':'';
+  const blocks=[`node(around:${radius},${lat},${lon})${selector};`,`way(around:${radius},${lat},${lon})${selector};`,`relation(around:${radius},${lat},${lon})${selector};`];
+  if(amenitySelector)blocks.push(`node(around:${radius},${lat},${lon})${amenitySelector};`,`way(around:${radius},${lat},${lon})${amenitySelector};`,`relation(around:${radius},${lat},${lon})${amenitySelector};`);
+  const query=`[out:json][timeout:25];(${blocks.join('')});out center tags;`;
+  const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+  let overpassResponse=null,lastError=null;
+  for(const endpoint of endpoints){try{overpassResponse=await directoryFetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query)});if(overpassResponse.ok)break;lastError=new Error('خدمة بيانات الخريطة مشغولة.')}catch(e){lastError=e}}
+  if(!overpassResponse?.ok)throw lastError||new Error('تعذر تحميل بيانات المحلات من الخريطة.');
+  const payload=await overpassResponse.json(),seen=new Set();
+  directoryCandidates=(payload.elements||[]).map(el=>{
+   const tags=el.tags||{},name=String(tags.name||tags['name:ar']||'').trim(),category=directoryCategory(tags);
+   const point=el.type==='node'?{lat:el.lat,lon:el.lon}:el.center||{};
+   if(!name||!category||!directoryMatchesType(category,type)||!Number.isFinite(Number(point.lat))||!Number.isFinite(Number(point.lon)))return null;
+   const address=directoryAddress(tags,area),key=(name+'|'+address).toLocaleLowerCase('ar');if(seen.has(key))return null;seen.add(key);
+   return {name,category,address,phone:tags.phone||tags['contact:phone']||'',website:tags.website||tags['contact:website']||'',lat:Number(point.lat),lon:Number(point.lon),osm_type:el.type,osm_id:el.id};
+  }).filter(Boolean).sort((a,b)=>a.category.localeCompare(b.category,'ar')||a.name.localeCompare(b.name,'ar'));
+  renderDirectoryResults();
+  status.textContent=directoryCandidates.length?`لقينا ${directoryCandidates.length} مكانًا في ${area.replace(/، مصر$/,'')} — راجع البيانات قبل الإضافة. بيانات الخريطة قد تكون ناقصة أو قديمة.`:'ملقيناش أماكن مسجلة من النوع ده في نطاق البحث. جرّب نوعًا آخر أو منطقة قريبة.';
+ }catch(error){status.textContent=error.name==='AbortError'?'البحث استغرق وقتًا أطول من اللازم. حاول مرة أخرى.':(error.message||'تعذر البحث حاليًا.');host.innerHTML=''}
+ finally{button.disabled=false}
+}
+function renderDirectoryResults(){
+ const host=$('directoryResults');if(!host)return;
+ host.innerHTML=directoryCandidates.map((x,i)=>`<article class="directory-result"><div class="directory-result-main"><b>${esc(x.name)} <span class="directory-result-tag">${esc(x.category)}</span></b><small>${esc(x.address)}${x.phone?' · '+esc(x.phone):''}</small></div><button type="button" class="secondary" data-directory-add="${i}">＋ إضافة للمحلات</button></article>`).join('')||'<p class="hint">لا توجد نتائج.</p>';
+ host.querySelectorAll('[data-directory-add]').forEach(button=>button.onclick=()=>addDiscoveredShop(Number(button.dataset.directoryAdd),button));
+}
+async function addDiscoveredShop(index,button){
+ const candidate=directoryCandidates[index];if(!candidate||!db)return;
+ if(profile?.role!=='admin')return toast('غير مصرح بإضافة المحلات.');
+ button.disabled=true;
+ try{
+  const {data:matches,error:lookupError}=await db.from('w_shops').select('id,name,address,slug').ilike('name',candidate.name).limit(20);
+  if(lookupError)throw lookupError;
+  const normalizeAddress=v=>String(v||'').replace(/[،,\s]+/g,' ').trim().toLocaleLowerCase('ar');
+  if((matches||[]).some(x=>normalizeAddress(x.address)===normalizeAddress(candidate.address))){button.textContent='موجود بالفعل';button.disabled=true;return}
+  let slug=generatedShopSlug(candidate.name),slugExists=(matches||[]).some(x=>x.slug===slug);
+  if(slugExists)slug=slug+'-'+String(candidate.osm_id).slice(-6);
+  const description='بيانات أولية مستوردة من OpenStreetMap. راجع بيانات المحل وتواصل مع صاحبه قبل تفعيله.';
+  const {data:created,error}=await db.from('w_shops').insert({name:candidate.name,slug,category:candidate.category,description,phone:candidate.phone||null,address:candidate.address||null,image_url:null,is_active:false}).select('id').single();
+  if(error)throw error;
+  if(created?.id){const {error:sectionError}=await db.from('w_shop_categories').insert({shop_id:created.id,name:'غير مصنف',sort_order:0});if(sectionError)console.warn('Default category was not created:',sectionError.message)}
+  button.textContent='تمت الإضافة — بانتظار المراجعة';button.disabled=true;
+  toast('تمت إضافة المحل موقوفًا. راجع بياناته ثم فعّله من قائمة المحلات.');
+  await loadAdmin();
+ }catch(error){button.disabled=false;toast('تعذرت إضافة المحل: '+(error.message||'خطأ غير معروف'))}
+}
 async function addShop(){const name=$('newShopName').value.trim();
 if(!name)return toast('اكتب اسم المحل.');
 const slug=$('newShopSlug').value.trim()?normalizeShopSlug($('newShopSlug').value):generatedShopSlug(name);
@@ -2012,7 +2107,7 @@ if(!slug)return toast('الرابط المخصص لازم يكون حروف إن
 try{const image_url=await uploadImage($('newShopImageFile').files[0],'shops');
 const {data:createdShop,error}=await db.from('w_shops').insert({name,slug,category:$('newShopCat').value,description:$('newShopDesc').value.trim(),phone:$('newShopPhone').value.trim()||null,address:$('newShopAddress').value.trim()||null,image_url,is_active:true}).select('id').single();
 if(error)return toast(error.message.includes('w_shops_slug_lower_uidx')?'الرابط مستخدم بالفعل. اختار رابطًا مختلفًا.':error.message);
-if(createdShop?.id)await db.from('w_shop_categories').insert({shop_id:createdShop.id,name:'غير مصنف',sort_order:0});
+if(createdShop?.id)await ensureShopSections(createdShop.id);
 $('newShopName').value=$('newShopSlug').value=$('newShopDesc').value=$('newShopPhone').value=$('newShopAddress').value='';
 $('newShopImageFile').value='';
 toast('تمت إضافة المحل برابطه المخصص');
@@ -2721,6 +2816,7 @@ $('submitWalletTopup')?.addEventListener('click',submitWalletTopup);
 $('topupMethod')?.addEventListener('change',loadMyTopups);
 $('submitCourierSettlement')?.addEventListener('click',submitCourierSettlement);
 $('addShop').onclick=addShop;
+if($('directorySearch'))$('directorySearch').onclick=searchDirectoryShops;
 $('addProduct').onclick=addProduct;
 $('productShop')?.addEventListener('change',async()=>{await ensureShopSections($('productShop').value);
 renderSectionManager('adminMenuSections',$('productShop').value,false);
