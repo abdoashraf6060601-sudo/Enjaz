@@ -1,1 +1,0 @@
--- No database migration required for this client-side navigation continuity fix.
