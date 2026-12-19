@@ -904,7 +904,7 @@ const {data:presence}=await db.from('w_courier_presence').select('is_online').eq
 $('courierToggleOnline').textContent=presence?.is_online?'إيقاف استقبال الطلبات':'تشغيل استقبال الطلبات';
 if(presence?.is_online&&!courierHeartbeat)courierHeartbeat=setInterval(()=>{navigator.geolocation?.getCurrentPosition(pos=>db.from('w_courier_presence').update({location:{type:'Point',coordinates:[pos.coords.longitude,pos.coords.latitude]},last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('user_id',user.id).then(()=>{}),()=>{}, {enableHighAccuracy:true,timeout:10000,maximumAge:30000})},20000);
 if(!presence?.is_online&&courierHeartbeat){clearInterval(courierHeartbeat);
-courierHeartbeat=null}const {data,error}=await db.from('w_orders').select('id,status,total,delivery_address,location,created_at,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options,preparation_minutes_snapshot)').eq('assigned_courier_id',user.id).not('status','in','(delivered,cancelled)').order('created_at',{ascending:false});
+courierHeartbeat=null}const {data,error}=await db.from('w_orders').select('id,status,total,delivery_address,location,created_at,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options)').eq('assigned_courier_id',user.id).not('status','in','(delivered,cancelled)').order('created_at',{ascending:false});
 if(error){$('courierOrders').textContent='تعذر تحميل الطلبات: '+error.message;
 return}const rows=data||[];
 for(const o of rows){await db.rpc('w_courier_mark_order_seen',{p_order_id:o.id}).catch(()=>{});
@@ -1851,7 +1851,7 @@ $('merchantOrders').innerHTML='';
 return}$('merchantShopTitle').textContent=`${shop.name} · ${shop.category||'محل'} — إدارة منتجات وطلبات هذا المحل فقط`;
 await ensureShopSections(shop.id);
 await loadMerchantOffers();
- const [pr,or,sec]=await Promise.all([db.from('w_products').select('*').eq('shop_id',shop.id).order('created_at',{ascending:false}),db.from('w_orders').select('id,status,total,delivery_address,created_at,schedule_type,scheduled_for,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options,preparation_minutes_snapshot)').order('created_at',{ascending:false}).limit(80),db.from('w_shop_categories').select('*').eq('shop_id',shop.id).order('sort_order')]);
+ const [pr,or,sec]=await Promise.all([db.from('w_products').select('*').eq('shop_id',shop.id).order('created_at',{ascending:false}),db.from('w_orders').select('id,status,total,delivery_address,created_at,schedule_type,scheduled_for,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options)').order('created_at',{ascending:false}).limit(80),db.from('w_shop_categories').select('*').eq('shop_id',shop.id).order('sort_order')]);
  if(pr.error){$('merchantProducts').textContent='تعذر تحميل المنتجات: '+pr.error.message;
 return}const rows=pr.data||[];
 if(!sec.error){shopCategories=shopCategories.filter(x=>x.shop_id!==shop.id).concat(sec.data||[])}renderSectionManager('merchantMenuSections',shop.id,true,rows);
@@ -2785,34 +2785,7 @@ authUI()}else toast('أضف إعدادات Supabase لتشغيل الحسابا�
 function optimizeEnjazImages(root=document){const imgs=root.querySelectorAll?root.querySelectorAll('img'):[];imgs.forEach(img=>{if(img.dataset.enjazImageOptimized)return;img.dataset.enjazImageOptimized='1';img.decoding='async';const rect=img.getBoundingClientRect();if(rect.top>window.innerHeight||rect.bottom<0)img.loading='lazy';if(!img.hasAttribute('fetchpriority')&&img.loading==='lazy')img.fetchPriority='low'})}
 optimizeEnjazImages();
 if('MutationObserver'in window){const imageObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('img'))optimizeEnjazImages({querySelectorAll:()=>[node]});optimizeEnjazImages(node)}});imageObserver.observe(document.body,{childList:true,subtree:true})}
-// ENJAZ automatic PWA updates: check on startup/return and reload only after
-// the new worker controls an already-running page. Saved page/session state is restored.
-if('serviceWorker'in navigator){
-  let enjazHadController=!!navigator.serviceWorker.controller;
-  let enjazUpdateReloadScheduled=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{
-    if(!enjazHadController){enjazHadController=true;return}
-    if(enjazUpdateReloadScheduled)return;
-    enjazUpdateReloadScheduled=true;
-    try{if(typeof saveEnjazSessionState==='function')saveEnjazSessionState()}catch(e){}
-    window.setTimeout(()=>window.location.reload(),250);
-  });
-  const checkEnjazUpdate=async()=>{
-    try{
-      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-      if(registration.waiting&&navigator.serviceWorker.controller){
-        try{registration.waiting.postMessage({type:'ENJAZ_ACTIVATE_UPDATE'})}catch(e){}
-      }
-      await registration.update();
-    }catch(e){console.warn('ENJAZ update check skipped',e)}
-  };
-  window.addEventListener('load',checkEnjazUpdate,{once:true});
-  window.addEventListener('focus',checkEnjazUpdate);
-  window.setInterval(checkEnjazUpdate,30*60*1000);
-  document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible')checkEnjazUpdate();
-  });
-}
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 // Read-only bridge for the separately loaded V61 feature module.
 window.ENJAZ_V61_CONTEXT=()=>({db,user,profile,toast,esc,money});

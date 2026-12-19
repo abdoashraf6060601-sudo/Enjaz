@@ -1,4 +1,6 @@
-ENJAZ PWA auto-update patch
-Files included: index.html, app.js, sw.js
-Validation: node --check app.js PASS; node --check sw.js PASS.
-No database migration included or required for this frontend update.
+ENJAZ — Update 2026-12-19
+- Removed preparation_minutes_snapshot from courier and merchant order-item selects.
+- Bumped Service Worker cache version to enjaz-v108-27-auto-pwa-updates.
+- Bumped index.html static asset query versions to 107.27.0 for styles.css, i18n.js, and app.js.
+- Preserved existing PWA update checks, push notifications, and notification click behavior.
+- Validation: app.js and sw.js syntax checks passed; no remaining preparation_minutes_snapshot references.
