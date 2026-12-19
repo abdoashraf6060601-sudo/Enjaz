@@ -129,7 +129,7 @@ let active="الكل",shops=[],products=[],productVariants=[],shopCategories=[],
 const $=id=>document.getElementById(id);
 const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE_KEY);
 const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
-let user=null,profile=null,deliveryFee=0,selectedPoint=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[];
+let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[];
 let notificationChannel=null,notificationPoll=null,notificationRows=[],courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
 // Session continuity: block page-state writes until auth bootstrap and restoration finish.
 window.enjazAuthReady=false;
@@ -147,7 +147,7 @@ localStorage.removeItem('enjaz_cart_v54:guest')}}else persistCart()}else persist
 function isEnjazRestorablePage(page){return typeof page==='string'&&page!=='accountPasswordPage'&&$(page)}
 function saveEnjazSessionState(scrollOverride){if(!window.enjazAuthReady)return;try{const activePage=document.querySelector('.page.active')?.id||'homePage';const page=isEnjazRestorablePage(activePage)?activePage:'homePage';
 const savedScroll=Number.isFinite(Number(scrollOverride))?Math.max(0,Number(scrollOverride)):Math.max(0,window.scrollY||0);
-const state={version:3,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:$('menuCategoryTitle')?.textContent||'',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,updatedAt:Date.now()};
+const state={version:3,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:$('menuCategoryTitle')?.textContent||'',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,zoneId:selectedZoneId||null,updatedAt:Date.now()};
 const packed=JSON.stringify(state);
 localStorage.setItem('enjaz_v45_state',packed);
 sessionStorage.setItem('enjaz_v45_state',packed);
@@ -159,7 +159,7 @@ const v=JSON.parse(raw);
 if(v.updatedAt&&Date.now()-Number(v.updatedAt)>30*24*60*60*1000)return;
 if($('address'))$('address').value=String(v.address||'');
 if($('transferReference'))$('transferReference').value=String(v.transferReference||'');
-if(v.point&&Number.isFinite(Number(v.point.lat))&&Number.isFinite(Number(v.point.lng)))selectedPoint={lat:Number(v.point.lat),lng:Number(v.point.lng)};
+if(v.point&&Number.isFinite(Number(v.point.lat))&&Number.isFinite(Number(v.point.lng)))selectedPoint={lat:Number(v.point.lat),lng:Number(v.point.lng)};if(v.zoneId)selectedZoneId=String(v.zoneId);
 if(typeof v.activeCategory==='string')active=v.activeCategory;
 if(v.shopId)window.currentShopId=v.shopId;
 if(v.shopReturnPage)window.shopReturnPage=v.shopReturnPage;
@@ -205,11 +205,7 @@ p.classList.toggle('active',p.id===id)});
 document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 $('appHeader').hidden=id!=='homePage';
 if($('adminPanel'))$('adminPanel').hidden=profile?.role!=='admin'||id!=='homePage';
-if(id==='checkoutPage'){if(!customerMap)initMaps();
-setTimeout(()=>{if(window.google?.maps&&customerMap instanceof google.maps.Map)google.maps.event.trigger(customerMap,'resize');
-else if(customerMap?.resize)customerMap.resize();
-else if(customerMap?.invalidateSize)customerMap.invalidateSize()},350);
-}window.scrollTo({top:0,behavior:'instant'});
+if(id==='checkoutPage'){renderCheckoutZoneOptions();}window.scrollTo({top:0,behavior:'instant'});
 if(!options.restore)saveEnjazSessionState(0)}
 async function uploadImage(file,folder){if(!file)return null;
 if(!file.type.startsWith('image/'))throw new Error('الملف المختار ليس صورة. اختار JPG أو PNG أو WebP.');
@@ -272,7 +268,7 @@ zones=z.data||[];
 renderShops();
 renderZones();
 loadPublicShopOffers();
-if(selectedPoint)updateSelectedZone();
+if(selectedPoint)updateSelectedZone();else if(selectedZoneId)selectCheckoutZone(selectedZoneId);
 }
 function shopCard(x){return `<article class="shop">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}" loading="lazy" referrerpolicy="no-referrer">`:`<span class="emoji">${x.category==='مطاعم'?'🍔':x.category==='صيدليات'?'💊':x.category==='حلويات'?'🍰':x.category==='كافيهات'?'☕':'🛍️'}</span>`}<b>${esc(x.name)}</b><small>المحلة الكبرى · ${esc(x.category||'محل')}</small>${x.address?`<small>${esc(x.address)}</small>`:''}<div class="two"><button class="primary" data-open-shop="${esc(x.id)}">عرض المنتجات</button><button class="secondary" data-share-shop="${esc(x.id)}">مشاركة</button></div></article>`}
 function bindShopButtons(root){root.querySelectorAll('[data-open-shop]').forEach(b=>b.onclick=()=>openShop(b.dataset.openShop));
@@ -427,7 +423,7 @@ function cartCouponSignature(){return JSON.stringify(cart.map(x=>({id:String(x.i
 function invalidateCouponPreview(){couponPreview=null;
 if($('couponStatus'))$('couponStatus').textContent='تغيّرت السلة؛ أعد تطبيق الكوبون لمراجعة الخصم.'}
 function renderCart(){if(couponPreview&&couponPreview.signature!==cartCouponSignature())invalidateCouponPreview();
-const subtotal=cart.reduce((a,x)=>a+x.price*x.qty,0),shopCount=new Set(cart.map(x=>x.shop_id)).size,zone=zones.find(z=>selectedPoint&&pointInPolygon(selectedPoint,z.geojson)),extraTripFee=Number(zone?.extra_trip_fee||0),extraTrips=Math.max(0,shopCount-1),multiFee=extraTrips*extraTripFee,totalDelivery=deliveryFee+multiFee,preDiscountTotal=subtotal+totalDelivery,requestedPoints=$('redeemLoyalty')?.checked?Math.max(0,Math.floor(Number($('redeemPoints')?.value)||0)):0,usablePoints=Math.min(requestedPoints,loyaltyBalance,loyaltySettings.point_value_egp>0?Math.floor(preDiscountTotal/loyaltySettings.point_value_egp):0),loyaltyDiscount=Math.round(usablePoints*loyaltySettings.point_value_egp*100)/100,offer=availableOffers.find(o=>o.campaign_id===$('checkoutOffer')?.value),campaignDiscount=offer?(offer.discount_type==='percentage'?Math.min(subtotal,subtotal*Number(offer.discount_value)/100):offer.discount_type==='fixed'?Math.min(subtotal,Number(offer.discount_value)):offer.discount_type==='free_delivery'?deliveryFee+multiFee:0):0,couponDiscount=couponPreview&&couponPreview.signature===cartCouponSignature()?Number(couponPreview.discount_amount||0):0,total=Math.max(0,preDiscountTotal-loyaltyDiscount-campaignDiscount-couponDiscount);
+const subtotal=cart.reduce((a,x)=>a+x.price*x.qty,0),shopCount=new Set(cart.map(x=>x.shop_id)).size,zone=selectedPoint?zones.find(z=>pointInPolygon(selectedPoint,z.geojson)):zones.find(z=>z.id===selectedZoneId),extraTripFee=Number(zone?.extra_trip_fee||0),extraTrips=Math.max(0,shopCount-1),multiFee=extraTrips*extraTripFee,totalDelivery=deliveryFee+multiFee,preDiscountTotal=subtotal+totalDelivery,requestedPoints=$('redeemLoyalty')?.checked?Math.max(0,Math.floor(Number($('redeemPoints')?.value)||0)):0,usablePoints=Math.min(requestedPoints,loyaltyBalance,loyaltySettings.point_value_egp>0?Math.floor(preDiscountTotal/loyaltySettings.point_value_egp):0),loyaltyDiscount=Math.round(usablePoints*loyaltySettings.point_value_egp*100)/100,offer=availableOffers.find(o=>o.campaign_id===$('checkoutOffer')?.value),campaignDiscount=offer?(offer.discount_type==='percentage'?Math.min(subtotal,subtotal*Number(offer.discount_value)/100):offer.discount_type==='fixed'?Math.min(subtotal,Number(offer.discount_value)):offer.discount_type==='free_delivery'?deliveryFee+multiFee:0):0,couponDiscount=couponPreview&&couponPreview.signature===cartCouponSignature()?Number(couponPreview.discount_amount||0):0,total=Math.max(0,preDiscountTotal-loyaltyDiscount-campaignDiscount-couponDiscount);
 if($('cartCount'))$('cartCount').textContent=cart.reduce((n,x)=>n+x.qty,0);
 const totals=`<p><span>المنتجات</span><b>${money(subtotal)}</b></p><p><span>رسوم التوصيل الأساسية</span><b>${money(deliveryFee)}</b></p><p><span>عدد المحلات</span><b>${shopCount}</b></p>${extraTrips?`<p><span>مشاوير إضافية (${extraTrips} × ${money(extraTripFee)})</span><b>${money(multiFee)}</b></p>`:''}${loyaltyDiscount?`<p><span>خصم نقاط الولاء (${usablePoints} نقطة)</span><b>−${money(loyaltyDiscount)}</b></p>`:''}${campaignDiscount?`<p><span>خصم العرض</span><b>−${money(campaignDiscount)}</b></p>`:''}${couponDiscount?`<p><span>كوبون ${esc(couponPreview.code)}</span><b>−${money(couponDiscount)}</b></p>`:''}<p class="total-final"><span>الإجمالي النهائي</span><b>${money(total)}</b></p>`;
 if($('checkoutTotals'))$('checkoutTotals').innerHTML=totals;
@@ -1031,7 +1027,7 @@ if(customerMarker)customerMap.removeLayer(customerMarker);
 customerMarker=L.marker(ll,{draggable:true}).addTo(customerMap).bindPopup('موقع التوصيل').openPopup();
 customerMarker.on('dragend',e=>{selectedPoint=e.target.getLatLng();
 updateSelectedZone()});
-updateSelectedZone()}},err=>toast(err.code===1?'اسمح للتطبيق باستخدام الموقع من إعدادات الهاتف.':'تعذر تحديد الموقع؛ حرّك العلامة على الخريطة يدويًا.'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
+updateSelectedZone()}else{selectedPoint={lat,lng};updateSelectedZone()}},err=>toast(err.code===1?'اسمح للتطبيق باستخدام الموقع من إعدادات الهاتف.':'تعذر تحديد الموقع؛ حرّك العلامة على الخريطة يدويًا.'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}
 async function shareOrderSummary(order){const lines=(order.w_order_items||[]).map(i=>`${i.product_name}${i.variant_name?' ('+i.variant_name+')':''}${(i.selected_options||[]).length?' ['+i.selected_options.map(o=>o.option_name).join('، ')+']':''} × ${i.quantity}`).join('، ');
 const message=`طلب من إنجاز #${orderCode(order.id)}\nالحالة: ${statusAr(order.status)}\n${lines}\nالإجمالي: ${money(order.total)}\nرابط تطبيق إنجاز: ${appBaseUrl()}`;
 try{if(navigator.share){await navigator.share({title:`طلب إنجاز #${orderCode(order.id)}`,text:message});
@@ -1232,6 +1228,7 @@ if(!a)return;
  $('address').value=a.address||'';
 if($('saveAddressLabel'))$('saveAddressLabel').value=a.label||'';
 const c=a.location?.coordinates;
+if(a.zone_id&&!a.location){selectCheckoutZone(a.zone_id)}
 if(a.location?.type==='Point'&&Array.isArray(c)&&c.length===2){const ll={lat:Number(c[1]),lng:Number(c[0])};
 if(Number.isFinite(ll.lat)&&Number.isFinite(ll.lng)){selectedPoint=ll;
 if(window.google?.maps&&customerMap instanceof google.maps.Map){customerMap.setCenter(ll);
@@ -1243,14 +1240,13 @@ if(customerMarker)customerMarker.setLatLng(latlng);
 else customerMarker=L.marker(latlng,{draggable:true}).addTo(customerMap);
 if(!customerMarker.__enjazDrag){customerMarker.on('dragend',e=>{selectedPoint=e.target.getLatLng();
 updateSelectedZone()});
-customerMarker.__enjazDrag=true}updateSelectedZone()}else updateSelectedZone()}}toast('تم اختيار العنوان المحفوظ. راجع العلامة على الخريطة قبل تأكيد الطلب.')}
+customerMarker.__enjazDrag=true}updateSelectedZone()}else updateSelectedZone()}}toast(a.location?.type==='Point'?'تم اختيار العنوان المحفوظ. راجع الموقع على الخريطة قبل تأكيد الطلب.':'تم اختيار العنوان المحفوظ ومنطقة التوصيل.')}
 async function saveCurrentCustomerAddress(){if(!user)return toast('سجّل الدخول أولًا.');
 const address=$('address').value.trim(),label=$('saveAddressLabel').value.trim()||'عنوان آخر';
 if(address.length<5)return toast('اكتب عنوانًا واضحًا أولًا.');
-if(!selectedPoint)return toast('حدد موقع العنوان على الخريطة أولًا.');
-const zone=zones.find(z=>pointInPolygon(selectedPoint,z.geojson));
+const zone=selectedPoint?zones.find(z=>pointInPolygon(selectedPoint,z.geojson)):zones.find(z=>z.id===selectedZoneId);
 if(!zone)return toast('العنوان خارج مناطق التوصيل حاليًا ولا يمكن حفظه كعنوان توصيل.');
-const {error}=await db.from('w_customer_addresses').insert({user_id:user.id,label,recipient_name:profile?.full_name||null,phone:profile?.phone||null,address,location:{type:'Point',coordinates:[selectedPoint.lng,selectedPoint.lat]},zone_id:zone.id,is_default:savedCustomerAddresses.length===0});
+const {error}=await db.from('w_customer_addresses').insert({user_id:user.id,label,recipient_name:profile?.full_name||null,phone:profile?.phone||null,address,location:selectedPoint?{type:'Point',coordinates:[selectedPoint.lng,selectedPoint.lat]}:null,zone_id:zone.id,is_default:savedCustomerAddresses.length===0});
 if(error)return toast('تعذر حفظ العنوان: '+error.message);
 $('saveAddressLabel').value='';
 await loadSavedCustomerAddresses();
@@ -1437,9 +1433,8 @@ if(!user)return toast('سجّل الدخول الأول.');
 if(!cart.length)return toast('السلة فارغة.');
 const address=$('address').value.trim();
 if(address.length<5)return toast('اكتب عنوان توصيل واضحًا.');
-if(!selectedPoint)return toast('حدد موقعك على الخريطة.');
-const zone=zones.find(z=>pointInPolygon(selectedPoint,z.geojson));
-if(!zone)return toast('العنوان خارج مناطق التوصيل حاليًا.');
+const zone=selectedPoint?zones.find(z=>pointInPolygon(selectedPoint,z.geojson)):zones.find(z=>z.id===selectedZoneId);
+if(!zone)return toast('اختار اسم البلد/القرية أو حدد موقعك على الخريطة.');
 if(!navigator.onLine)return toast('اتصل بالإنترنت لإرسال الطلب.');
 if($('checkoutCouponCode')?.value.trim()&&!couponPreview)return toast('اضغط تطبيق الكوبون وتأكد من صلاحيته قبل الطلب.');
 if(couponPreview&&couponPreview.code.toUpperCase()!==$('checkoutCouponCode')?.value.trim().toUpperCase())return toast('كود الكوبون اتغير؛ أعد تطبيقه قبل الطلب.');
@@ -1460,7 +1455,7 @@ if(!/^image\/(jpeg|png|webp)$/.test(proof.type)||proof.size>5*1024*1024)return t
  let paymentProofUrl=null;
 if(['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(paymentMethod)){try{paymentProofUrl=await uploadPrivateImage($('paymentProofFile').files[0],`payment-proofs/${user.id}`)}catch(e){setBusy('placeOrder',false);
 return toast(e.message||'تعذر رفع إثبات التحويل')}}
- const payload={p_address:address,p_location:{type:'Point',coordinates:[selectedPoint.lng,selectedPoint.lat]},p_items:cart.map(x=>({product_id:x.id,variant_id:x.variant_id||null,quantity:x.qty,customer_note:String(x.customer_note||'').trim().slice(0,300),selected_options:(x.selected_options||[]).map(o=>({option_id:o.option_id}))})),p_redeem_points:$('redeemLoyalty')?.checked?Math.max(0,Math.floor(Number($('redeemPoints')?.value)||0)):0,p_payment_method:paymentMethod,p_campaign_id:$('checkoutOffer')?.value||null,p_coupon_code:couponPreview?.code||null,p_scheduled_for:scheduledFor?scheduledFor.toISOString():null};
+ const payload={p_address:address,p_location:selectedPoint?{type:'Point',coordinates:[selectedPoint.lng,selectedPoint.lat]}:{type:'Zone',zone_id:zone.id},p_items:cart.map(x=>({product_id:x.id,variant_id:x.variant_id||null,quantity:x.qty,customer_note:String(x.customer_note||'').trim().slice(0,300),selected_options:(x.selected_options||[]).map(o=>({option_id:o.option_id}))})),p_redeem_points:$('redeemLoyalty')?.checked?Math.max(0,Math.floor(Number($('redeemPoints')?.value)||0)):0,p_payment_method:paymentMethod,p_campaign_id:$('checkoutOffer')?.value||null,p_coupon_code:couponPreview?.code||null,p_scheduled_for:scheduledFor?scheduledFor.toISOString():null};
 const manualPayment=['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(paymentMethod);
 const result=manualPayment?await db.rpc('w_place_order_with_payment_proof',{...payload,p_transfer_reference:transferReference,p_proof_image_path:paymentProofUrl}):await db.rpc('w_place_order',payload);
 const {data,error}=result;
@@ -1503,12 +1498,9 @@ return polys.some(poly=>Array.isArray(poly)&&poly.length&&pointInRing(point,poly
 function haversineKm(lat1,lng1,lat2,lng2){const r=6371,toRad=x=>x*Math.PI/180,dLat=toRad(lat2-lat1),dLng=toRad(lng2-lng1),a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLng/2)**2;
 return 2*r*Math.asin(Math.sqrt(Math.min(1,Math.max(0,a))))}
 function zoneDeliveryEstimate(zone,point){return zone?Math.max(0,Number(zone.delivery_fee)||0):0}
-function updateSelectedZone(){const zone=zones.find(z=>pointInPolygon(selectedPoint,z.geojson));
-deliveryFee=zone?zoneDeliveryEstimate(zone,selectedPoint):0;
-const extra=Number(zone?.extra_trip_fee||0);
-$('zoneInfo').textContent=zone?`منطقة ${zone.name} — رسوم التوصيل الثابتة ${money(deliveryFee)} — كل مشوار إضافي ${money(extra)}`:'الموقع خارج مناطق التوصيل المفعّلة.';
-renderCart();
-saveEnjazSessionState()}
+function renderCheckoutZoneOptions(){const select=$('checkoutZoneSelect');if(!select)return;const current=selectedZoneId;select.innerHTML='<option value="">اختار البلد / القرية</option>'+zones.map(z=>`<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('');if(current&&zones.some(z=>z.id===current))select.value=current;}
+function selectCheckoutZone(id){const zone=zones.find(z=>z.id===id);if(!zone){selectedZoneId=null;selectedPoint=null;deliveryFee=0;$('zoneInfo').textContent='اختار البلد / القرية لمعرفة رسوم التوصيل، أو حدد موقعك على الخريطة.';renderCart();saveEnjazSessionState();return}selectedZoneId=zone.id;selectedPoint=null;deliveryFee=zoneDeliveryEstimate(zone,null);const extra=Number(zone.extra_trip_fee||0);$('zoneInfo').textContent=`منطقة ${zone.name} — رسوم التوصيل ${money(deliveryFee)} — كل مشوار إضافي ${money(extra)}. اكتب تفاصيل الشارع والعنوان بالأسفل.`;renderCart();saveEnjazSessionState()}
+function updateSelectedZone(){const zone=zones.find(z=>pointInPolygon(selectedPoint,z.geojson));selectedZoneId=zone?.id||null;deliveryFee=zone?zoneDeliveryEstimate(zone,selectedPoint):0;const extra=Number(zone?.extra_trip_fee||0);if($('checkoutZoneSelect'))$('checkoutZoneSelect').value=zone?.id||'';$('zoneInfo').textContent=zone?`منطقة ${zone.name} — رسوم التوصيل ${money(deliveryFee)} — كل مشوار إضافي ${money(extra)}`:'الموقع خارج مناطق التوصيل المفعّلة.';renderCart();saveEnjazSessionState()}
 // Small, cached village overlay shared by customer, admin and courier maps.
 let enjazMapPlacesCache=null,enjazMapPlacesPromise=null,enjazMapPlacesFetchedAt=0;
 let enjazVillageEditMode=false;
@@ -2695,7 +2687,9 @@ $('villageEditToggle')?.addEventListener('click',()=>setEnjazVillageEditMode(!en
 $('villagePickLocation')?.addEventListener('click',()=>setEnjazVillageAddMode(!enjazVillageAddMode));
 $('villageAddToggle')?.addEventListener('click',()=>{const form=$('villageNewName')?.closest('.village-add-form');if(form)form.hidden=!form.hidden;});
 $('villageSaveNew')?.addEventListener('click',saveEnjazNewVillage);
-$('useGPS').onclick=locateMe;
+$('openCustomerMap')?.addEventListener('click',async()=>{const wrap=$('customerMapWrap');if(wrap)wrap.hidden=false;$('openCustomerMap').disabled=true;$('openCustomerMap').textContent='جاري تحميل الخريطة…';await initMaps();setTimeout(()=>{if(window.google?.maps&&customerMap instanceof google.maps.Map)google.maps.event.trigger(customerMap,'resize');else if(customerMap?.resize)customerMap.resize();else customerMap?.invalidateSize?.();$('openCustomerMap').disabled=false;$('openCustomerMap').textContent='🗺️ تحديد الموقع على الخريطة';},250)});
+$('useGPS').onclick=async()=>{const wrap=$('customerMapWrap');if(wrap)wrap.hidden=false;$('useGPS').disabled=true;try{await initMaps();setTimeout(()=>{if(window.google?.maps&&customerMap instanceof google.maps.Map)google.maps.event.trigger(customerMap,'resize');else if(customerMap?.resize)customerMap.resize();else customerMap?.invalidateSize?.();$('useGPS').disabled=false;locateMe()},250)}catch(e){$('useGPS').disabled=false;toast('تعذر تجهيز الخريطة لتحديد الموقع.')}};
+$('checkoutZoneSelect')?.addEventListener('change',e=>selectCheckoutZone(e.target.value));
 $('saveAccountName').onclick=saveAccountName;
 $('saveMarketingPreference').onclick=saveMarketingPreference;
 $('saveCampaign').onclick=saveCampaign;
