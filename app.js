@@ -904,7 +904,7 @@ const {data:presence}=await db.from('w_courier_presence').select('is_online').eq
 $('courierToggleOnline').textContent=presence?.is_online?'إيقاف استقبال الطلبات':'تشغيل استقبال الطلبات';
 if(presence?.is_online&&!courierHeartbeat)courierHeartbeat=setInterval(()=>{navigator.geolocation?.getCurrentPosition(pos=>db.from('w_courier_presence').update({location:{type:'Point',coordinates:[pos.coords.longitude,pos.coords.latitude]},last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('user_id',user.id).then(()=>{}),()=>{}, {enableHighAccuracy:true,timeout:10000,maximumAge:30000})},20000);
 if(!presence?.is_online&&courierHeartbeat){clearInterval(courierHeartbeat);
-courierHeartbeat=null}const {data,error}=await db.from('w_orders').select('id,status,total,delivery_address,location,created_at,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options,preparation_minutes_snapshot)').eq('assigned_courier_id',user.id).not('status','in','(delivered,cancelled)').order('created_at',{ascending:false});
+courierHeartbeat=null}const {data,error}=await db.from('w_orders').select('id,status,total,delivery_address,location,created_at,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options)').eq('assigned_courier_id',user.id).not('status','in','(delivered,cancelled)').order('created_at',{ascending:false});
 if(error){$('courierOrders').textContent='تعذر تحميل الطلبات: '+error.message;
 return}const rows=data||[];
 for(const o of rows){await db.rpc('w_courier_mark_order_seen',{p_order_id:o.id}).catch(()=>{});
@@ -1851,7 +1851,7 @@ $('merchantOrders').innerHTML='';
 return}$('merchantShopTitle').textContent=`${shop.name} · ${shop.category||'محل'} — إدارة منتجات وطلبات هذا المحل فقط`;
 await ensureShopSections(shop.id);
 await loadMerchantOffers();
- const [pr,or,sec]=await Promise.all([db.from('w_products').select('*').eq('shop_id',shop.id).order('created_at',{ascending:false}),db.from('w_orders').select('id,status,total,delivery_address,created_at,schedule_type,scheduled_for,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options,preparation_minutes_snapshot)').order('created_at',{ascending:false}).limit(80),db.from('w_shop_categories').select('*').eq('shop_id',shop.id).order('sort_order')]);
+ const [pr,or,sec]=await Promise.all([db.from('w_products').select('*').eq('shop_id',shop.id).order('created_at',{ascending:false}),db.from('w_orders').select('id,status,total,delivery_address,created_at,schedule_type,scheduled_for,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options)').order('created_at',{ascending:false}).limit(80),db.from('w_shop_categories').select('*').eq('shop_id',shop.id).order('sort_order')]);
  if(pr.error){$('merchantProducts').textContent='تعذر تحميل المنتجات: '+pr.error.message;
 return}const rows=pr.data||[];
 if(!sec.error){shopCategories=shopCategories.filter(x=>x.shop_id!==shop.id).concat(sec.data||[])}renderSectionManager('merchantMenuSections',shop.id,true,rows);
