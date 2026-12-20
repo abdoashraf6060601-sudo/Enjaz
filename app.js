@@ -35,44 +35,45 @@ async function enjazLoadLeaflet(withDraw=false){
  if(withDraw)await Promise.all([enjazLoadCss('leafletDrawCss'),enjazLoadJs('leafletDrawJs')]);
 }
 
-const CATS=["الكل","مطاعم","سوبر ماركت","صيدليات","حلويات","كافيهات","أخرى"];
+const CATS=["الكل","مطاعم","سوبر ماركت","صيدليات","حلويات","كافيهات","مخابز","أخرى"];
+const SECTION_PATH_SEP=' › ';
+function splitShopSection(value){const raw=String(value||'غير مصنف');const i=raw.indexOf(SECTION_PATH_SEP);return i<0?{parent:raw,child:''}:{parent:raw.slice(0,i),child:raw.slice(i+SECTION_PATH_SEP.length)}}
+function shopSectionPath(parent,child=''){return child?`${parent}${SECTION_PATH_SEP}${child}`:parent}
 function menuCategoryOptions(selected='غير مصنف',shopId=null){const names=shopId?shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order).map(x=>x.name):[];
-const values=[...new Set(['غير مصنف',...names,selected].filter(Boolean))];
-return values.map(c=>`<option value="${esc(c)}" ${c===selected?'selected':''}>${esc(c)}</option>`).join('')}
+const values=[...new Set(['غير مصنف',...names,selected].filter(Boolean))],groups=new Map();
+values.forEach(value=>{const x=splitShopSection(value);if(!groups.has(x.parent))groups.set(x.parent,[]);groups.get(x.parent).push(value)});
+return [...groups.entries()].map(([parent,items])=>items.length>1||items.some(x=>x.includes(SECTION_PATH_SEP))?`<optgroup label="${esc(parent)}">${items.map(v=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(splitShopSection(v).child||parent)}</option>`).join('')}</optgroup>`:items.map(v=>`<option value="${esc(v)}" ${v===selected?'selected':''}>${esc(v)}</option>`).join('')).join('')}
 const SHOP_SECTION_TEMPLATES={
- 'مطاعم':['وجبات','سندوتشات','مشويات','فراخ','بيتزا','برجر','كشري ومكرونة','أطباق جانبية','سلطات ومقبلات','مشروبات','حلويات'],
- 'سوبر ماركت':['بقالة ومواد غذائية','ألبان وأجبان','مخبوزات','مشروبات وعصائر','مياه','سناكس وشيبسي','بسكويت وحلويات','مجمدات','لحوم ودواجن','خضار وفاكهة','معلبات وزيوت','منظفات','ورقيات','عناية شخصية','مستلزمات أطفال'],
- 'صيدليات':['أدوية بوصفة طبية','أدوية بدون وصفة','مسكنات وخافض حرارة','البرد والسعال','فيتامينات ومكملات','العناية بالبشرة','العناية بالشعر','العناية بالفم والأسنان','مستلزمات طبية','إسعافات أولية','الأم والطفل','أجهزة قياس'],
- 'حلويات':['حلويات شرقية','حلويات غربية','تورت وجاتوه','كيك','مخبوزات','شوكولاتة','آيس كريم','مشروبات'],
- 'كافيهات':['قهوة ومشروبات ساخنة','شاي','مشروبات باردة','عصائر','فرابيه','حلويات','ساندوتشات','فطار'],
- 'أخرى':['منتجات متنوعة','عروض','خدمات']
+ 'مطاعم':{'وجبات':['وجبات فردية','وجبات عائلية','وجبات أطفال'],'سندوتشات':['سندوتشات فراخ','سندوتشات لحوم','سندوتشات جبن'],'مشويات':['كباب وكفتة','مشويات مشكلة'],'فراخ':['فراخ مشوية','فراخ مقلية'],'بيتزا':['بيتزا شرقي','بيتزا إيطالي'],'برجر':['برجر لحم','برجر فراخ'],'أطباق جانبية':['بطاطس','أرز ومكرونة'],'سلطات ومقبلات':['سلطات','مقبلات'],'مشروبات':['مشروبات ساخنة','مشروبات باردة'],'حلويات':['حلويات']},
+ 'سوبر ماركت':{'بقالة ومواد غذائية':['أرز ومكرونة','زيوت وسمن','سكر ودقيق'],'ألبان وأجبان':['ألبان','جبن','زبادي'],'مخبوزات':['عيش','فينو وتوست'],'مشروبات وعصائر':['عصائر','مشروبات غازية','مياه'],'سناكس وشيبسي':['شيبسي','سناكس'],'بسكويت وحلويات':['بسكويت','شوكولاتة وحلوى'],'مجمدات':['خضار مجمد','منتجات مجمدة'],'لحوم ودواجن':['لحوم','دواجن'],'خضار وفاكهة':['خضار','فاكهة'],'منظفات':['منظفات منزلية','غسيل أطباق'],'ورقيات':['مناديل','ورقيات'],'عناية شخصية':['عناية بالبشرة','عناية بالشعر'],'مستلزمات أطفال':['حفاضات','أغذية أطفال']},
+ 'صيدليات':{'أدوية بوصفة طبية':['أدوية مزمنة','أدوية أخرى'],'أدوية بدون وصفة':['مسكنات','البرد والسعال'],'فيتامينات ومكملات':['فيتامينات','مكملات'],'العناية بالبشرة':['مرطبات','واقي شمس','غسول'],'العناية بالشعر':['شامبو','زيوت وعلاجات'],'العناية بالفم والأسنان':['معجون وفرشاة','غسول فم'],'مستلزمات طبية':['أجهزة قياس','مستلزمات إسعاف'],'الأم والطفل':['أمومة','طفل']},
+ 'حلويات':{'حلويات شرقية':['كنافة','بسبوسة','بقلاوة'],'حلويات غربية':['تشيز كيك','تارت','دونتس'],'تورت وجاتوه':['تورت','جاتوه'],'كيك':['كيك يومي','كب كيك'],'مخبوزات':['كرواسون','باتيه'],'شوكولاتة':['شوكولاتة سادة','شوكولاتة محشية'],'آيس كريم':['آيس كريم']},
+ 'كافيهات':{'قهوة ومشروبات ساخنة':['قهوة','إسبريسو','نسكافيه'],'شاي':['شاي','أعشاب'],'مشروبات باردة':['آيس كوفي','موهيتو'],'عصائر':['عصائر فريش','كوكتيل'],'حلويات':['حلويات'],'ساندوتشات':['ساندوتشات'],'فطار':['وجبات فطار']},
+ 'مخابز':{'عيش بلدي':['عيش بلدي'],'فينو':['فينو'],'شامي وسوري':['عيش شامي','عيش سوري'],'توست وسياحي':['توست','عيش سياحي'],'فطائر ومناقيش':['فطائر','مناقيش'],'كرواسون ومعجنات':['كرواسون','معجنات'],'باتيه':['باتيه'],'قرص وكعك':['قرص','كعك'],'بقسامط وقرشلة':['بقسامط','قرشلة'],'مخبوزات شرقية وغربية':['مخبوزات شرقية','مخبوزات غربية']},
+ 'أخرى':{'منتجات متنوعة':['منتجات متنوعة'],'عروض':['عروض'],'خدمات':['خدمات']}
 };
 async function ensureShopSections(shopId){if(!shopId||!db)return[];
 const [sr,pr,shopResult]=await Promise.all([db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order'),db.from('w_products').select('category').eq('shop_id',shopId),db.from('w_shops').select('category').eq('id',shopId).maybeSingle()]);
-if(sr.error)return[];
-let rows=sr.data||[],names=new Set(rows.map(x=>x.name));
-const shopType=String(shopResult.data?.category||'').trim();
-// Seed the activity template only for a new/empty section list. Existing custom sections are preserved.
-const hasCustomSections=rows.some(x=>x.name!=='غير مصنف');
-const template=hasCustomSections?[]:(SHOP_SECTION_TEMPLATES[shopType]||[]);
-const productCategories=(pr.data||[]).map(x=>String(x.category||'غير مصنف').trim()||'غير مصنف');
-const desired=[...new Set(['غير مصنف',...template,...productCategories])];
-const missing=desired.filter(n=>!names.has(n));
+if(sr.error)return[];let rows=sr.data||[],names=new Set(rows.map(x=>x.name));
+const shopType=String(shopResult.data?.category||'').trim(),hasCustomSections=rows.some(x=>x.name!=='غير مصنف');
+const template=SHOP_SECTION_TEMPLATES[shopType]||{},desired=['غير مصنف'];
+Object.entries(template).forEach(([parent,children])=>{if(!hasCustomSections||names.has(parent))desired.push(parent,...children.map(child=>shopSectionPath(parent,child)))});
+const productCategories=(pr.data||[]).map(x=>String(x.category||'غير مصنف').trim()||'غير مصنف');desired.push(...productCategories);
+const missing=[...new Set(desired)].filter(n=>!names.has(n));
 if(missing.length){const {error}=await db.from('w_shop_categories').insert(missing.map((name,i)=>({shop_id:shopId,name,sort_order:rows.length+i})));
-if(!error){const r=await db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order');
-if(!r.error)rows=r.data||[]}}
-shopCategories=shopCategories.filter(x=>x.shop_id!==shopId).concat(rows);
-return rows}
+if(!error){const r=await db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order');if(!r.error)rows=r.data||[]}}
+shopCategories=shopCategories.filter(x=>x.shop_id!==shopId).concat(rows);return rows}
 function renderSectionManager(containerId,shopId,merchantOnly=false,rowsOverride=null){
- const host=$(containerId);
-if(!host)return;
- const rows=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
- const productRows=rowsOverride||((window._allProducts||products).filter(p=>p.shop_id===shopId));
- host.innerHTML=`<div class="two section-add-row"><input type="text" maxlength="80" data-section-new placeholder="اكتب اسم القسم الجديد" aria-label="اسم القسم الجديد"><button type="button" class="primary" data-section-action="add" data-shop-id="${esc(shopId)}">＋ إضافة قسم</button></div>`+
- (rows.map((r,i)=>`<div class="admin-row section-manager-row"><div class="meta"><b>${esc(r.name)}</b><small>${productRows.filter(p=>(p.category||'غير مصنف')===r.name).length} صنف</small></div><input type="text" maxlength="80" value="${esc(r.name)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم ${esc(r.name)}" ${r.name==='غير مصنف'?'disabled':''}><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${r.name==='غير مصنف'?'disabled':''}>حفظ الاسم</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===rows.length-1?'disabled':''}>↓</button>${r.name==='غير مصنف'?'':`<button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button>`}</div>`).join('')||'<p class="hint">لسه مفيش أقسام. اكتب اسم أول قسم فوق أو اترك المنتجات في «غير مصنف».</p>')+
- `<p class="hint">تقدر تضيف القسم أو تعدّل اسمه وترتّبه من هنا. حذف القسم بينقل منتجاته تلقائيًا إلى «غير مصنف» من غير حذف المنتجات.</p>`;
- host.dataset.shopId=shopId;
-host.dataset.merchantOnly=merchantOnly?'1':'0';
+ const host=$(containerId);if(!host)return;
+ const rows=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order),productRows=rowsOverride||((window._allProducts||products).filter(p=>p.shop_id===shopId));
+ const parents=[...new Set(rows.map(r=>splitShopSection(r.name).parent).filter(x=>x&&x!=='غير مصنف'))];
+ const grouped=new Map();rows.forEach(r=>{if(r.name==='غير مصنف')return;const x=splitShopSection(r.name);if(!grouped.has(x.parent))grouped.set(x.parent,[]);grouped.get(x.parent).push(r)});
+ const rowHtml=(r,i,lastIndex)=>{const x=splitShopSection(r.name),isChild=!!x.child,count=productRows.filter(p=>(p.category||'غير مصنف')===r.name).length;return `<div class="admin-row section-manager-row ${isChild?'section-child-row':''}"><div class="meta"><b>${isChild?'↳ ':''}${esc(isChild?x.child:x.parent)}</b><small>${count} صنف ${isChild?'· قسم فرعي':'· قسم رئيسي'}</small></div><input type="text" maxlength="80" value="${esc(isChild?x.child:x.parent)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم ${esc(r.name)}" ${r.name==='غير مصنف'?'disabled':''}><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${r.name==='غير مصنف'?'disabled':''}>حفظ</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===lastIndex?'disabled':''}>↓</button>${r.name==='غير مصنف'?'':`<button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button>`}</div>`};
+ host.innerHTML=`<div class="section-add-tools"><div class="two section-add-row"><input type="text" maxlength="80" data-section-new placeholder="اسم القسم الرئيسي الجديد"><button type="button" class="primary" data-section-action="add" data-shop-id="${esc(shopId)}">＋ قسم رئيسي</button></div><div class="two section-add-row"><select data-section-parent>${parents.map(x=>`<option value="${esc(x)}">قسم فرعي داخل: ${esc(x)}</option>`).join('')||'<option value="">أضف قسمًا رئيسيًا أولًا</option>'}</select><input type="text" maxlength="80" data-section-child-new placeholder="اسم القسم الفرعي"><button type="button" class="secondary" data-section-action="add-child" data-shop-id="${esc(shopId)}" ${parents.length?'':'disabled'}>＋ قسم فرعي</button></div></div>`+
+ [...grouped.entries()].map(([parent,items])=>`<section class="section-manager-group"><h4>${esc(parent)}</h4>${items.map((r,i)=>rowHtml(r,i,items.length-1)).join('')}</section>`).join('')+
+ (rows.some(r=>r.name==='غير مصنف')?rowHtml(rows.find(r=>r.name==='غير مصنف'),0,0):'')+
+ `<p class="hint">تقدر تنظم المنيو إلى أقسام رئيسية وفرعية. حذف القسم الرئيسي ينقل منتجاته ومنتجات أقسامه الفرعية إلى «غير مصنف»، وحذف قسم فرعي ينقل منتجاته للقسم الرئيسي.</p>`;
+ host.dataset.shopId=shopId;host.dataset.merchantOnly=merchantOnly?'1':'0';
 }
 function renderBulkMoveControls(containerId,shopId){const host=$(containerId);
 if(!host)return;
@@ -91,58 +92,39 @@ toast(`تم نقل ${ids.length} صنف إلى «${category}».`);
 if(merchantOnly)await loadMerchantPanel();
 else await loadAdmin()}
 async function manageShopSection(action,shopId,sectionId,merchantOnly=false){
- if(!shopId)return;
- const host=$(merchantOnly?'merchantMenuSections':'adminMenuSections');
+ if(!shopId)return;const host=$(merchantOnly?'merchantMenuSections':'adminMenuSections');
  const {data:section}=sectionId?await db.from('w_shop_categories').select('*').eq('id',sectionId).eq('shop_id',shopId).maybeSingle():{data:null};
- if((action==='up'||action==='down')&&section){
-  const rows=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order),idx=rows.findIndex(x=>x.id===sectionId),other=rows[idx+(action==='up'?-1:1)];
-if(!other)return;
-  const {error:first}=await db.from('w_shop_categories').update({sort_order:other.sort_order}).eq('id',sectionId);
-if(first)return toast('تعذر تغيير ترتيب القسم: '+first.message);
-  const {error:second}=await db.from('w_shop_categories').update({sort_order:section.sort_order}).eq('id',other.id);
-if(second)return toast('تعذر استكمال ترتيب الأقسام: '+second.message);
- }else if(action==='add'){
-  const name=host?.querySelector('[data-section-new]')?.value||'';
-const clean=name.trim().slice(0,80);
-if(!clean)return toast('اكتب اسم القسم الأول.');
-  if(shopCategories.some(x=>x.shop_id===shopId&&x.name.toLowerCase()===clean.toLowerCase()))return toast('القسم موجود بالفعل.');
-  const max=Math.max(-1,...shopCategories.filter(x=>x.shop_id===shopId).map(x=>Number(x.sort_order)||0));
-const {error}=await db.from('w_shop_categories').insert({shop_id:shopId,name:clean,sort_order:max+1});
-if(error)return toast('تعذر إضافة القسم: '+error.message);
+ const all=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
+ if((action==='up'||action==='down')&&section){const x=splitShopSection(section.name),siblings=all.filter(r=>{const y=splitShopSection(r.name);return y.parent===x.parent&&!!y.child===!!x.child}),idx=siblings.findIndex(r=>r.id===sectionId),other=siblings[idx+(action==='up'?-1:1)];if(!other)return;
+  const {error:first}=await db.from('w_shop_categories').update({sort_order:other.sort_order}).eq('id',sectionId);if(first)return toast('تعذر تغيير ترتيب القسم: '+first.message);
+  const {error:second}=await db.from('w_shop_categories').update({sort_order:section.sort_order}).eq('id',other.id);if(second)return toast('تعذر استكمال ترتيب الأقسام: '+second.message);
+ }else if(action==='add'||action==='add-child'){
+  const isChild=action==='add-child',parent=host?.querySelector('[data-section-parent]')?.value||'',raw=isChild?host?.querySelector('[data-section-child-new]')?.value:host?.querySelector('[data-section-new]')?.value,clean=String(raw||'').trim().replaceAll(SECTION_PATH_SEP,' ').slice(0,80);
+  if(!clean)return toast(isChild?'اكتب اسم القسم الفرعي.':'اكتب اسم القسم الرئيسي.');if(isChild&&!parent)return toast('أضف قسمًا رئيسيًا أولًا.');
+  const name=isChild?shopSectionPath(parent,clean):clean;if(all.some(x=>x.name.toLowerCase()===name.toLowerCase()))return toast('القسم موجود بالفعل.');
+  const max=Math.max(-1,...all.map(x=>Number(x.sort_order)||0));const {error}=await db.from('w_shop_categories').insert({shop_id:shopId,name,sort_order:max+1});if(error)return toast('تعذر إضافة القسم: '+error.message);
  }else if(action==='rename'&&section){
-  if(section.name==='غير مصنف')return toast('قسم «غير مصنف» ثابت ولا يمكن تغيير اسمه.');
-  const name=host?.querySelector(`[data-section-rename="${CSS.escape(sectionId)}"]`)?.value||'';
-const clean=name.trim().slice(0,80);
-if(!clean)return toast('اسم القسم مطلوب.');
-  if(shopCategories.some(x=>x.shop_id===shopId&&x.id!==sectionId&&x.name.toLowerCase()===clean.toLowerCase()))return toast('يوجد قسم آخر بنفس الاسم.');
-  if(clean===section.name)return toast('الاسم لم يتغير.');
-  const {error}=await db.from('w_products').update({category:clean}).eq('shop_id',shopId).eq('category',section.name);
-if(error)return toast('تعذر نقل الأصناف مع إعادة تسمية القسم: '+error.message);
-  const {error:renameError}=await db.from('w_shop_categories').update({name:clean}).eq('id',sectionId).eq('shop_id',shopId);
-if(renameError){await db.from('w_products').update({category:section.name}).eq('shop_id',shopId).eq('category',clean);
-return toast('تعذر تحديث اسم القسم: '+renameError.message)}
+  if(section.name==='غير مصنف')return toast('قسم «غير مصنف» ثابت ولا يمكن تغيير اسمه.');const old=splitShopSection(section.name),raw=host?.querySelector(`[data-section-rename="${CSS.escape(sectionId)}"]`)?.value||'',clean=raw.trim().replaceAll(SECTION_PATH_SEP,' ').slice(0,80);if(!clean)return toast('اسم القسم مطلوب.');
+  const newName=old.child?shopSectionPath(old.parent,clean):clean;if(newName===section.name)return toast('الاسم لم يتغير.');
+  const affected=old.child?[{from:section.name,to:newName}]:all.filter(r=>r.name===old.parent||splitShopSection(r.name).parent===old.parent).map(r=>({from:r.name,to:r.name===old.parent?clean:shopSectionPath(clean,splitShopSection(r.name).child)}));
+  if(affected.some(a=>all.some(r=>r.id!==sectionId&&r.name.toLowerCase()===a.to.toLowerCase()&&!affected.some(z=>z.from===r.name))))return toast('يوجد قسم آخر بنفس الاسم.');
+  for(const a of affected){const {error}=await db.from('w_products').update({category:a.to}).eq('shop_id',shopId).eq('category',a.from);if(error)return toast('تعذر نقل الأصناف: '+error.message)}
+  for(const a of affected){const {error}=await db.from('w_shop_categories').update({name:a.to}).eq('shop_id',shopId).eq('name',a.from);if(error)return toast('تعذر تحديث القسم: '+error.message)}
  }else if(action==='delete'&&section){
-  if(section.name==='غير مصنف')return toast('لا يمكن حذف قسم غير مصنف.');
-  if(!confirm(`حذف قسم «${section.name}» ونقل أصنافه إلى «غير مصنف»؟`))return;
-  const hasDefault=shopCategories.some(x=>x.shop_id===shopId&&x.name==='غير مصنف');
-if(!hasDefault){const {error:defaultError}=await db.from('w_shop_categories').insert({shop_id:shopId,name:'غير مصنف',sort_order:0});
-if(defaultError)return toast('تعذر تجهيز قسم غير مصنف: '+defaultError.message)}
-  const {error:moveError}=await db.from('w_products').update({category:'غير مصنف'}).eq('shop_id',shopId).eq('category',section.name);
-if(moveError)return toast('تعذر نقل الأصناف: '+moveError.message);
-  const {error}=await db.from('w_shop_categories').delete().eq('id',sectionId).eq('shop_id',shopId);
-if(error)return toast('تم نقل الأصناف لكن تعذر حذف القسم: '+error.message);
+  if(section.name==='غير مصنف')return toast('لا يمكن حذف قسم غير مصنف.');const x=splitShopSection(section.name),isParent=!x.child;
+  if(!confirm(isParent?`حذف القسم الرئيسي «${x.parent}» ونقل منتجاته ومنتجات أقسامه الفرعية إلى «غير مصنف»؟`:`حذف القسم الفرعي «${x.child}» ونقل منتجاته إلى «${x.parent}»؟`))return;
+  const targets=isParent?all.filter(r=>r.name===x.parent||splitShopSection(r.name).parent===x.parent):[section];
+  for(const r of targets){const {error}=await db.from('w_products').update({category:isParent?'غير مصنف':x.parent}).eq('shop_id',shopId).eq('category',r.name);if(error)return toast('تعذر نقل الأصناف: '+error.message)}
+  for(const r of targets){const {error}=await db.from('w_shop_categories').delete().eq('id',r.id).eq('shop_id',shopId);if(error)return toast('تعذر حذف القسم: '+error.message)}
  }
- await refresh();
-if(merchantOnly)await loadMerchantPanel();
-else await loadAdmin();
- toast(action==='add'?'تم إضافة القسم.':action==='rename'?'تم تعديل القسم ونقل أصنافه.':action==='delete'?'تم حذف القسم ونقل أصنافه إلى غير مصنف.':'تم تغيير ترتيب الأقسام.');
+ await refresh();if(merchantOnly)await loadMerchantPanel();else await loadAdmin();toast(action==='add-child'?'تم إضافة القسم الفرعي.':action==='add'?'تم إضافة القسم الرئيسي.':action==='rename'?'تم تعديل القسم ونقل أصنافه.':action==='delete'?'تم حذف القسم ونقل أصنافه.':'تم تغيير ترتيب القسم.');
 }
 let customPlacePickupPoint=null,customDeliveryPoint=null;
 let active="الكل",shops=[],products=[],productVariants=[],shopCategories=[],productOptionGroups=[],productOptions=[],shopOffers=[],cart=[],zones=[],favoriteProductIds=new Set(),drawnGeo=null,paymentSettings=null,customerMap,adminMap,customerMarker,customerZonesLayer,adminZonesLayer,drawnLayer,googlePlacesWidget=null,customerMapEngine="",adminMapEngine="",customerMapMarkerElement=null;
 const $=id=>document.getElementById(id);
 const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE_KEY);
 const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
-let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[];
+let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[],pendingCustomRequestOrderId=null;
 let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpdatesChannel=null,courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
 // Session continuity: block page-state writes until auth bootstrap and restoration finish.
 window.enjazAuthReady=false;
@@ -397,33 +379,23 @@ cart.push({id:product.id,name:product.name,price:base+extra,base_price:base,sele
 if(added){showPage('cartPage');
 toast(`تمت إضافة ${added} صنف من الطلب السابق${missing.length?'، وبعض الأصناف لم تعد متاحة':''}.`)}else toast('كل منتجات الطلب السابق غير متاحة حاليًا.')}
 function normalizeMenuSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\sـ]+/g,' ').trim()}
-function renderShopMenuSearch(){const input=$('shopMenuSearch'),root=$('menuCategoryProducts');if(!root)return;const query=normalizeMenuSearch(input?.value);if(!query){const active=document.querySelector('[data-menu-category-open].active')?.dataset.menuCategoryOpen||$('menuCategoryTitle')?.textContent||'غير مصنف';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===active);if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=active;root.innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons(root);return}const list=products.filter(p=>p.shop_id===window.currentShopId&&[p.name,p.description,p.category].some(v=>normalizeMenuSearch(v).includes(query)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=`نتائج البحث (${list.length})`;root.innerHTML=list.map(p=>`<div class="menu-search-result"><small class="menu-search-category">${esc(p.category||'غير مصنف')}</small>${menuProductCard(p)}</div>`).join('')||'<p class="muted">لا توجد أصناف مطابقة للبحث.</p>';bindMenuAddButtons(root)}
-function openMenuCategory(category){const input=$('shopMenuSearch');if(input)input.value='';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===category);
-if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=category;
-$('menuCategoryProducts').innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';
-bindMenuAddButtons($('menuCategoryProducts'));
-document.querySelectorAll('[data-menu-category-open]').forEach(b=>{const selected=b.dataset.menuCategoryOpen===category;
-b.classList.toggle('active',selected);
-b.setAttribute('aria-selected',selected?'true':'false')});
-showPage('shopPage')}
-function openShop(id){window.shopReturnPage=document.getElementById('categoryPage').hidden?'homePage':'categoryPage';
-const shop=shops.find(x=>x.id===id);
-if(!shop)return;
-window.currentShopId=id;
-if($('shopMenuSearch'))$('shopMenuSearch').value='';
-$('catalogTitle').innerHTML=`${esc(shop.name)}<small class="shop-details">${esc(shop.description||'')}${shop.address?' · '+esc(shop.address):''}${shop.phone?' · '+esc(shop.phone):''}</small>`;
-const shopOffersBox=$('shopOffersInShop');
-if(shopOffersBox){const relevant=shopOffers.filter(o=>o.shop_id===id);
-shopOffersBox.hidden=!relevant.length;
-shopOffersBox.innerHTML=relevant.map(o=>`<article class="offer-card">${o.image_url?`<img src="${esc(o.image_url)}" alt="" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(o.title||'عرض من المطعم')}</b><strong>${esc(offerDiscountText(o))}</strong>${o.description?`<p>${esc(o.description)}</p>`:''}</div></article>`).join('')}const list=products.filter(p=>p.shop_id===id);
-const savedSections=shopCategories.filter(c=>c.shop_id===id).sort((a,b)=>a.sort_order-b.sort_order).map(c=>c.name);
-const groups=[...new Set([...savedSections,...list.map(p=>p.category||'غير مصنف')])];
-$('menuCategoryTiles').innerHTML=groups.map((cat,i)=>{const count=list.filter(p=>(p.category||'غير مصنف')===cat).length;
-return `<button type="button" role="tab" aria-selected="${i===0?'true':'false'}" class="menu-category-chip ${i===0?'active':''}" data-menu-category-open="${esc(cat)}"><b>${esc(cat)}</b><small>${count} ${count===1?'صنف':'أصناف'}</small></button>`}).join('')||'<p class="muted">لا توجد أقسام أو منتجات مضافة لهذا المحل حتى الآن.</p>';
-document.querySelectorAll('[data-menu-category-open]').forEach(b=>b.onclick=()=>openMenuCategory(b.dataset.menuCategoryOpen));
-if(groups.length)openMenuCategory(groups[0]);
-else if($('menuCategoryProducts'))$('menuCategoryProducts').innerHTML='<p class="muted">لا توجد منتجات مضافة لهذا المحل حتى الآن.</p>';
-showPage('shopPage')}
+function renderShopMenuSearch(){const input=$('shopMenuSearch'),root=$('menuCategoryProducts');if(!root)return;const query=normalizeMenuSearch(input?.value);if(!query){const active=document.querySelector('[data-menu-subcategory-open].active')?.dataset.menuSubcategoryOpen||document.querySelector('[data-menu-category-open].active')?.dataset.menuCategoryOpen||$('menuCategoryTitle')?.textContent||'غير مصنف';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===active);if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=active.replace(SECTION_PATH_SEP,' / ');root.innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons(root);return}const list=products.filter(p=>p.shop_id===window.currentShopId&&[p.name,p.description,p.category].some(v=>normalizeMenuSearch(v).includes(query)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=`نتائج البحث (${list.length})`;root.innerHTML=list.map(p=>`<div class="menu-search-result"><small class="menu-search-category">${esc(String(p.category||'غير مصنف').replace(SECTION_PATH_SEP,' / '))}</small>${menuProductCard(p)}</div>`).join('')||'<p class="muted">لا توجد أصناف مطابقة للبحث.</p>';bindMenuAddButtons(root)}
+function openMenuCategory(category){const input=$('shopMenuSearch');if(input)input.value='';const list=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===category);if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=category.replace(SECTION_PATH_SEP,' / ');$('menuCategoryProducts').innerHTML=list.map(menuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons($('menuCategoryProducts'));
+ document.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>{const selected=b.dataset.menuSubcategoryOpen===category;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});document.querySelectorAll('[data-menu-category-open]').forEach(b=>{const selected=b.dataset.menuCategoryOpen===splitShopSection(category).parent;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});showPage('shopPage')}
+function openMenuMainCategory(parent){const rows=shopCategories.filter(c=>c.shop_id===window.currentShopId).map(c=>c.name),children=[...new Set(rows.map(splitShopSection).filter(x=>x.parent===parent&&x.child).map(x=>shopSectionPath(parent,x.child)))],direct=products.some(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===parent);const sub=$('menuSubcategoryTiles');if(sub){sub.innerHTML=children.map((path,i)=>{const child=splitShopSection(path).child,count=products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===path).length;return `<button type="button" role="tab" class="menu-category-chip menu-subcategory-chip ${i===0&&!direct?'active':''}" data-menu-subcategory-open="${esc(path)}"><b>${esc(child)}</b><small>${count} صنف</small></button>`}).join('')+(direct?`<button type="button" role="tab" class="menu-category-chip menu-subcategory-chip ${children.length?'':'active'}" data-menu-subcategory-open="${esc(parent)}"><b>منتجات عامة</b><small>${products.filter(p=>p.shop_id===window.currentShopId&&(p.category||'غير مصنف')===parent).length} صنف</small></button>`:'');sub.hidden=!children.length&&!direct;sub.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>b.onclick=()=>openMenuCategory(b.dataset.menuSubcategoryOpen))}
+ const first=children[0]||parent;openMenuCategory(first);document.querySelectorAll('[data-menu-category-open]').forEach(b=>{const active=b.dataset.menuCategoryOpen===parent;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false')})}
+function customRequestStatusLabel(status){return ({pending:'بانتظار رد المحل',quoted:'تم إرسال السعر — في انتظار موافقتك',unavailable:'المنتج غير متوفر حاليًا',declined:'رفضت العرض',ordered:'تم إنشاء طلب التوصيل'})[status]||status||'—'}
+async function loadCustomerCustomProductRequests(shopId){const host=$('customerCustomProductRequests');if(!host)return;if(!user){host.innerHTML='<p class="hint">سجّل الدخول عشان تتابع طلبات المنتجات اللي أرسلتها للمحل.</p>';return}host.innerHTML='<p class="hint">جاري تحميل طلباتك…</p>';const {data,error}=await db.from('w_custom_product_requests').select('id,product_name,details,quantity,image_url,status,quoted_unit_price,merchant_note,created_at,quoted_at,order_id').eq('shop_id',shopId).eq('customer_id',user.id).order('created_at',{ascending:false}).limit(20);if(error){host.innerHTML=`<p class="hint">تعذر تحميل الطلبات: ${esc(error.message)}. تأكد من تشغيل تحديث قاعدة البيانات.</p>`;return}host.innerHTML=(data||[]).map(r=>`<article class="custom-request-card"><b>${esc(r.product_name)}</b><p>${esc(r.details||'بدون تفاصيل')} · الكمية: ${Number(r.quantity||1)}</p>${r.image_url?`<a href="${esc(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(r.image_url)}" alt="صورة المنتج المطلوب" loading="lazy"></a>`:''}<span class="custom-request-status">${esc(customRequestStatusLabel(r.status))}</span>${r.status==='quoted'?`<p><b>سعر القطعة: ${money(r.quoted_unit_price)}</b><br><b>إجمالي المنتجات: ${money(Number(r.quoted_unit_price)*Number(r.quantity))}</b></p>${r.merchant_note?`<p class="hint">رد المحل: ${esc(r.merchant_note)}</p>`:''}<div class="request-actions"><button class="primary" type="button" data-custom-request-order="${esc(r.id)}">موافق — اطلبه</button><button class="secondary" type="button" data-custom-request-decline="${esc(r.id)}">مش موافق</button></div>`:r.status==='ordered'?`<p class="hint">رقم الطلب: ${r.order_id?orderCode(r.order_id):'تم التسجيل'}</p>`:r.merchant_note?`<p class="hint">${esc(r.merchant_note)}</p>`:''}<small class="hint">${new Date(r.created_at).toLocaleString('ar-EG')}</small></article>`).join('')||'<p class="hint">لسه ما بعتش طلبات منتجات للمحل ده.</p>';host.querySelectorAll('[data-custom-request-order]').forEach(b=>b.onclick=()=>openCustomRequestOrder(b.dataset.customRequestOrder));host.querySelectorAll('[data-custom-request-decline]').forEach(b=>b.onclick=()=>declineCustomProductRequest(b.dataset.customRequestDecline))}
+async function submitCustomerCustomProductRequest(){if(!db)return toast('إعداد قاعدة البيانات غير مكتمل.');if(!user)return toast('سجّل الدخول الأول عشان تبعت طلب منتج.');const shopId=window.currentShopId,name=$('customerCustomProductName')?.value.trim()||'',details=$('customerCustomProductDetails')?.value.trim()||'',quantity=Number($('customerCustomProductQty')?.value||1),file=$('customerCustomProductImage')?.files?.[0];if(!shopId)return toast('افتح صفحة المحل الأول.');if(name.length<2||name.length>140)return toast('اكتب اسم المنتج بشكل صحيح.');if(!Number.isInteger(quantity)||quantity<1||quantity>50)return toast('الكمية لازم تكون من 1 إلى 50.');if(details.length>700)return toast('التفاصيل طويلة أكثر من اللازم.');if(file&&(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024))return toast('الصورة لازم تكون JPG أو PNG أو WebP وبحد أقصى 5 ميجابايت.');const btn=$('customerCustomProductSubmit'),status=$('customerCustomProductStatus');if(btn)btn.disabled=true;if(status)status.textContent='جارٍ إرسال الطلب…';try{let image_url=null;if(file)image_url=await uploadImage(file,`custom-product-requests/${user.id}`);const {data,error}=await db.rpc('w_customer_create_custom_product_request',{p_shop_id:shopId,p_product_name:name,p_details:details||null,p_quantity:quantity,p_image_url:image_url});if(error)throw error;if($('customerCustomProductName'))$('customerCustomProductName').value='';if($('customerCustomProductDetails'))$('customerCustomProductDetails').value='';if($('customerCustomProductQty'))$('customerCustomProductQty').value='1';if($('customerCustomProductImage'))$('customerCustomProductImage').value='';if(status)status.textContent='وصل طلبك للمحل. هتلاقي رد صاحب المحل هنا أول ما يحدد السعر والتوفر.';toast('تم إرسال طلب المنتج للمحل بنجاح.');await loadCustomerCustomProductRequests(shopId)}catch(e){if(status)status.textContent='تعذر إرسال الطلب: '+(e.message||'خطأ غير معروف');toast('تعذر إرسال طلب المنتج: '+(e.message||''))}finally{if(btn)btn.disabled=false}}
+async function declineCustomProductRequest(id){if(!confirm('متأكد إنك مش موافق على عرض السعر؟'))return;const {error}=await db.rpc('w_customer_decline_custom_product_request',{p_request_id:id});if(error)return toast('تعذر رفض العرض: '+error.message);toast('تم رفض عرض السعر.');await loadCustomerCustomProductRequests(window.currentShopId)}
+function openCustomRequestOrder(id){const host=$('customRequestOrderModal');if(!host)return;const zone=$('customRequestDeliveryZone');if(zone)zone.innerHTML='<option value="">اختار البلد / القرية</option>'+zones.map(z=>`<option value="${esc(z.id)}">${esc(z.name)} — توصيل ${money(z.delivery_fee)}</option>`).join('');if(zone&&selectedZoneId)zone.value=selectedZoneId;if($('customRequestDeliveryAddress')&&$('address')?.value)$('customRequestDeliveryAddress').value=$('address').value;const reqHost=$('customerCustomProductRequests'),card=[...(reqHost?.querySelectorAll('[data-custom-request-order]')||[])].find(b=>b.dataset.customRequestOrder===id)?.closest('.custom-request-card');if(card&&$('customRequestOrderSummary'))$('customRequestOrderSummary').textContent=card.querySelector('b')?.textContent+' — '+(card.querySelector('p b')?.textContent||'السعر حسب عرض المحل');pendingCustomRequestOrderId=id;updateCustomRequestOrderTotal();host.hidden=false}
+function updateCustomRequestOrderTotal(){const zone=zones.find(z=>z.id===$('customRequestDeliveryZone')?.value),el=$('customRequestOrderTotal');if(el)el.textContent=zone?`رسوم التوصيل: ${money(zone.delivery_fee)} — هتُضاف على قيمة المنتج.`:'اختار القرية عشان نوضح رسوم التوصيل.'}
+async function confirmCustomRequestOrder(){if(!pendingCustomRequestOrderId||!user)return toast('سجّل الدخول الأول.');const address=$('customRequestDeliveryAddress')?.value.trim()||'',zoneId=$('customRequestDeliveryZone')?.value||'';if(address.length<5)return toast('اكتب عنوان توصيل واضح.');if(!zoneId)return toast('اختار البلد أو القرية.');const btn=$('customRequestOrderConfirm');if(btn)btn.disabled=true;try{const {data,error}=await db.rpc('w_customer_order_custom_product_request',{p_request_id:pendingCustomRequestOrderId,p_address:address,p_zone_id:zoneId});if(error)throw error;$('customRequestOrderModal').hidden=true;pendingCustomRequestOrderId=null;toast(`تم إنشاء طلبك بنجاح. رقم الطلب ${orderCode(data)}`);await loadCustomerCustomProductRequests(window.currentShopId);await loadMyOrders()}catch(e){toast('تعذر إنشاء الطلب: '+(e.message||''))}finally{if(btn)btn.disabled=false}}
+function openShop(id){window.shopReturnPage=document.getElementById('categoryPage').hidden?'homePage':'categoryPage';const shop=shops.find(x=>x.id===id);if(!shop)return;window.currentShopId=id;if($('shopMenuSearch'))$('shopMenuSearch').value='';$('catalogTitle').innerHTML=`${esc(shop.name)}<small class="shop-details">${esc(shop.description||'')}${shop.address?' · '+esc(shop.address):''}${shop.phone?' · '+esc(shop.phone):''}</small>`;
+ const shopOffersBox=$('shopOffersInShop');if(shopOffersBox){const relevant=shopOffers.filter(o=>o.shop_id===id);shopOffersBox.hidden=!relevant.length;shopOffersBox.innerHTML=relevant.map(o=>`<article class="offer-card">${o.image_url?`<img src="${esc(o.image_url)}" alt="" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(o.title||'عرض من المطعم')}</b><strong>${esc(offerDiscountText(o))}</strong>${o.description?`<p>${esc(o.description)}</p>`:''}</div></article>`).join('')}
+ const list=products.filter(p=>p.shop_id===id),saved=shopCategories.filter(c=>c.shop_id===id).sort((a,b)=>a.sort_order-b.sort_order).map(c=>c.name),allNames=[...new Set([...saved,...list.map(p=>p.category||'غير مصنف')])],parents=[...new Set(allNames.map(splitShopSection).map(x=>x.parent))];
+ $('menuCategoryTiles').innerHTML=parents.map((parent,i)=>{const count=list.filter(p=>{const x=splitShopSection(p.category||'غير مصنف');return x.parent===parent}).length;return `<button type="button" role="tab" aria-selected="${i===0?'true':'false'}" class="menu-category-chip ${i===0?'active':''}" data-menu-category-open="${esc(parent)}"><b>${esc(parent)}</b><small>${count} صنف</small></button>`}).join('')||'<p class="muted">لا توجد أقسام أو منتجات مضافة لهذا المحل حتى الآن.</p>';
+ const sub=$('menuSubcategoryTiles');if(sub)sub.innerHTML='';document.querySelectorAll('[data-menu-category-open]').forEach(b=>b.onclick=()=>openMenuMainCategory(b.dataset.menuCategoryOpen));if(parents.length)openMenuMainCategory(parents[0]);else if($('menuCategoryProducts'))$('menuCategoryProducts').innerHTML='<p class="muted">لا توجد منتجات مضافة لهذا المحل حتى الآن.</p>';showPage('shopPage');loadCustomerCustomProductRequests(id)}
 function addCart(id,variantId=null,selectedOptions=[]){const p=products.find(x=>x.id===id);
 if(!p)return;
 const v=variantId?(productVariants.find(x=>x.id===variantId&&x.product_id===id)||(p.variants||[]).find(x=>x.id===variantId)):null;
@@ -1877,6 +1849,8 @@ if(data?.error)throw new Error(data.error);
 $('merchantEmail').value=$('merchantPassword').value=$('merchantName').value=$('merchantPhone').value='';
 toast(`تم إنشاء حساب التاجر وربطه بمحل ${data.shopName||''}`);
 await loadAdmin()}catch(e){toast('تعذر إنشاء حساب التاجر: '+(e.message||'خطأ غير معروف'))}finally{setBusy('createMerchant',false)}}
+async function loadMerchantCustomProductRequests(shopId){const host=$('merchantCustomProductRequests');if(!host||!shopId)return;host.innerHTML='<p class="hint">جاري تحميل الطلبات…</p>';const {data,error}=await db.from('w_custom_product_requests').select('*').eq('shop_id',shopId).order('created_at',{ascending:false}).limit(60);if(error){host.innerHTML=`<p class="hint">تعذر تحميل طلبات المنتجات: ${esc(error.message)}. تأكد من تشغيل تحديث قاعدة البيانات.</p>`;return}host.innerHTML=(data||[]).map(r=>`<article class="custom-request-card" data-custom-request-card="${esc(r.id)}"><b>${esc(r.product_name)}</b><p>${esc(r.details||'بدون تفاصيل')} · الكمية: ${Number(r.quantity||1)}</p>${r.image_url?`<a href="${esc(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(r.image_url)}" alt="صورة المنتج المطلوب" loading="lazy"></a>`:''}<span class="custom-request-status">${esc(customRequestStatusLabel(r.status))}</span><small class="hint">${new Date(r.created_at).toLocaleString('ar-EG')}</small>${r.status==='pending'?`<div class="custom-request-quote-tools"><label>سعر القطعة بالجنيه<input type="number" min="0.01" step="0.01" data-custom-quote-price="${esc(r.id)}" placeholder="السعر"></label><label>ملاحظة للعميل (اختياري)<input maxlength="300" data-custom-quote-note="${esc(r.id)}" placeholder="تفاصيل التوفر أو المواصفات"></label><button class="primary" type="button" data-custom-quote="${esc(r.id)}">إرسال عرض السعر</button><button class="secondary" type="button" data-custom-unavailable="${esc(r.id)}">غير متوفر</button></div>`:r.status==='quoted'?`<p><b>السعر المعروض: ${money(r.quoted_unit_price)} للقطعة</b></p>${r.merchant_note?`<p class="hint">${esc(r.merchant_note)}</p>`:''}`:r.status==='ordered'?'<p class="hint">العميل وافق وتم تحويل الطلب إلى طلب توصيل.</p>':r.merchant_note?`<p class="hint">${esc(r.merchant_note)}</p>`:''}</article>`).join('')||'<p class="hint">لا توجد طلبات منتجات بالاسم حتى الآن.</p>';host.querySelectorAll('[data-custom-quote]').forEach(b=>b.onclick=()=>merchantRespondCustomProductRequest(b.dataset.customQuote,true));host.querySelectorAll('[data-custom-unavailable]').forEach(b=>b.onclick=()=>merchantRespondCustomProductRequest(b.dataset.customUnavailable,false))}
+async function merchantRespondCustomProductRequest(id,available){if(!merchantShop)return toast('المحل غير مربوط بالحساب.');const price=available?Number(document.querySelector(`[data-custom-quote-price="${id}"]`)?.value):null,note=document.querySelector(`[data-custom-quote-note="${id}"]`)?.value.trim()||'';if(available&&(!Number.isFinite(price)||price<=0))return toast('اكتب سعر القطعة بشكل صحيح.');const {error}=await db.rpc('w_merchant_respond_custom_product_request',{p_request_id:id,p_is_available:available,p_unit_price:price,p_merchant_note:note||null});if(error)return toast('تعذر إرسال الرد: '+error.message);toast(available?'تم إرسال عرض السعر للعميل.':'تم تسجيل أن المنتج غير متوفر وإبلاغ العميل.');await loadMerchantCustomProductRequests(merchantShop.id)}
 async function loadMerchantPanel(){if(!user||profile?.role!=='merchant')return;
 const {data:shop,error}=await db.from('w_shops').select('*').eq('owner_id',user.id).maybeSingle();
 if(error){$('merchantShopTitle').textContent='تعذر تحميل بيانات المحل: '+error.message;
@@ -1888,6 +1862,7 @@ $('merchantOrders').innerHTML='';
 return}$('merchantShopTitle').textContent=`${shop.name} · ${shop.category||'محل'} — إدارة منتجات وطلبات هذا المحل فقط`;
 await ensureShopSections(shop.id);
 await loadMerchantOffers();
+await loadMerchantCustomProductRequests(shop.id);
  const [pr,or,sec]=await Promise.all([db.from('w_products').select('*').eq('shop_id',shop.id).order('created_at',{ascending:false}),db.from('w_orders').select('id,status,total,delivery_address,created_at,schedule_type,scheduled_for,estimated_preparation_minutes,estimated_preparation_ready_at,w_order_items(product_name,variant_name,quantity,line_total,customer_note,selected_options)').order('created_at',{ascending:false}).limit(80),db.from('w_shop_categories').select('*').eq('shop_id',shop.id).order('sort_order')]);
  if(pr.error){$('merchantProducts').textContent='تعذر تحميل المنتجات: '+pr.error.message;
 return}const rows=pr.data||[];
@@ -2793,6 +2768,11 @@ $('resendConfirm').onclick=resendConfirmation;
 $('logout').onclick=async()=>{await db.auth.signOut();
 await authUI()};
 $('placeOrder').onclick=placeOrder;
+$('customerCustomProductSubmit')?.addEventListener('click',submitCustomerCustomProductRequest);
+$('customRequestOrderCancel')?.addEventListener('click',()=>{$('customRequestOrderModal').hidden=true;pendingCustomRequestOrderId=null});
+$('customRequestOrderConfirm')?.addEventListener('click',confirmCustomRequestOrder);
+$('customRequestDeliveryZone')?.addEventListener('change',updateCustomRequestOrderTotal);
+$('customRequestOrderModal')?.addEventListener('click',e=>{if(e.target===$('customRequestOrderModal')){$('customRequestOrderModal').hidden=true;pendingCustomRequestOrderId=null}});
 $('closeProductCustomize')?.addEventListener('click',closeProductCustomize);
 $('productCustomizeModal')?.addEventListener('click',e=>{if(e.target===$('productCustomizeModal'))closeProductCustomize()});
 $('productCustomizeBody')?.addEventListener('change',e=>{const input=e.target.closest('[data-custom-option]');
