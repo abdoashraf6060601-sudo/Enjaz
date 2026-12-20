@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-34-session-notification-routing';
+const VERSION = 'enjaz-v108-35-checkout-notification-deeplinks';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
@@ -120,20 +120,30 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch { data = { body: event.data?.text?.() || 'لديك إشعار جديد' }; }
+  const payload = data.data && typeof data.data === 'object' ? data.data : {};
+  const orderId = data.order_id || payload.order_id || null;
+  const notificationId = data.notification_id || data.id || payload.notification_id || payload.id || null;
+  const actionUrl = data.action_url || data.deep_link || data.url || payload.action_url || payload.deep_link || payload.url || '';
+  const fallbackUrl = new URL('./', self.location.origin);
+  if (orderId) fallbackUrl.searchParams.set('notification_order_id', String(orderId));
+  else if (notificationId) fallbackUrl.searchParams.set('notification_id', String(notificationId));
+  else {
+    fallbackUrl.searchParams.set('notification_title', String(data.title || 'إشعار من إنجاز').slice(0, 140));
+    fallbackUrl.searchParams.set('notification_body', String(data.body || 'لديك إشعار جديد').slice(0, 500));
+  }
+  const targetUrl = actionUrl ? new URL(String(actionUrl), self.location.origin).href : fallbackUrl.href;
   event.waitUntil(self.registration.showNotification(data.title || 'إنجاز', {
     body: data.body || 'لديك إشعار جديد',
     icon: data.icon || './icon-192.png',
     badge: './icon-192.png',
-    data: { url: data.url || '', order_id: data.order_id || data.data?.order_id || null },
+    data: { url: targetUrl, order_id: orderId, notification_id: notificationId, payload },
     dir: 'rtl', lang: 'ar', silent: false
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const notificationData = event.notification.data || {};
-  const fallback = notificationData.order_id ? `./?notification_order_id=${encodeURIComponent(notificationData.order_id)}` : './';
-  const target = new URL(notificationData.url || fallback, self.location.origin).href;
+  const target = new URL(event.notification.data?.url || './', self.location.origin).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
     for (const client of clients) {
       if ('focus' in client) {
