@@ -927,3 +927,7 @@ html[data-theme='dark'] .home-category-card,html[data-theme='dark'] .custom-serv
 #homeOffersWrap .home-offer-card .offer-card-copy small{font-size:10px!important;line-height:1.35!important}
 #homeOffersWrap .home-offer-card .home-offer-description{font-size:10px!important;line-height:1.35!important;-webkit-line-clamp:1!important}
 @media(min-width:700px){#homeOffersWrap .home-offer-image{height:120px!important;max-height:120px!important}}
+
+/* 108.60: administrator-controlled homepage service visibility */
+.custom-service-tile[hidden]{display:none!important}
+.custom-service-grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}

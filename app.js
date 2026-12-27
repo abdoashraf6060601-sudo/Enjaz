@@ -635,7 +635,14 @@ notificationChannel=null}notificationRows=[];
 const panel=$('enjazNotificationPanel');
 if(panel)panel.hidden=true;
 renderNotifications()}
+let homeServiceSettings={is_section_enabled:true,custom_place_enabled:true,parcel_enabled:true,errand_enabled:true};
+function applyHomeServiceSettings(){const section=$('homeCustomServicesSection');if(section)section.hidden=!homeServiceSettings.is_section_enabled;const pairs=[['homeServiceCustomPlaceTile','custom_place_enabled'],['homeServiceParcelTile','parcel_enabled'],['homeServiceErrandTile','errand_enabled']];pairs.forEach(([id,key])=>{const el=$(id);if(el)el.hidden=!homeServiceSettings[key]});if(section&&homeServiceSettings.is_section_enabled&&!pairs.some(([id,key])=>homeServiceSettings[key]))section.hidden=true}
+async function loadHomeServiceSettings(){if(!db)return;const {data,error}=await db.from('w_home_service_settings').select('is_section_enabled,custom_place_enabled,parcel_enabled,errand_enabled').eq('id','main').maybeSingle();if(error){console.warn('Home service settings unavailable:',error.message);applyHomeServiceSettings();return}if(data)homeServiceSettings={...homeServiceSettings,...data};applyHomeServiceSettings();if(profile?.role==='admin')fillHomeServiceSettingsForm()}
+function fillHomeServiceSettingsForm(){const map=[['homeServicesSectionEnabled','is_section_enabled'],['homeServiceCustomPlaceEnabled','custom_place_enabled'],['homeServiceParcelEnabled','parcel_enabled'],['homeServiceErrandEnabled','errand_enabled']];map.forEach(([id,key])=>{if($(id))$(id).checked=!!homeServiceSettings[key]});if($('homeServiceSettingsStatus'))$('homeServiceSettingsStatus').textContent='الإعدادات الحالية محمّلة.'}
+async function saveHomeServiceSettings(){if(profile?.role!=='admin'||!user)return toast('غير مصرح بحفظ إعدادات الخدمات.');const row={id:'main',is_section_enabled:$('homeServicesSectionEnabled').checked,custom_place_enabled:$('homeServiceCustomPlaceEnabled').checked,parcel_enabled:$('homeServiceParcelEnabled').checked,errand_enabled:$('homeServiceErrandEnabled').checked,updated_by:user.id,updated_at:new Date().toISOString()};const status=$('homeServiceSettingsStatus');if(status)status.textContent='جارٍ الحفظ...';const {error}=await db.from('w_home_service_settings').upsert(row,{onConflict:'id'});if(error){if(status)status.textContent='تعذر الحفظ: '+error.message;return toast('تعذر حفظ ظهور الخدمات: '+error.message)}homeServiceSettings={...homeServiceSettings,...row};applyHomeServiceSettings();if(status)status.textContent='تم حفظ الإعدادات، وستظهر التغييرات للعملاء بعد تحديث الصفحة.';toast('تم حفظ ظهور خدمات الصفحة الرئيسية.')}
+
 async function authUI(){if(!db)return;
+await loadHomeServiceSettings();
 const previousUserId=user?.id||null;
 user=await getUser();
 if(previousUserId!==(user?.id||null)){couponPreview=null;
@@ -2957,6 +2964,7 @@ if($('paymentProofWrap'))$('paymentProofWrap').hidden=!needs;
 renderPaymentInstructions()});
 $('savePaymentSettings')?.addEventListener('click',savePaymentSettings);
 $('saveAdminWhatsAppPhone')?.addEventListener('click',saveAdminWhatsAppSettings);
+$('saveHomeServiceSettings')?.addEventListener('click',saveHomeServiceSettings);
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.hidden=true);
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
 $(b.dataset.tab).hidden=false;
@@ -2964,6 +2972,7 @@ b.classList.add('active');
 saveEnjazSessionState();
 if(b.dataset.tab==='shopOffersTab')loadAdminShopOffers();
 if(b.dataset.tab==='homeCategoriesTab')loadAdminHomeCategories();
+if(b.dataset.tab==='homeServicesTab')loadHomeServiceSettings();
 if(b.dataset.tab==='zonesTab'){ initAdminMap();
 setTimeout(()=>{if(adminMap?.resize)adminMap.resize();
 else if(adminMap?.invalidateSize)adminMap.invalidateSize(true)},350)}if(b.dataset.tab==='campaignsTab')loadCampaigns();
