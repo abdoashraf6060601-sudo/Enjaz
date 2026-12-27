@@ -1005,3 +1005,10 @@ html[data-theme='dark'] .custom-service-tile b{color:#fff1e7!important}html[data
 #marketMenuRows{display:grid;gap:8px;margin:12px 0}
 #marketMenuRows .menu-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.45fr) auto;gap:8px;align-items:center}
 @media(max-width:560px){.category-catalog-products{grid-template-columns:1fr}#marketMenuRows .menu-row{grid-template-columns:1fr 110px auto}}
+
+/* Central marketplace catalog: nested activity sections */
+.market-client-section{margin:16px 0 22px;padding:12px;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--card,#fff)}
+.market-client-section>h4{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:16px}
+.market-client-section>h4 img{width:42px;height:42px;object-fit:cover;border-radius:10px}
+#marketSectionAdminList{display:grid;gap:8px;margin-top:12px}
+#marketProductSection,#marketMenuSection{width:100%}
