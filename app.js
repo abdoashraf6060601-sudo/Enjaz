@@ -1667,20 +1667,20 @@ async function saveEnjazVillagePosition(place,lat,lng,marker,engine){
   enjazMapPlacesFetchedAt=Date.now();
   enjazVillageStatus(`تم حفظ موقع ${place.name} بنجاح. سيظهر الموقع الجديد على باقي الخرائط.`);
   return true;
- }catch(error){console.error('تعذر حفظ موقع القرية:',error);if(engine==='maplibre')marker.setLngLat([oldLng,oldLat]);else marker.setLatLng([oldLat,oldLng]);enjazVillageStatus(`فشل حفظ موقع ${place.name}: ${error.message||'خطأ غير معروف'}. رجّعنا العلامة لمكانها السابق.`,true);return false}
+ }catch(error){console.error('تعذر حفظ موقع القرية:',error);if(engine==='maplibre')marker.setLngLat([oldLng,oldLat]);else if(engine==='google')marker.setPosition({lat:oldLat,lng:oldLng});else marker.setLatLng([oldLat,oldLng]);enjazVillageStatus(`فشل حفظ موقع ${place.name}: ${error.message||'خطأ غير معروف'}. رجّعنا العلامة لمكانها السابق.`,true);return false}
 }
 function setEnjazVillageEditMode(enabled){
  if(profile?.role!=='admin'){toast('تحريك القرى متاح لحساب الإدارة فقط.');return}
  enjazVillageEditMode=!!enabled;
  const button=$('villageEditToggle');if(button){button.textContent=enjazVillageEditMode?'إيقاف تحريك القرى':'📍 تحريك مواقع القرى';button.classList.toggle('primary',enjazVillageEditMode);button.classList.toggle('secondary',!enjazVillageEditMode);button.setAttribute('aria-pressed',String(enjazVillageEditMode))}
  const markers=adminMap?.__enjazPlaceMarkers||[];
- markers.forEach(marker=>{if(adminMapEngine==='maplibre')marker.setDraggable(enjazVillageEditMode);else if(marker.dragging){if(enjazVillageEditMode)marker.dragging.enable();else marker.dragging.disable()}});
+ markers.forEach(marker=>{if(adminMapEngine==='maplibre'||adminMapEngine==='google')marker.setDraggable(enjazVillageEditMode);else if(marker.dragging){if(enjazVillageEditMode)marker.dragging.enable();else marker.dragging.disable()}});
  enjazVillageStatus(enjazVillageEditMode?'وضع تعديل القرى شغّال: اسحب علامة القرية للمكان الصحيح وسيتم حفظها بعد الإفلات.':'تحريك القرى متوقف. فعّله عند الحاجة لتعديل المواقع.');
 }
 function setEnjazVillageAddMode(enabled){
  if(profile?.role!=='admin'){toast('إضافة القرى متاحة لحساب الإدارة فقط.');return}
  enjazVillageAddMode=!!enabled;
- if(enjazVillageAddMode){enjazVillageEditMode=false;setEnjazVillageEditMode(false);if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw)adminMap.__enjazDraw.changeMode('simple_select')}
+ if(enjazVillageAddMode){enjazVillageEditMode=false;setEnjazVillageEditMode(false);if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw)adminMap.__enjazDraw.changeMode('simple_select');if(adminMapEngine==='google')adminMap.__enjazDrawing=false}
  const button=$('villagePickLocation');if(button){button.classList.toggle('primary',enjazVillageAddMode);button.classList.toggle('secondary',!enjazVillageAddMode);button.textContent=enjazVillageAddMode?'اضغط على الخريطة لاختيار المكان':'📍 تحديد الموقع على الخريطة'}
  enjazVillageStatus(enjazVillageAddMode?'وضع إضافة قرية نشط: اضغط على مكان القرية بالخريطة لتحديد موقعها.':'تم إيقاف تحديد موقع القرية.');
 }
@@ -1695,7 +1695,7 @@ function setEnjazVillagePickedPoint(lat,lng){
 }
 async function refreshEnjazAdminVillageMarkers(){
  if(!adminMap)return;
- (adminMap.__enjazPlaceMarkers||[]).forEach(marker=>{try{marker.remove()}catch(_){}});
+ (adminMap.__enjazPlaceMarkers||[]).forEach(marker=>{try{if(adminMapEngine==='google')marker.setMap(null);else marker.remove()}catch(_){}});
  adminMap.__enjazPlaceMarkers=await addEnjazPlacesToMap(adminMap,adminMapEngine,{fit:false,editable:profile?.role==='admin'});
  if(enjazVillageEditMode)setEnjazVillageEditMode(true);
 }
@@ -1726,6 +1726,7 @@ async function addEnjazPlacesToMap(map,engine='maplibre',opts={}){
   const markers=[];for(const place of places){const marker=new maplibregl.Marker({element:enjazVillageElement(place),anchor:'bottom',draggable:!!opts.editable&&enjazVillageEditMode}).setLngLat([Number(place.lng),Number(place.lat)]).setPopup(new maplibregl.Popup({offset:18}).setText([place.name,place.district,place.governorate].filter(Boolean).join(' - '))).addTo(map);marker.__enjazPlace=place;if(opts.editable)marker.on('dragend',()=>{const ll=marker.getLngLat();saveEnjazVillagePosition(place,ll.lat,ll.lng,marker,'maplibre')});markers.push(marker)}
   if(opts.fit&& !opts.selectedPoint){const bounds=new maplibregl.LngLatBounds([31.1669,30.9706],[31.1669,30.9706]);places.forEach(x=>bounds.extend([Number(x.lng),Number(x.lat)]));map.fitBounds(bounds,{padding:42,maxZoom:12.2,duration:0})}return markers;
  }
+ if(engine==='google'&&window.google?.maps){const markers=[],info=new google.maps.InfoWindow();places.forEach(place=>{const marker=new google.maps.Marker({map,position:{lat:Number(place.lat),lng:Number(place.lng)},title:[place.name,place.district,place.governorate].filter(Boolean).join(' - '),draggable:!!opts.editable&&enjazVillageEditMode,label:{text:place.name,fontSize:'11px',fontWeight:'700'}});marker.__enjazPlace=place;marker.addListener('click',()=>{info.setContent(`<strong>${esc(place.name)}</strong>${place.district?`<br>${esc(place.district)}`:''}`);info.open({map,anchor:marker})});if(opts.editable)marker.addListener('dragend',()=>{const pt=marker.getPosition();saveEnjazVillagePosition(place,pt.lat(),pt.lng(),marker,'google')});markers.push(marker)});if(opts.fit&&!opts.selectedPoint&&places.length){const bounds=new google.maps.LatLngBounds();bounds.extend({lat:30.9706,lng:31.1669});places.forEach(x=>bounds.extend({lat:Number(x.lat),lng:Number(x.lng)}));map.fitBounds(bounds,42)}return markers}
  if(engine==='leaflet'&&window.L){const group=L.layerGroup().addTo(map),markers=[];places.forEach(place=>{const marker=L.marker([Number(place.lat),Number(place.lng)],{keyboard:true,draggable:!!opts.editable&&enjazVillageEditMode}).bindTooltip(place.name,{permanent:true,direction:'top',offset:[0,-8],opacity:.95}).bindPopup([place.name,place.district,place.governorate].filter(Boolean).join(' - ')).addTo(group);marker.__enjazPlace=place;if(opts.editable)marker.on('dragend',()=>{const ll=marker.getLatLng();saveEnjazVillagePosition(place,ll.lat,ll.lng,marker,'leaflet')});markers.push(marker)});if(opts.fit&&!opts.selectedPoint){const pts=places.map(x=>[Number(x.lat),Number(x.lng)]);pts.push([30.9706,31.1669]);map.fitBounds(pts,{padding:[28,28],maxZoom:12})}return markers}
  return[];
 }
@@ -1797,40 +1798,12 @@ customerMap.getSource('enjaz-delivery-zones').setData({type:'FeatureCollection',
 zones.forEach(z=>{if(z.geojson)L.geoJSON(z.geojson,{style:{color:'#f36b25',weight:2,fillOpacity:.08}}).addTo(customerZonesLayer)})}if(adminMap)drawAdminZones()}
 async function initAdminMap(){if(adminMap||!$('adminMap'))return;
 const host=$('adminMap');
-try{await enjazLoadMapLibre(true)}catch(error){console.warn('MapLibre/Draw unavailable; loading Leaflet Draw fallback:',error);try{await enjazLoadLeaflet(true)}catch(fallbackError){console.error('No admin map engine could be loaded:',fallbackError);toast('تعذر تحميل أدوات الخريطة. تحقق من الاتصال.');return}}
-if(window.maplibregl&&window.MapboxDraw){adminMapEngine='maplibre';
-ensureArabicMapText();
-adminMap=new maplibregl.Map({container:host,style:'https://tiles.openfreemap.org/styles/positron',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8});
-adminMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
-const draw=new MapboxDraw({displayControlsDefault:false,controls:{polygon:true,trash:true},defaultMode:'simple_select'});
-adminMap.addControl(draw,'top-left');
-adminMap.__enjazDraw=draw;
-adminMap.on('load',()=>{adminMap.addSource('enjaz-admin-zones',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-adminMap.addLayer({id:'enjaz-admin-zones-fill',type:'fill',source:'enjaz-admin-zones',paint:{'fill-color':'#f36b2b','fill-opacity':.12}});
-adminMap.addLayer({id:'enjaz-admin-zones-line',type:'line',source:'enjaz-admin-zones',paint:{'line-color':'#e85b20','line-width':2}});
-drawAdminZones();addEnjazPlacesToMap(adminMap,'maplibre',{fit:true,editable:profile?.role==='admin'}).then(markers=>{adminMap.__enjazPlaceMarkers=markers;if(enjazVillageEditMode)setEnjazVillageEditMode(true)});});
-adminMap.on('draw.create',e=>{drawnGeo=e.features?.[0]?.geometry||null;const st=$('zoneDrawStatus');if(st)st.textContent=drawnGeo?'تم رسم الحدود. تقدر تعدّلها أو تحفظ المنطقة.':'لم يتم رسم حدود بعد.'});
-adminMap.on('draw.update',e=>{drawnGeo=e.features?.[0]?.geometry||null;const st=$('zoneDrawStatus');if(st)st.textContent='تم تحديث حدود المنطقة.'});
-adminMap.on('draw.delete',()=>{drawnGeo=null;const st=$('zoneDrawStatus');if(st)st.textContent='تم مسح الرسم. ابدأ رسمًا جديدًا.'});
-adminMap.on('draw.modechange',e=>{const st=$('zoneDrawStatus');if(st&&e.mode==='draw_polygon')st.textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد الزوايا، ثم اضغط على أول نقطة أو انقر مرتين لإنهاء المضلع.'});
-adminMap.on('click',e=>{if(enjazVillageAddMode){e.preventDefault?.();setEnjazVillagePickedPoint(e.lngLat.lat,e.lngLat.lng)}});
-adminMap.on('error',e=>console.warn('Admin OpenFreeMap error:',e?.error||e));
-setTimeout(()=>adminMap?.resize(),250);
-return}if(!window.L)return;
-adminMapEngine='leaflet';
-adminMap=L.map('adminMap').setView([30.9706,31.1669],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',minZoom:3,maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:4,crossOrigin:true}).addTo(adminMap);
-adminZonesLayer=L.layerGroup().addTo(adminMap);
-addEnjazPlacesToMap(adminMap,'leaflet',{fit:true,editable:profile?.role==='admin'}).then(markers=>{adminMap.__enjazPlaceMarkers=markers;if(enjazVillageEditMode)setEnjazVillageEditMode(true)});
-drawnLayer=new L.FeatureGroup().addTo(adminMap);
-const draw=new L.Control.Draw({draw:{polygon:{allowIntersection:false,showArea:true},polyline:false,rectangle:false,circle:false,circlemarker:false,marker:false},edit:{featureGroup:drawnLayer}});
-adminMap.addControl(draw);
-adminMap.on('click',e=>{if(enjazVillageAddMode)setEnjazVillagePickedPoint(e.latlng.lat,e.latlng.lng)});
-adminMap.on(L.Draw.Event.CREATED,e=>{drawnLayer.clearLayers();
-drawnLayer.addLayer(e.layer);
-drawnGeo=e.layer.toGeoJSON().geometry});
-adminMap.on(L.Draw.Event.EDITED,e=>e.layers.eachLayer(l=>drawnGeo=l.toGeoJSON().geometry));
-drawAdminZones()}
+try{await enjazLoadGoogleMaps();adminMapEngine='google';adminMap=new google.maps.Map(host,{center:{lat:30.9706,lng:31.1669},zoom:13,mapTypeId:'roadmap',mapTypeControl:true,streetViewControl:true,fullscreenControl:true,gestureHandling:'greedy',zoomControl:true});
+adminMap.__enjazZonePolygons=[];adminMap.__enjazDrawing=false;adminMap.__enjazDrawPoints=[];adminMap.__enjazDrawPreview=null;
+adminMap.addListener('click',e=>{const pt=enjazGoogleLatLng(e.latLng);if(enjazVillageAddMode){setEnjazVillagePickedPoint(pt.lat,pt.lng);return}if(adminMap.__enjazDrawing){adminMap.__enjazDrawPoints.push(pt);if(adminMap.__enjazDrawPreview)adminMap.__enjazDrawPreview.setPath(adminMap.__enjazDrawPoints);else adminMap.__enjazDrawPreview=new google.maps.Polygon({map:adminMap,paths:adminMap.__enjazDrawPoints,strokeColor:'#e85b20',strokeWeight:2,fillColor:'#f36b2b',fillOpacity:.12,clickable:false});const st=$('zoneDrawStatus');if(st)st.textContent=`تم تحديد ${adminMap.__enjazDrawPoints.length} نقاط. اضغط «إنهاء الرسم» بعد تحديد الحدود.`}});
+await addEnjazPlacesToMap(adminMap,'google',{fit:true,editable:profile?.role==='admin'}).then(markers=>{adminMap.__enjazPlaceMarkers=markers;if(enjazVillageEditMode)setEnjazVillageEditMode(true)});drawAdminZones();setTimeout(()=>google.maps.event.trigger(adminMap,'resize'),250);return;
+}catch(error){console.error('Google Maps admin initialization failed:',error);adminMap=null;adminMapEngine='';toast(error.message||'تعذر تحميل Google Maps في مناطق التوصيل. راجع إعدادات المفتاح.');return}}
+
 
 const DEFAULT_PAYMENT_SETTINGS={id:'main',recipient_name:'',instapay_handle:'',instapay_link:'https://ipn.eg/S/aboody_xxv/instapay/4jLJSB',vodafone_cash:'',orange_cash:'',etisalat_cash:'',we_pay:'',instapay_enabled:false,vodafone_cash_enabled:false,orange_cash_enabled:false,etisalat_cash_enabled:false,we_pay_enabled:false};
 const PAYMENT_SETTING_FIELDS=['recipient_name','instapay_handle','instapay_link','vodafone_cash','orange_cash','etisalat_cash','we_pay','instapay_enabled','vodafone_cash_enabled','orange_cash_enabled','etisalat_cash_enabled','we_pay_enabled'];
@@ -2409,8 +2382,7 @@ if(!drawnGeo||!name||raw===''||fee<0||sameFee<0||farFee<0||extraFee<0||![fee,sam
 const {error}=await db.from('w_zones').insert({name,delivery_fee:fee,same_area_fee:sameFee,far_area_fee:farFee,extra_trip_fee:extraFee,pricing_mode:'zone',distance_origin_lat:null,distance_origin_lng:null,distance_base_fee:0,distance_per_km_fee:0,distance_free_km:0,geojson:{type:'Feature',properties:{},geometry:drawnGeo},is_active:true});
 if(error)return toast(error.message);
 drawnGeo=null;
-if(adminMapEngine==='maplibre')adminMap?.__enjazDraw?.deleteAll();
-else drawnLayer?.clearLayers();
+if(adminMapEngine==='maplibre')adminMap?.__enjazDraw?.deleteAll();else if(adminMapEngine==='google'){adminMap.__enjazDrawPoints=[];adminMap.__enjazDrawing=false;adminMap.__enjazDrawPreview?.setMap(null);adminMap.__enjazDrawPreview=null}else drawnLayer?.clearLayers();
 ['zoneName','zoneFee','zoneSameAreaFee','zoneFarAreaFee','zoneExtraTripFee','zoneOriginLat','zoneOriginLng','zoneDistanceBase','zonePerKm','zoneFreeKm'].forEach(id=>{if($(id))$(id).value=''});
 if($('zonePricingMode'))$('zonePricingMode').value='zone';
 toast('تم حفظ منطقة التوصيل برسوم ثابتة');
@@ -2434,11 +2406,8 @@ async function disableZone(id){const {error}=await db.from('w_zones').update({is
 toast(error?error.message:'تم إيقاف المنطقة');
 if(!error){await refresh();
 await loadAdmin()}}
-function drawAdminZones(){if(adminMapEngine==='maplibre'&&adminMap?.getSource('enjaz-admin-zones')){const features=(zones||[]).filter(z=>z.geojson).map(z=>({type:'Feature',properties:{name:z.name||''},geometry:z.geojson.geometry||z.geojson}));
-adminMap.getSource('enjaz-admin-zones').setData({type:'FeatureCollection',features});
-return}if(!adminZonesLayer||!window.L)return;
-adminZonesLayer.clearLayers();
-zones.forEach(z=>{if(z.geojson)L.geoJSON(z.geojson,{style:{color:'#f36b25',weight:2,fillOpacity:.08}}).addTo(adminZonesLayer)})}
+function drawAdminZones(){if(adminMapEngine==='google'&&adminMap){(adminMap.__enjazZonePolygons||[]).forEach(p=>p.setMap(null));adminMap.__enjazZonePolygons=[];(zones||[]).forEach(z=>{if(!z.geojson)return;const g=z.geojson.geometry||z.geojson;if(g.type!=='Polygon'&&g.type!=='MultiPolygon')return;const polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;polys.forEach(poly=>{const paths=(poly||[]).map(ring=>ring.map(c=>({lat:Number(c[1]),lng:Number(c[0])})));if(paths[0]?.length)adminMap.__enjazZonePolygons.push(new google.maps.Polygon({map:adminMap,paths,strokeColor:'#f36b25',strokeOpacity:.9,strokeWeight:2,fillColor:'#f36b25',fillOpacity:.10,clickable:false}))})});return}if(adminMapEngine==='maplibre'&&adminMap?.getSource('enjaz-admin-zones')){const features=(zones||[]).filter(z=>z.geojson).map(z=>({type:'Feature',properties:{name:z.name||''},geometry:z.geojson.geometry||z.geojson}));adminMap.getSource('enjaz-admin-zones').setData({type:'FeatureCollection',features});return}if(!adminZonesLayer||!window.L)return;adminZonesLayer.clearLayers();zones.forEach(z=>{if(z.geojson)L.geoJSON(z.geojson,{style:{color:'#f36b25',weight:2,fillOpacity:.08}}).addTo(adminZonesLayer)})}
+
 function arabicDigits(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))}
 function parseMenuText(text){const rows=[];
 for(const raw of String(text||'').split(/\r?\n/)){let line=arabicDigits(raw).replace(/[،؛]/g,' ').replace(/\s+/g,' ').trim();
@@ -2958,9 +2927,9 @@ if(b)moveSelectedProducts(b.dataset.bulkMove,b.dataset.shopId,false)});
 $('merchantBulkMove')?.addEventListener('click',e=>{const b=e.target.closest('[data-bulk-move]');
 if(b)moveSelectedProducts(b.dataset.bulkMove,b.dataset.shopId,true)});
 $('saveZone').onclick=saveZone;
-$('zoneDrawStart')?.addEventListener('click',()=>{if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){adminMap.__enjazDraw.changeMode('draw_polygon');$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد الزوايا، ثم اضغط على أول نقطة أو انقر مرتين لإنهاء المضلع.';adminMap.getCanvas()?.focus?.()}else if(adminMapEngine==='leaflet'){document.querySelector('.leaflet-draw-draw-polygon')?.click();$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد زوايا المنطقة.'}else toast('الخريطة لم تكتمل. انتظر تحميلها ثم حاول مرة أخرى.')});
-$('zoneDrawFinish')?.addEventListener('click',()=>{if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){const features=adminMap.__enjazDraw.getAll()?.features||[];const polygon=[...features].reverse().find(f=>f.geometry?.type==='Polygon');if(polygon)drawnGeo=polygon.geometry;adminMap.__enjazDraw.changeMode('simple_select');$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة. ابدأ الرسم وحدد نقاط المنطقة.'}else if(adminMapEngine==='leaflet'){$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة.'}});
-$('zoneDrawCancel')?.addEventListener('click',()=>{drawnGeo=null;if(adminMapEngine==='maplibre')adminMap?.__enjazDraw?.deleteAll();else drawnLayer?.clearLayers();$('zoneDrawStatus').textContent='تم إلغاء الرسم. ابدأ من جديد عند الحاجة.'});
+$('zoneDrawStart')?.addEventListener('click',()=>{if(adminMapEngine==='google'&&adminMap){adminMap.__enjazDrawing=true;adminMap.__enjazDrawPoints=[];adminMap.__enjazDrawPreview?.setMap(null);adminMap.__enjazDrawPreview=null;drawnGeo=null;$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد زوايا المنطقة، ثم اضغط إنهاء الرسم.'}else if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){adminMap.__enjazDraw.changeMode('draw_polygon');$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد الزوايا، ثم اضغط على أول نقطة أو انقر مرتين لإنهاء المضلع.';adminMap.getCanvas()?.focus?.()}else if(adminMapEngine==='leaflet'){document.querySelector('.leaflet-draw-draw-polygon')?.click();$('zoneDrawStatus').textContent='وضع الرسم نشط: اضغط على الخريطة لتحديد زوايا المنطقة.'}else toast('الخريطة لم تكتمل. انتظر تحميلها ثم حاول مرة أخرى.')});
+$('zoneDrawFinish')?.addEventListener('click',()=>{if(adminMapEngine==='google'&&adminMap){const pts=adminMap.__enjazDrawPoints||[];if(pts.length<3){$('zoneDrawStatus').textContent='حدد 3 نقاط على الأقل لرسم المنطقة.';return}const ring=pts.map(p=>[p.lng,p.lat]);ring.push([ring[0][0],ring[0][1]]);drawnGeo={type:'Polygon',coordinates:[ring]};adminMap.__enjazDrawing=false;adminMap.__enjazDrawPreview?.setOptions({editable:true,draggable:true,clickable:true});if(adminMap.__enjazDrawPreview){const path=adminMap.__enjazDrawPreview.getPath();const sync=()=>{const ring=[];path.forEach(ll=>ring.push([ll.lng(),ll.lat()]));if(ring.length>=3){ring.push([ring[0][0],ring[0][1]]);drawnGeo={type:'Polygon',coordinates:[ring]}}};['set_at','insert_at','remove_at'].forEach(evt=>google.maps.event.addListener(path,evt,sync));sync()}$('zoneDrawStatus').textContent='تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.'}else if(adminMapEngine==='maplibre'&&adminMap?.__enjazDraw){const features=adminMap.__enjazDraw.getAll()?.features||[];const polygon=[...features].reverse().find(f=>f.geometry?.type==='Polygon');if(polygon)drawnGeo=polygon.geometry;adminMap.__enjazDraw.changeMode('simple_select');$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة. ابدأ الرسم وحدد نقاط المنطقة.'}else if(adminMapEngine==='leaflet'){$('zoneDrawStatus').textContent=drawnGeo?'تم إنهاء الرسم. راجع الحدود ثم احفظ المنطقة.':'لسه مفيش حدود مرسومة.'}});
+$('zoneDrawCancel')?.addEventListener('click',()=>{drawnGeo=null;if(adminMapEngine==='google'&&adminMap){adminMap.__enjazDrawing=false;adminMap.__enjazDrawPoints=[];adminMap.__enjazDrawPreview?.setMap(null);adminMap.__enjazDrawPreview=null}else if(adminMapEngine==='maplibre')adminMap?.__enjazDraw?.deleteAll();else drawnLayer?.clearLayers();$('zoneDrawStatus').textContent='تم إلغاء الرسم. ابدأ من جديد عند الحاجة.'});
 $('villageEditToggle')?.addEventListener('click',()=>setEnjazVillageEditMode(!enjazVillageEditMode));
 $('villagePickLocation')?.addEventListener('click',()=>setEnjazVillageAddMode(!enjazVillageAddMode));
 $('villageAddToggle')?.addEventListener('click',()=>{const form=$('villageNewName')?.closest('.village-add-form');if(form)form.hidden=!form.hidden;});
