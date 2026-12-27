@@ -947,7 +947,8 @@ if(error)return toast('تعذر تعديل النقاط: '+error.message);
 toast('تم تحديث الرصيد. الرصيد الجديد: '+data);
 $('loyaltyAdjustment').value=$('loyaltyReason').value=''}
 
-let supportConversationId=null,supportAdminConversationId=null,courierHeartbeat=null,courierTrackMap=null,courierTrackMarker=null,courierTrackTimer=null;
+let supportConversationId=null,supportAdminConversationId=null,courierHeartbeat=null,courierTrackMap=null,courierTrackMarker=null,courierTrackTimer=null,courierTrackDestinationMarker=null,courierTrackRouteLine=null;
+const courierOrderMapInstances=new Map();
 async function loadSupportChat(){if(!db||!user)return;
 const {data,error}=await db.from('w_support_conversations').select('id,subject,status').eq('customer_id',user.id).eq('status','open').order('updated_at',{ascending:false}).limit(1).maybeSingle();
 if(error){$('supportStatus').textContent='تأكد من تشغيل ترقية V29: '+error.message;
@@ -1037,7 +1038,9 @@ courierHeartbeat=null}const {data,error}=await db.from('w_orders').select('id,st
 if(error){$('courierOrders').textContent='تعذر تحميل الطلبات: '+error.message;
 return}const rows=data||[];
 for(const o of rows){try{const {error:seenError}=await db.rpc('w_courier_mark_order_seen',{p_order_id:o.id});if(seenError)console.warn('Courier seen marker skipped:',seenError.message)}catch(e){console.warn('Courier seen marker skipped:',e)}}
-$('courierOrders').innerHTML=rows.map(o=>`<article class="order"><b>طلب #${orderCode(o.id)} — ${money(o.total)}</b><p>${esc(o.delivery_address||'')}</p>${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا</p>`:''}<small>${(o.w_order_items||[]).map(i=>`${esc(i.product_name)}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${i.quantity}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')}</small><div class="order-meta">${statusAr(o.status)}</div>${!o.courier_accepted_at&&!['delivered','cancelled'].includes(o.status)?`<button class="primary" data-courier-accept="${esc(o.id)}">قبول مهمة التوصيل</button>`:''}${o.courier_accepted_at&&o.status==='ready_for_pickup'?`<button class="secondary" data-courier-status="${esc(o.id)}" data-next-status="picked_up">استلمت الطلب من المطعم</button>`:''}${o.courier_accepted_at&&o.status==='picked_up'?`<button class="primary" data-courier-status="${esc(o.id)}" data-next-status="out_for_delivery">الطلب في الطريق للعميل</button>`:''}${o.courier_accepted_at&&o.status==='out_for_delivery'?`<button class="primary" data-courier-status="${esc(o.id)}" data-next-status="delivered">تم التسليم</button>`:''}</article>`).join('')||'<p class="hint">لا توجد طلبات مسندة إليك حاليًا.</p>';
+for(const entry of courierOrderMapInstances.values()){try{entry.marker?.setMap(null);entry.map=null}catch(_){}}courierOrderMapInstances.clear();
+$('courierOrders').innerHTML=rows.map(o=>`<article class="order"><b>طلب #${orderCode(o.id)} — ${money(o.total)}</b><p>${esc(o.delivery_address||'')}</p>${(()=>{const c=o.location?.type==='Point'&&Array.isArray(o.location.coordinates)&&o.location.coordinates.length===2?{lng:Number(o.location.coordinates[0]),lat:Number(o.location.coordinates[1])}:null;return c&&Number.isFinite(c.lat)&&Number.isFinite(c.lng)&&Math.abs(c.lat)<=90&&Math.abs(c.lng)<=180?`<button type="button" class="secondary" data-courier-show-customer-map="${esc(o.id)}" data-lat="${c.lat}" data-lng="${c.lng}">🗺️ عرض مكان العميل على Google Maps</button><div id="courierCustomerMap_${esc(o.id)}" class="map" hidden style="height:260px;min-height:260px;margin-top:10px"></div>`:`<p class="hint">موقع العميل على الخريطة غير متوفر لهذا الطلب.</p>`})()}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا</p>`:''}<small>${(o.w_order_items||[]).map(i=>`${esc(i.product_name)}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${i.quantity}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')}</small><div class="order-meta">${statusAr(o.status)}</div>${!o.courier_accepted_at&&!['delivered','cancelled'].includes(o.status)?`<button class="primary" data-courier-accept="${esc(o.id)}">قبول مهمة التوصيل</button>`:''}${o.courier_accepted_at&&o.status==='ready_for_pickup'?`<button class="secondary" data-courier-status="${esc(o.id)}" data-next-status="picked_up">استلمت الطلب من المطعم</button>`:''}${o.courier_accepted_at&&o.status==='picked_up'?`<button class="primary" data-courier-status="${esc(o.id)}" data-next-status="out_for_delivery">الطلب في الطريق للعميل</button>`:''}${o.courier_accepted_at&&o.status==='out_for_delivery'?`<button class="primary" data-courier-status="${esc(o.id)}" data-next-status="delivered">تم التسليم</button>`:''}</article>`).join('')||'<p class="hint">لا توجد طلبات مسندة إليك حاليًا.</p>';
+document.querySelectorAll('[data-courier-show-customer-map]').forEach(b=>b.onclick=()=>showCourierCustomerMap(b.dataset.courierShowCustomerMap,Number(b.dataset.lat),Number(b.dataset.lng),b));
 document.querySelectorAll('[data-courier-accept]').forEach(b=>b.onclick=async()=>{b.disabled=true;
 const {error}=await db.rpc('w_courier_accept_order',{p_order_id:b.dataset.courierAccept});
 if(error){b.disabled=false;
@@ -1167,12 +1170,12 @@ async function loadMyOrders(){
 return}
  host.innerHTML='<p class="muted">جاري تحميل طلباتك…</p>';
  let result=await db.from('w_orders')
-  .select('id,status,total,delivery_address,location,created_at,assigned_courier_id,w_order_items(product_id,product_name,variant_name,variant_id,quantity,line_total,customer_note,selected_options)')
+  .select('id,status,total,delivery_address,location,created_at,assigned_courier_id,courier_accepted_at,w_order_items(product_id,product_name,variant_name,variant_id,quantity,line_total,customer_note,selected_options)')
   .eq('customer_id',user.id).order('created_at',{ascending:false}).limit(25);
  // لو علاقة تفاصيل المنتجات غير معرفة في قاعدة البيانات، حمّل الطلبات الأساسية أولًا.
  if(result.error){
   console.warn('My orders with items query failed; retrying basic orders:',result.error);
-  result=await db.from('w_orders').select('id,status,total,delivery_address,created_at,assigned_courier_id')
+  result=await db.from('w_orders').select('id,status,total,delivery_address,created_at,assigned_courier_id,courier_accepted_at')
    .eq('customer_id',user.id).order('created_at',{ascending:false}).limit(25);
  }
  if(result.error){
@@ -1217,7 +1220,7 @@ rows.forEach(o=>o._rating=ratingById[o.id]||null)}
   const rating=o._rating||null;
   const items=o.w_order_items||[];
   const orderCoords=o.location?.type==='Point'&&Array.isArray(o.location.coordinates)&&o.location.coordinates.length===2?{lng:Number(o.location.coordinates[0]),lat:Number(o.location.coordinates[1])}:null;
-  return `<article class="order" data-order-card="${esc(o.id)}"><b>طلب #${orderCode(o.id)}</b><p>${esc(o.delivery_address||'العنوان غير مسجل')}</p><button class="secondary" data-share-order="${esc(o.id)}">مشاركة ملخص الطلب</button><button class="secondary" data-v61-complain="${esc(o.id)}">إرسال شكوى</button><small>${items.map(i=>`${esc(i.product_name||'منتج')}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${Number(i.quantity||1)}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')||'تفاصيل المنتجات غير متاحة حاليًا'}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد التوصيل المجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — اكتمال التجهيز المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:''}<div class="orderline"><span>${money(o.total)}</span><b>${esc(statusAr(o.status))}</b></div>${o.assigned_courier_id&&!['delivered','cancelled'].includes(o.status)?(()=>{const c=o._courier||{},phone=String(c.phone||'').trim(),digits=phone.replace(/\D/g,''),international=digits?(digits.startsWith('00')?digits.slice(2):digits.startsWith('20')?digits:'20'+digits.replace(/^0/,'')):'',wa=international,tel=international?'+'+international:'';return `<section class="order-courier-contact"><div class="order-courier-profile">${c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="" loading="lazy">`:'<span class="order-courier-avatar-fallback">🛵</span>'}<div><b>${esc(c.full_name||'مندوب إنجاز')}</b><small>مندوب الطلب</small></div></div>${phone?`<div class="order-courier-actions"><a class="secondary" href="tel:${esc(tel)}">☎ اتصال</a><a class="secondary" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener noreferrer">واتساب</a></div>`:'<small class="hint">رقم التواصل غير متاح حاليًا.</small>'}</section>`})():''}${o.status==='out_for_delivery'&&o.assigned_courier_id?`<button class="secondary" data-track-courier="${esc(o.assigned_courier_id)}" data-target-lng="${orderCoords&&Number.isFinite(orderCoords.lng)?orderCoords.lng:''}" data-target-lat="${orderCoords&&Number.isFinite(orderCoords.lat)?orderCoords.lat:''}">تتبع المندوب (اختياري)</button>`:''}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?`<small class="hint">الدفع عبر ${paymentMethodLabel(o.payment_method)} — ${o.payment_status==='paid'?'تم تأكيد الدفع':o.payment_status==='failed'?'مرفوض أو يحتاج إعادة طلب':'بانتظار مراجعة الإدارة'}</small>`:''}${o.status==='delivered'?(rating?`<p class="hint">تقييمك: ${'★'.repeat(Number(rating.rating))}${'☆'.repeat(5-Number(rating.rating))}</p>`:`<button class="secondary" data-rate-order="${esc(o.id)}">قيّم تجربتك (اختياري)</button>`):''}${['delivered','cancelled'].includes(o.status)?`<button class="primary full" data-reorder="${esc(o.id)}">اطلب نفس الطلب مرة تانية</button>`:''}</article>`;
+  return `<article class="order" data-order-card="${esc(o.id)}"><b>طلب #${orderCode(o.id)}</b><p>${esc(o.delivery_address||'العنوان غير مسجل')}</p><button class="secondary" data-share-order="${esc(o.id)}">مشاركة ملخص الطلب</button><button class="secondary" data-v61-complain="${esc(o.id)}">إرسال شكوى</button><small>${items.map(i=>`${esc(i.product_name||'منتج')}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${Number(i.quantity||1)}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')||'تفاصيل المنتجات غير متاحة حاليًا'}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد التوصيل المجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — اكتمال التجهيز المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:''}<div class="orderline"><span>${money(o.total)}</span><b>${esc(statusAr(o.status))}</b></div>${o.assigned_courier_id&&!['delivered','cancelled'].includes(o.status)?(()=>{const c=o._courier||{},phone=String(c.phone||'').trim(),digits=phone.replace(/\D/g,''),international=digits?(digits.startsWith('00')?digits.slice(2):digits.startsWith('20')?digits:'20'+digits.replace(/^0/,'')):'',wa=international,tel=international?'+'+international:'';return `<section class="order-courier-contact"><div class="order-courier-profile">${c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="" loading="lazy">`:'<span class="order-courier-avatar-fallback">🛵</span>'}<div><b>${esc(c.full_name||'مندوب إنجاز')}</b><small>مندوب الطلب</small></div></div>${phone?`<div class="order-courier-actions"><a class="secondary" href="tel:${esc(tel)}">☎ اتصال</a><a class="secondary" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener noreferrer">واتساب</a></div>`:'<small class="hint">رقم التواصل غير متاح حاليًا.</small>'}</section>`})():''}${o.courier_accepted_at&&o.assigned_courier_id&&!['delivered','cancelled'].includes(o.status)?`<button class="secondary" data-track-courier="${esc(o.assigned_courier_id)}" data-target-lng="${orderCoords&&Number.isFinite(orderCoords.lng)?orderCoords.lng:''}" data-target-lat="${orderCoords&&Number.isFinite(orderCoords.lat)?orderCoords.lat:''}">📍 تتبع المندوب مباشرة</button>`:''}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?`<small class="hint">الدفع عبر ${paymentMethodLabel(o.payment_method)} — ${o.payment_status==='paid'?'تم تأكيد الدفع':o.payment_status==='failed'?'مرفوض أو يحتاج إعادة طلب':'بانتظار مراجعة الإدارة'}</small>`:''}${o.status==='delivered'?(rating?`<p class="hint">تقييمك: ${'★'.repeat(Number(rating.rating))}${'☆'.repeat(5-Number(rating.rating))}</p>`:`<button class="secondary" data-rate-order="${esc(o.id)}">قيّم تجربتك (اختياري)</button>`):''}${['delivered','cancelled'].includes(o.status)?`<button class="primary full" data-reorder="${esc(o.id)}">اطلب نفس الطلب مرة تانية</button>`:''}</article>`;
  }).join('')||'<p class="muted">لا توجد طلبات حتى الآن.</p>';
  document.querySelectorAll('[data-share-order]').forEach(b=>b.onclick=()=>{const o=rows.find(x=>String(x.id)===b.dataset.shareOrder);
 if(o)shareOrderSummary(o)});
@@ -1226,84 +1229,96 @@ if(o)shareOrderSummary(o)});
 startCourierTracking(b.dataset.trackCourier,Number.isFinite(lng)&&Number.isFinite(lat)?{lng,lat}:null)});
  document.querySelectorAll('[data-reorder]').forEach(b=>b.onclick=()=>reorderPreviousOrder(b.dataset.reorder));
 }
-function ensureArabicMapText(){if(!window.maplibregl||window.__enjazArabicRTLReady)return;try{if(typeof maplibregl.setRTLTextPlugin==='function'){maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',null,true);window.__enjazArabicRTLReady=true}}catch(e){console.warn('Arabic map text plugin could not be registered:',e)}}
-function stopCourierTracking(){if(courierTrackTimer){clearInterval(courierTrackTimer);
-courierTrackTimer=null}if(courierTrackChannel&&db){db.removeChannel(courierTrackChannel);
-courierTrackChannel=null}if(courierTrackMap){courierTrackMap.remove();
-courierTrackMap=null;
-courierTrackMarker=null}}
-async function startCourierTracking(courierId,destination=null){const panel=$('courierTrackingPanel');
-panel.hidden=false;
-stopCourierTracking();
-destination=destination&&Number.isFinite(destination.lat)&&Number.isFinite(destination.lng)&&Math.abs(destination.lat)<=90&&Math.abs(destination.lng)<=180?destination:null;
-const useVector=!!window.maplibregl;
-let markerElement=null,destinationMarker=null,routeLine=null,lastRouteAt=0,lastRouteOrigin=null,routeEtaMinutes=null;
-if(useVector){ensureArabicMapText();courierTrackMap=new maplibregl.Map({container:'courierTrackingMap',style:'https://tiles.openfreemap.org/styles/positron',center:[31.1669,30.9706],zoom:13,fadeDuration:0,refreshExpiredTiles:false,maxTileCacheSize:64,maxParallelImageRequests:8});
-courierTrackMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
-courierTrackMap.on('error',e=>console.warn('Courier map error:',e?.error||e));
-await new Promise(resolve=>courierTrackMap.once('load',resolve));
-addEnjazPlacesToMap(courierTrackMap,'maplibre',{fit:false});
-if(destination){destinationMarker=new maplibregl.Marker({color:'#f36b2b'}).setLngLat([destination.lng,destination.lat]).setPopup(new maplibregl.Popup({offset:20}).setText('عنوان التوصيل')).addTo(courierTrackMap);
-courierTrackMap.addSource('enjaz-live-route',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-courierTrackMap.addLayer({id:'enjaz-live-route-line',type:'line',source:'enjaz-live-route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#f36b2b','line-width':5,'line-opacity':.88}})}}else if(window.L){courierTrackMap=L.map('courierTrackingMap').setView([30.9706,31.1669],13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:2}).addTo(courierTrackMap);
-addEnjazPlacesToMap(courierTrackMap,'leaflet',{fit:false});
-if(destination){destinationMarker=L.marker([destination.lat,destination.lng]).addTo(courierTrackMap).bindPopup('عنوان التوصيل');
-routeLine=L.polyline([],{color:'#f36b2b',weight:5,opacity:.88}).addTo(courierTrackMap)}}else{$('courierTrackingStatus').textContent='تعذر تحميل الخريطة.';
-return}setTimeout(()=>{if(courierTrackMap?.resize)courierTrackMap.resize();
-else courierTrackMap?.invalidateSize()},200);
-let updating=false;
-const refreshRoadRoute=async(lng,lat)=>{if(!destination)return;
-const now=Date.now(),moved=!lastRouteOrigin||Math.hypot((lng-lastRouteOrigin.lng)*Math.cos(lat*Math.PI/180),lat-lastRouteOrigin.lat)>0.0015;
-if(!moved&&now-lastRouteAt<90000)return;
-lastRouteAt=now;
-lastRouteOrigin={lng,lat};
-try{const base=String(window.ENJAZ_ROUTING_BASE_URL||'https://router.project-osrm.org').replace(/\/$/,'');
-const url=`${base}/route/v1/driving/${lng},${lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
-const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
-let response;
-try{response=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal})}finally{clearTimeout(timeout)};
-if(!response.ok)throw new Error('route service unavailable');
-const result=await response.json(),route=result.code==='Ok'?result.routes?.[0]:null;
-if(!route?.geometry?.coordinates?.length)throw new Error('route not found');
-routeEtaMinutes=Math.max(1,Math.round(Number(route.duration||0)/60));
-if(useVector){const source=courierTrackMap.getSource('enjaz-live-route');
-source?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:route.geometry}]});
-if(!courierTrackMap.__routeFit){const bounds=new maplibregl.LngLatBounds([lng,lat],[destination.lng,destination.lat]);
-courierTrackMap.fitBounds(bounds,{padding:65,maxZoom:15,duration:350});
-courierTrackMap.__routeFit=true}}else if(routeLine){routeLine.setLatLngs(route.geometry.coordinates.map(([x,y])=>[y,x]));
-if(!courierTrackMap.__routeFit){courierTrackMap.fitBounds(routeLine.getBounds(),{padding:[35,35],maxZoom:15});
-courierTrackMap.__routeFit=true}}return true}catch(error){console.warn('Road route unavailable:',error);
-if(useVector){const source=courierTrackMap.getSource('enjaz-live-route');
-source?.setData({type:'FeatureCollection',features:[{type:'Feature',properties:{approximate:true},geometry:{type:'LineString',coordinates:[[lng,lat],[destination.lng,destination.lat]]}}]})}else if(routeLine)routeLine.setLatLngs([[lat,lng],[destination.lat,destination.lng]]);
-routeEtaMinutes=null;
-return false}};
-const update=async(payload)=>{if(updating)return;
-updating=true;
-try{let data=payload?.new||null;
-if(!data){const result=await db.from('w_courier_presence').select('location,last_seen_at,is_online').eq('user_id',courierId).maybeSingle();
-if(result.error){$('courierTrackingStatus').textContent='تعذر تحميل موقع المندوب: '+result.error.message;
-return}data=result.data}const coords=data?.location?.coordinates;
-if(data?.location?.type!=='Point'||!Array.isArray(coords)||coords.length!==2){$('courierTrackingStatus').textContent='المندوب لم يرسل موقعه بعد.';
-return}const lng=Number(coords[0]),lat=Number(coords[1]);
-if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
-if(useVector){if(courierTrackMarker)courierTrackMarker.setLngLat([lng,lat]);
-else{markerElement=document.createElement('div');
-markerElement.className='enjaz-map-pin courier-map-pin';
-markerElement.innerHTML='<span>🛵</span>';
-courierTrackMarker=new maplibregl.Marker({element:markerElement,anchor:'bottom'}).setLngLat([lng,lat]).addTo(courierTrackMap)}if(!courierTrackMap.__centered){courierTrackMap.flyTo({center:[lng,lat],zoom:16});
-courierTrackMap.__centered=true}}else{const ll=L.latLng(lat,lng);
-if(courierTrackMarker)courierTrackMarker.setLatLng(ll);
-else courierTrackMarker=L.marker(ll).addTo(courierTrackMap).bindPopup('موقع المندوب');
-if(!courierTrackMap.__centered){courierTrackMap.setView(ll,16);
-courierTrackMap.__centered=true}}const age=data.last_seen_at?Math.max(0,Math.round((Date.now()-new Date(data.last_seen_at).getTime())/1000)):null;
-await refreshRoadRoute(lng,lat);
-const presence=data.is_online&&age!==null&&age<300?`المندوب متصل · آخر تحديث منذ ${age} ثانية`:`آخر موقع معروف منذ ${age===null?'وقت غير معروف':Math.floor(age/60)+' دقيقة'}`;
-$('courierTrackingStatus').textContent=presence+(destination?(routeEtaMinutes?` · الوقت المتوقع للوصول ${routeEtaMinutes} دقيقة تقريبًا`:' · يتم عرض خط تقريبي لحين توفر مسار الطريق'):'')}finally{updating=false}};
-await update();
-courierTrackChannel=db.channel('enjaz-courier-track-'+courierId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'w_courier_presence',filter:'user_id=eq.'+courierId},payload=>update(payload)).subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Courier tracking realtime status:',status)});
-courierTrackTimer=setInterval(()=>update(),30000);
-panel.scrollIntoView({behavior:'smooth',block:'start'})}
+async function showCourierCustomerMap(orderId,lat,lng,button){
+ const host=$('courierCustomerMap_'+orderId);
+ if(!host||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+ const opening=host.hidden;
+ host.hidden=!opening;
+ if(!opening){if(button)button.textContent='🗺️ عرض مكان العميل على Google Maps';return}
+ if(button)button.textContent='إخفاء خريطة مكان العميل';
+ try{
+  await enjazLoadGoogleMaps();
+  let entry=courierOrderMapInstances.get(String(orderId));
+  if(!entry){
+   const point={lat,lng};
+   const map=new google.maps.Map(host,{center:point,zoom:16,mapTypeId:'roadmap',mapTypeControl:true,streetViewControl:true,fullscreenControl:true,zoomControl:true,gestureHandling:'greedy'});
+   const marker=new google.maps.Marker({map,position:point,title:'مكان العميل المحدد وقت الطلب',label:{text:'العميل',color:'#ffffff',fontWeight:'bold'}});
+   marker.addListener('click',()=>{const info=new google.maps.InfoWindow({content:'مكان العميل المحدد وقت الطلب'});info.open({map,anchor:marker})});
+   entry={map,marker};courierOrderMapInstances.set(String(orderId),entry);
+  }else{entry.map.setCenter({lat,lng});entry.marker.setPosition({lat,lng})}
+  setTimeout(()=>{google.maps.event.trigger(entry.map,'resize');entry.map.setCenter({lat,lng})},120);
+ }catch(error){host.hidden=true;if(button){button.textContent='🗺️ عرض مكان العميل على Google Maps'}toast(error.message||'تعذر تحميل خريطة Google لمكان العميل.')}
+}
+function stopCourierTracking(){
+ if(courierTrackTimer){clearInterval(courierTrackTimer);courierTrackTimer=null}
+ if(courierTrackChannel&&db){db.removeChannel(courierTrackChannel);courierTrackChannel=null}
+ if(courierTrackMarker){courierTrackMarker.setMap(null);courierTrackMarker=null}
+ if(courierTrackDestinationMarker){courierTrackDestinationMarker.setMap(null);courierTrackDestinationMarker=null}
+ if(courierTrackRouteLine){courierTrackRouteLine.setMap(null);courierTrackRouteLine=null}
+ if(courierTrackMap){courierTrackMap=null}
+ const host=$('courierTrackingMap');if(host)host.replaceChildren();
+}
+async function startCourierTracking(courierId,destination=null){
+ const panel=$('courierTrackingPanel');if(!panel)return;
+ panel.hidden=false;stopCourierTracking();
+ destination=destination&&Number.isFinite(destination.lat)&&Number.isFinite(destination.lng)&&Math.abs(destination.lat)<=90&&Math.abs(destination.lng)<=180?destination:null;
+ let destinationMarker=null,routeLine=null,lastRouteAt=0,lastRouteOrigin=null,routeEtaMinutes=null,updating=false;
+ try{
+  await enjazLoadGoogleMaps();
+  const center=destination||{lat:30.9706,lng:31.1669};
+  courierTrackMap=new google.maps.Map($('courierTrackingMap'),{center,zoom:destination?14:13,mapTypeId:'roadmap',mapTypeControl:true,streetViewControl:true,fullscreenControl:true,zoomControl:true,gestureHandling:'greedy'});
+  if(destination){
+   destinationMarker=new google.maps.Marker({map:courierTrackMap,position:destination,title:'مكان التوصيل الذي حدده العميل',label:{text:'العميل',color:'#ffffff',fontWeight:'bold'}});
+   routeLine=new google.maps.Polyline({map:courierTrackMap,path:[],geodesic:true,strokeColor:'#f36b2b',strokeOpacity:.9,strokeWeight:5});
+   courierTrackDestinationMarker=destinationMarker;courierTrackRouteLine=routeLine;
+  }
+  setTimeout(()=>{if(courierTrackMap)google.maps.event.trigger(courierTrackMap,'resize')},180);
+ }catch(error){$('courierTrackingStatus').textContent=error.message||'تعذر تحميل Google Maps. راجع إعدادات المفتاح.';return}
+ const refreshRoadRoute=async(lng,lat)=>{
+  if(!destination)return;
+  const now=Date.now(),moved=!lastRouteOrigin||Math.hypot((lng-lastRouteOrigin.lng)*Math.cos(lat*Math.PI/180),lat-lastRouteOrigin.lat)>0.0015;
+  if(!moved&&now-lastRouteAt<90000)return;
+  lastRouteAt=now;lastRouteOrigin={lng,lat};
+  try{
+   const base=String(window.ENJAZ_ROUTING_BASE_URL||'https://router.project-osrm.org').replace(/\/$/,'');
+   const url=`${base}/route/v1/driving/${lng},${lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);let response;
+   try{response=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store',signal:controller.signal})}finally{clearTimeout(timeout)}
+   if(!response.ok)throw new Error('route service unavailable');
+   const result=await response.json(),route=result.code==='Ok'?result.routes?.[0]:null;
+   if(!route?.geometry?.coordinates?.length)throw new Error('route not found');
+   routeEtaMinutes=Math.max(1,Math.round(Number(route.duration||0)/60));
+   routeLine?.setPath(route.geometry.coordinates.map(([x,y])=>({lat:y,lng:x})));
+   if(!courierTrackMap.__routeFit){const bounds=new google.maps.LatLngBounds();bounds.extend({lat,lng});bounds.extend(destination);courierTrackMap.fitBounds(bounds,65);courierTrackMap.__routeFit=true}
+   return true;
+  }catch(error){
+   console.warn('Road route unavailable:',error);
+   routeLine?.setPath([{lat,lng},destination]);routeEtaMinutes=null;return false;
+  }
+ };
+ const update=async(payload)=>{
+  if(updating||!courierTrackMap)return;updating=true;
+  try{
+   let data=payload?.new||null;
+   if(!data){const result=await db.from('w_courier_presence').select('location,last_seen_at,is_online').eq('user_id',courierId).maybeSingle();if(result.error){$('courierTrackingStatus').textContent='تعذر تحميل موقع المندوب: '+result.error.message;return}data=result.data}
+   const coords=data?.location?.coordinates;
+   if(data?.location?.type!=='Point'||!Array.isArray(coords)||coords.length!==2){$('courierTrackingStatus').textContent='المندوب لم يرسل موقعه بعد.';return}
+   const lng=Number(coords[0]),lat=Number(coords[1]);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+   const point={lat,lng};
+   if(courierTrackMarker)courierTrackMarker.setPosition(point);
+   else courierTrackMarker=new google.maps.Marker({map:courierTrackMap,position:point,title:'موقع المندوب المباشر',icon:{path:google.maps.SymbolPath.FORWARD_CLOSED_ARROW,scale:6,fillColor:'#1687e8',fillOpacity:1,strokeColor:'#ffffff',strokeWeight:2}});
+   if(!courierTrackMap.__centered){if(destination){const bounds=new google.maps.LatLngBounds();bounds.extend(point);bounds.extend(destination);courierTrackMap.fitBounds(bounds,65)}else{courierTrackMap.setCenter(point);courierTrackMap.setZoom(16)}courierTrackMap.__centered=true}
+   await refreshRoadRoute(lng,lat);
+   const age=data.last_seen_at?Math.max(0,Math.round((Date.now()-new Date(data.last_seen_at).getTime())/1000)):null;
+   const presence=data.is_online&&age!==null&&age<300?`المندوب متصل · آخر تحديث منذ ${age} ثانية`:`آخر موقع معروف منذ ${age===null?'وقت غير معروف':Math.floor(age/60)+' دقيقة'}`;
+   $('courierTrackingStatus').textContent=presence+(destination?(routeEtaMinutes?` · الوقت المتوقع للوصول ${routeEtaMinutes} دقيقة تقريبًا`:' · يتم عرض خط تقريبي لحين توفر مسار الطريق'):'');
+  }finally{updating=false}
+ };
+ await update();
+ courierTrackChannel=db.channel('enjaz-courier-track-'+courierId).on('postgres_changes',{event:'UPDATE',schema:'public',table:'w_courier_presence',filter:'user_id=eq.'+courierId},payload=>update(payload)).subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Courier tracking realtime status:',status)});
+ courierTrackTimer=setInterval(()=>update(),30000);
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function rateOrder(orderId){const raw=prompt('قيّم تجربتك من 1 إلى 5 نجوم');
 if(raw===null)return;
 const rating=Number(raw);
