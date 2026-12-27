@@ -1,25 +1,4 @@
 
-// Google Maps picker helpers (the API key is read from the existing config.js).
-function enjazLoadGoogleMaps(){
- if(window.google?.maps?.Map)return Promise.resolve(window.google.maps);
- if(__enjazGoogleMapsPromise)return __enjazGoogleMapsPromise;
- const key=String(window.ENJAZ_GOOGLE_MAPS_KEY||'').trim();
- if(!key)return Promise.reject(new Error('مفتاح Google Maps غير مضبوط في config.js'));
- __enjazGoogleMapsPromise=new Promise((resolve,reject)=>{
-  const callback='__enjazGoogleMapsReady';
-  window[callback]=()=>{delete window[callback];resolve(window.google.maps)};
-  const script=document.createElement('script');
-  script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&callback='+callback+'&language=ar&region=EG&v=weekly&libraries=places,geometry';
-  script.async=true;script.defer=true;
-  script.onerror=()=>{delete window[callback];__enjazGoogleMapsPromise=null;reject(new Error('تعذر تحميل Google Maps. راجع صلاحية المفتاح وإعدادات Google Cloud.'))};
-  document.head.appendChild(script);
- });
- return __enjazGoogleMapsPromise;
-}
-function enjazGoogleLatLng(point){return {lat:Number(typeof point.lat==='function'?point.lat():point.lat),lng:Number(typeof point.lng==='function'?point.lng():point.lng)}}
-function enjazGoogleGeocode(query){return new Promise((resolve,reject)=>{if(!window.google?.maps?.Geocoder)return reject(new Error('خدمة البحث في Google Maps غير جاهزة.'));new google.maps.Geocoder().geocode({address:query,componentRestrictions:{country:'EG'}},(results,status)=>{if(status==='OK'&&results?.[0])resolve(results[0]);else reject(new Error(status==='ZERO_RESULTS'?'لم نعثر على المكان. جرّب اسم منطقة أو شارع أوضح.':'تعذر البحث في Google Maps: '+status))})})}
-function enjazGoogleReverseGeocode(point){return new Promise(resolve=>{if(!window.google?.maps?.Geocoder)return resolve('');new google.maps.Geocoder().geocode({location:point},(results,status)=>resolve(status==='OK'&&results?.[0]?.formatted_address?results[0].formatted_address:''))})}
-
 // Lazy-load map engines only when a map is actually opened.
 const ENJAZ_MAP_ASSETS={
  maplibreCss:'https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css',
@@ -191,12 +170,53 @@ function customPointMapLink(point,address,label){let lat=null,lng=null;try{const
 let customPlacePickupPoint=null,customDeliveryPoint=null;let customServiceType='custom_place';
 let customPickerMap=null,customPickerTarget='pickup',customPickerCallback=null,customPickerPoint=null,customCourierManualPoint=null;
 function setCustomServiceType(type){customServiceType=['custom_place','parcel','errand'].includes(type)?type:'custom_place';if($('customRequestType'))$('customRequestType').value=customServiceType;const parcel=customServiceType==='parcel',errand=customServiceType==='errand',shop=customServiceType==='custom_place';const titles={custom_place:'اطلب من أي مكان',parcel:'توصيل طرد',errand:'مشوار'};if($('customServiceTitle'))$('customServiceTitle').textContent=titles[customServiceType];if($('customServiceIntro'))$('customServiceIntro').textContent=shop?'اكتب اسم المطعم أو المحل، وحدد الأصناف والكميات، واختار موقع الاستلام والتسليم من الخريطة.':parcel?'حدد عنوان استلام الطرد ومكان تسليمه، واختار حجم الطرد واكتب محتوياته. الإدارة هتراجع الرسوم قبل التأكيد.':'حدد نقطة بداية المشوار ونهايته، واكتب المطلوب من المندوب وأي تعليمات خاصة.';if($('customPlaceNameLabel'))$('customPlaceNameLabel').hidden=!shop;if($('customPlaceName'))$('customPlaceName').placeholder='اسم المطعم أو المحل';if($('customPickupAddressLabel'))$('customPickupAddressLabel').querySelector('input').placeholder=shop?'عنوان المطعم أو المحل':'عنوان نقطة '+(parcel?'استلام الطرد':'بداية المشوار');if($('customDeliveryAddressLabel'))$('customDeliveryAddressLabel').querySelector('input').placeholder=parcel?'عنوان تسليم الطرد':errand?'عنوان نهاية المشوار':'عنوان توصيل الطلب';if($('customPickupAddressLabel'))$('customPickupAddressLabel').firstChild.textContent=shop?'عنوان المطعم / المحل':parcel?'عنوان استلام الطرد':'عنوان بداية المشوار';if($('customDeliveryAddressLabel'))$('customDeliveryAddressLabel').firstChild.textContent=errand?'نهاية المشوار':parcel?'عنوان تسليم الطرد':'عنوان التسليم';if($('parcelSizeWrap'))$('parcelSizeWrap').hidden=!parcel;if($('customRequestStops')?.closest('label'))$('customRequestStops').closest('label').hidden=!errand;if($('customExtraStationsWrap'))$('customExtraStationsWrap').hidden=!shop;if($('customDetailsLabel'))$('customDetailsLabel').querySelector('textarea').placeholder=parcel?'اكتب محتويات الطرد، وهل فيه حاجة قابلة للكسر أو تعليمات خاصة':errand?'اكتب تفاصيل المشوار والمطلوب من المندوب خطوة بخطوة':'اكتب الأصناف والكميات والماركات أو المواصفات المطلوبة';if($('guestServiceDetails'))$('guestServiceDetails').hidden=!user?.is_anonymous;document.querySelectorAll('[data-custom-service]').forEach(b=>b.classList.toggle('active',b.dataset.customService===customServiceType));if($('customRequestType'))$('customRequestType').value=customServiceType}
-function openEnjazLocationPicker(target,callback){customPickerTarget=target;customPickerCallback=callback||null;customPickerPoint=target==='pickup'?customPlacePickupPoint:target==='delivery'?customDeliveryPoint:customCourierManualPoint;const modal=$('enjazLocationPicker');if(!modal)return;modal.hidden=false;$('enjazLocationPickerTitle').textContent=target==='pickup'?'حدد موقع الاستلام':target==='delivery'?'حدد موقع التسليم':'حدد موقع المندوب';$('enjazLocationSearch').value='';const start=customPickerPoint||{lat:30.9706,lng:31.1669};(async()=>{try{await enjazLoadGoogleMaps();const el=$('enjazLocationMap');if(!customPickerMap||!(customPickerMap instanceof google.maps.Map)){customPickerMap=new google.maps.Map(el,{center:start,zoom:15,mapTypeId:'roadmap',mapTypeControl:true,streetViewControl:false,fullscreenControl:true,gestureHandling:'greedy'});customPickerMap.addListener('center_changed',()=>{const c=enjazGoogleLatLng(customPickerMap.getCenter());customPickerPoint=c;$('enjazLocationPickerHint').textContent=`الموقع المحدد: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} — حرّك الخريطة لضبط الدبوس.`});customPickerMap.addListener('click',e=>{customPickerPoint=enjazGoogleLatLng(e.latLng);customPickerMap.panTo(customPickerPoint)})}else{customPickerMap.setCenter(start);customPickerMap.setZoom(16)}setTimeout(()=>google.maps.event.trigger(customPickerMap,'resize'),180);customPickerPoint={lat:start.lat,lng:start.lng};$('enjazLocationPickerHint').textContent='حرّك الخريطة أو اضغط على المكان المطلوب لتحديد الموقع.'}catch(e){console.error('Google Maps picker failed:',e);toast(e.message||'تعذر تحميل Google Maps.')}})()}
+function openEnjazLocationPicker(target,callback){
+ customPickerTarget=target;customPickerCallback=callback||null;
+ customPickerPoint=target==='pickup'?customPlacePickupPoint:target==='delivery'?customDeliveryPoint:customCourierManualPoint;
+ const modal=$('enjazLocationPicker');if(!modal)return;modal.hidden=false;
+ $('enjazLocationPickerTitle').textContent=target==='pickup'?'حدد موقع الاستلام':target==='delivery'?'حدد موقع التسليم':'حدد موقع المندوب';
+ $('enjazLocationSearch').value='';
+ const start=customPickerPoint||{lat:30.9706,lng:31.1669};
+ (async()=>{try{
+  await enjazLoadMapLibre(false);ensureArabicMapText();
+  const el=$('enjazLocationMap');
+  if(!customPickerMap||!(customPickerMap instanceof maplibregl.Map)){
+   customPickerMap=new maplibregl.Map({container:el,style:'https://tiles.openfreemap.org/styles/positron',center:[start.lng,start.lat],zoom:15,fadeDuration:0,refreshExpiredTiles:false,gestureHandling:'greedy'});
+   customPickerMap.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
+   customPickerMap.on('moveend',()=>{const c=customPickerMap.getCenter();customPickerPoint={lat:c.lat,lng:c.lng};$('enjazLocationPickerHint').textContent=`الموقع المحدد: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} — حرّك الخريطة لضبط الدبوس.`});
+   customPickerMap.on('load',()=>{if(customPickerPoint){customPickerMap.jumpTo({center:[customPickerPoint.lng,customPickerPoint.lat],zoom:16})}});
+  }else{customPickerMap.resize();customPickerMap.jumpTo({center:[start.lng,start.lat],zoom:16})}
+  customPickerPoint={lat:Number(start.lat),lng:Number(start.lng)};
+  $('enjazLocationPickerHint').textContent='حرّك الخريطة حتى يصبح الدبوس فوق المكان المطلوب، أو اضغط على مكاني الحالي.';
+  setTimeout(()=>customPickerMap?.resize?.(),220);
+ }catch(e){console.error('Map picker failed:',e);toast('تعذر تحميل خريطة الشوارع. تحقق من اتصال الإنترنت وحاول مرة أخرى.')}})();
+}
 function closeEnjazLocationPicker(){if($('enjazLocationPicker'))$('enjazLocationPicker').hidden=true}
-async function searchEnjazPickerLocation(){const q=$('enjazLocationSearch')?.value.trim();if(!q)return;const b=$('enjazLocationSearchButton');if(b)b.disabled=true;try{await enjazLoadGoogleMaps();const result=await enjazGoogleGeocode(q);const point=enjazGoogleLatLng(result.geometry.location);customPickerPoint=point;customPickerMap?.setCenter(point);customPickerMap?.setZoom(17);$('enjazLocationPickerHint').textContent=result.formatted_address||'تم العثور على المكان، راجع الخريطة قبل التأكيد.'}catch(e){toast(e.message||'تعذر البحث عن المكان.')}finally{if(b)b.disabled=false}}
-function useEnjazPickerGps(){if(!navigator.geolocation)return toast('المتصفح لا يدعم تحديد الموقع.');const b=$('enjazLocationUseGps');if(b)b.disabled=true;$('enjazLocationPickerHint').textContent='جارٍ تحديد موقعك الحالي…';navigator.geolocation.getCurrentPosition(pos=>{customPickerPoint={lat:pos.coords.latitude,lng:pos.coords.longitude};if(customPickerMap?.setCenter){customPickerMap.setCenter(customPickerPoint);customPickerMap.setZoom(17)}$('enjazLocationPickerHint').textContent='تم تحديد موقعك الحالي. حرّك الخريطة لو محتاج تضبطه.';if(b)b.disabled=false},err=>{if(b)b.disabled=false;const msg=err?.code===1?'اسمح للتطبيق باستخدام موقعك من إعدادات الهاتف.':err?.code===3?'تحديد الموقع اتأخر. شغّل GPS وحاول تاني.':'تعذر تحديد موقعك. تأكد من تشغيل GPS واتصال الإنترنت.';toast(msg)},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+async function searchEnjazPickerLocation(){
+ const q=$('enjazLocationSearch')?.value.trim();if(!q)return;
+ const b=$('enjazLocationSearchButton');if(b)b.disabled=true;
+ try{
+  await enjazLoadMapLibre(false);
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=eg&q='+encodeURIComponent(q);
+  const response=await fetch(url,{headers:{'Accept-Language':'ar'}});if(!response.ok)throw new Error('تعذر الاتصال بخدمة البحث عن الأماكن.');
+  const rows=await response.json();if(!rows.length)throw new Error('ملقيناش المكان ده. جرّب اسم منطقة أو شارع أوضح.');
+  const x=rows[0],point={lat:Number(x.lat),lng:Number(x.lon)};customPickerPoint=point;
+  if(customPickerMap?.jumpTo)customPickerMap.jumpTo({center:[point.lng,point.lat],zoom:17});
+  $('enjazLocationPickerHint').textContent=x.display_name||'تم العثور على المكان. راجع الدبوس قبل التأكيد.';
+ }catch(e){toast(e.message||'تعذر البحث عن المكان.')}finally{if(b)b.disabled=false}
+}
+function useEnjazPickerGps(){
+ if(!navigator.geolocation)return toast('المتصفح لا يدعم تحديد الموقع.');
+ const b=$('enjazLocationUseGps');if(b)b.disabled=true;
+ $('enjazLocationPickerHint').textContent='جارٍ تحديد موقعك الحالي…';
+ navigator.geolocation.getCurrentPosition(pos=>{
+  customPickerPoint={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  if(customPickerMap?.jumpTo)customPickerMap.jumpTo({center:[customPickerPoint.lng,customPickerPoint.lat],zoom:17});
+  $('enjazLocationPickerHint').textContent='تم تحديد موقعك الحالي. حرّك الخريطة لو محتاج تضبطه.';if(b)b.disabled=false;
+ },err=>{if(b)b.disabled=false;const msg=err?.code===1?'اسمح للتطبيق باستخدام موقعك من إعدادات الهاتف.':err?.code===3?'تحديد الموقع اتأخر. شغّل GPS وحاول تاني.':'تعذر تحديد موقعك. تأكد من تشغيل GPS واتصال الإنترنت.';toast(msg)},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
 async function reverseEnjazPickerAddress(point){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${point.lat}&lon=${point.lng}`);const d=await r.json();return d.display_name||''}catch(_){return ''}}
-async function confirmEnjazPickerLocation(){if(!customPickerPoint)return toast('حدد المكان على الخريطة الأول.');const point={lat:Number(customPickerPoint.lat),lng:Number(customPickerPoint.lng)};const address=await reverseEnjazPickerAddress(point);if(customPickerTarget==='pickup'){customPlacePickupPoint=point;if(address&&$('customPlaceAddress'))$('customPlaceAddress').value=address.slice(0,300);$('customPlacePickupLocationStatus').textContent='تم تحديد موقع الاستلام على الخريطة.'}else if(customPickerTarget==='delivery'){customDeliveryPoint=point;if(address&&$('customDeliveryAddress'))$('customDeliveryAddress').value=address.slice(0,300);$('customDeliveryLocationStatus').textContent='تم تحديد موقع التسليم على الخريطة.'}else if(customPickerCallback){customPickerCallback(point,address)}else if(user&&profile?.role==='courier'){const location={type:'Point',coordinates:[point.lng,point.lat]};const {error}=await db.from('w_courier_presence').upsert({user_id:user.id,location,last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)return toast('تعذر حفظ موقع المندوب: '+error.message);customCourierManualPoint=point;toast('تم حفظ موقعك على الخريطة.')}closeEnjazLocationPicker()}
+async function confirmEnjazPickerLocation(){if(customPickerMap?.getCenter){const c=customPickerMap.getCenter();customPickerPoint={lat:c.lat,lng:c.lng}}if(!customPickerPoint)return toast('حدد المكان على الخريطة الأول.');const point={lat:Number(customPickerPoint.lat),lng:Number(customPickerPoint.lng)};const address=await reverseEnjazPickerAddress(point);if(customPickerTarget==='pickup'){customPlacePickupPoint=point;if(address&&$('customPlaceAddress'))$('customPlaceAddress').value=address.slice(0,300);$('customPlacePickupLocationStatus').textContent='تم تحديد موقع الاستلام على الخريطة.'}else if(customPickerTarget==='delivery'){customDeliveryPoint=point;if(address&&$('customDeliveryAddress'))$('customDeliveryAddress').value=address.slice(0,300);$('customDeliveryLocationStatus').textContent='تم تحديد موقع التسليم على الخريطة.'}else if(customPickerCallback){customPickerCallback(point,address)}else if(user&&profile?.role==='courier'){const location={type:'Point',coordinates:[point.lng,point.lat]};const {error}=await db.from('w_courier_presence').upsert({user_id:user.id,location,last_seen_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)return toast('تعذر حفظ موقع المندوب: '+error.message);customCourierManualPoint=point;toast('تم حفظ موقعك على الخريطة.')}closeEnjazLocationPicker()}
 // The picker HTML is appended after app.js in index.html, so bind these controls by delegation.
 if(!window.__enjazPickerControlsBound){window.__enjazPickerControlsBound=true;document.addEventListener('click',event=>{const el=event.target?.closest?.('#enjazLocationPickerClose,#enjazLocationConfirm,#enjazLocationUseGps,#enjazLocationSearchButton');if(!el)return;event.preventDefault();event.stopPropagation();if(el.id==='enjazLocationPickerClose')closeEnjazLocationPicker();else if(el.id==='enjazLocationConfirm')confirmEnjazPickerLocation();else if(el.id==='enjazLocationUseGps')useEnjazPickerGps();else if(el.id==='enjazLocationSearchButton')searchEnjazPickerLocation()},true);document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('enjazLocationPicker')?.hidden)closeEnjazLocationPicker()})}
 
