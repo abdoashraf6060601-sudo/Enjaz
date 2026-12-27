@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-78-role-switch-category-images';
+const VERSION = 'enjaz-v108-79-product-cards-image-loading';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
