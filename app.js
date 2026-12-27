@@ -2666,6 +2666,15 @@ const [bal,h]=await Promise.all([db.rpc('w_courier_available_balance'),db.from('
 $('courierCashBalance').textContent=bal.error?'تعذر حساب العهدة: '+bal.error.message:`العهدة المتاحة للتسوية: ${money(bal.data)}`;
 $('courierSettlementHistory').innerHTML=h.error?`<p class="hint">${esc(h.error.message)}</p>`:(h.data||[]).map(x=>`<div class="admin-row"><b>${money(x.amount)}</b><span>${x.status==='approved'?'معتمدة':x.status==='rejected'?'مرفوضة':'معلقة'}</span><small>${esc(x.note||'')} ${esc(x.admin_note||'')}</small></div>`).join('')||'<p class="hint">لا توجد تسويات سابقة.</p>'}
 
+
+let homeOfferBannerSettings={image_fit:'cover',position_x:50,position_y:50,zoom:100,image_height:125,border_radius:0};
+function homeOfferBannerImageStyle(){const s=homeOfferBannerSettings;return `object-fit:${s.image_fit};object-position:${s.position_x}% ${s.position_y}%;transform:scale(${Math.max(100,Math.min(200,Number(s.zoom)||100))/100});border-radius:${Math.max(0,Math.min(30,Number(s.border_radius)||0))}px`}
+function applyHomeOfferBannerPreview(){const s=homeOfferBannerSettings,img=$('homeOfferBannerPreviewImage'),box=$('homeOfferBannerPreview');if(img){img.style.objectFit=s.image_fit;img.style.objectPosition=`${s.position_x}% ${s.position_y}%`;img.style.transform=`scale(${s.zoom/100})`;img.style.borderRadius=`${s.border_radius}px`}if(box)box.style.height=`${s.image_height}px`;['X','Y','Zoom'].forEach(k=>{const el=$(`homeOfferBanner${k}Value`);if(el)el.textContent=(k==='X'?s.position_x:k==='Y'?s.position_y:s.zoom)+'%'})}
+function fillHomeOfferBannerForm(){const s=homeOfferBannerSettings;[['Fit',s.image_fit],['X',s.position_x],['Y',s.position_y],['Zoom',s.zoom],['Height',s.image_height],['Radius',s.border_radius]].forEach(([k,v])=>{const el=$(`homeOfferBanner${k}`);if(el)el.value=v});applyHomeOfferBannerPreview()}
+async function loadHomeOfferBannerSettings(){if(!db)return;const {data,error}=await db.from('w_home_offer_banner_settings').select('*').eq('id','main').maybeSingle();if(!error&&data)homeOfferBannerSettings={...homeOfferBannerSettings,...data};fillHomeOfferBannerForm();if($('homeOfferBannerStatus'))$('homeOfferBannerStatus').textContent=error?'تعذر تحميل إعدادات البانر: '+error.message:'الإعدادات جاهزة.'}
+async function saveHomeOfferBannerSettings(){if(profile?.role!=='admin'||!user)return toast('غير مصرح بحفظ إعدادات البانر.');const s=homeOfferBannerSettings;const row={id:'main',image_fit:s.image_fit,position_x:s.position_x,position_y:s.position_y,zoom:s.zoom,image_height:s.image_height,border_radius:s.border_radius,updated_by:user.id,updated_at:new Date().toISOString()};const status=$('homeOfferBannerStatus');if(status)status.textContent='جارٍ الحفظ...';const {error}=await db.from('w_home_offer_banner_settings').upsert(row,{onConflict:'id'});if(error){if(status)status.textContent='تعذر الحفظ: '+error.message;return toast('تعذر حفظ إعدادات البانر: '+error.message)}if(status)status.textContent='تم حفظ شكل صور بانر العروض للعملاء.';toast('تم حفظ شكل صور بانر العروض.')}
+function initHomeOfferBannerEditor(){['Fit','X','Y','Zoom','Height','Radius'].forEach(k=>{$(`homeOfferBanner${k}`)?.addEventListener('input',()=>{const s=homeOfferBannerSettings;s.image_fit=$('homeOfferBannerFit').value;s.position_x=Number($('homeOfferBannerX').value);s.position_y=Number($('homeOfferBannerY').value);s.zoom=Number($('homeOfferBannerZoom').value);s.image_height=Number($('homeOfferBannerHeight').value);s.border_radius=Number($('homeOfferBannerRadius').value);applyHomeOfferBannerPreview()})});$('homeOfferBannerTestImage')?.addEventListener('change',()=>{const f=$('homeOfferBannerTestImage').files?.[0];if(!f)return;const img=$('homeOfferBannerPreviewImage');img.src=URL.createObjectURL(f);img.hidden=false});$('saveHomeOfferBannerSettings')?.addEventListener('click',saveHomeOfferBannerSettings)}
+
 // Restaurant offers are separate from coupons and marketing campaigns.
 function offerStatusAr(x){return x.status==='approved'?'معتمد':x.status==='rejected'?'مرفوض':'بانتظار المراجعة'}
 function offerDiscountText(x){return x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'تفاصيل الخصم لم تكتمل بعد'}
@@ -2674,10 +2683,11 @@ return `<article class="offer-card">${x.image_url?`<img src="${esc(x.image_url)}
 function homeShopOfferCard(x){
 const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
 const discount=x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'عرض خاص';
-return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}"><div class="home-offer-image">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy">`:'<span aria-hidden="true">🎁</span>'}<span class="home-offer-ribbon">عرض خاص</span></div><div class="offer-card-copy"><b>${esc(x.title||'عرض من المطعم')}</b><small>${esc(shop?.name||'مطعم مشارك')} · ${esc(discount)}${product?' · '+esc(product.name||''):''}</small><p class="home-offer-description">${esc((x.description||'تفاصيل العرض متاحة داخل المطعم').trim())}</p></div></article>`;
+return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}"><div class="home-offer-image" style="height:${Number(homeOfferBannerSettings.image_height)||125}px;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy" style="${homeOfferBannerImageStyle()}">`:'<span aria-hidden="true">🎁</span>'}<span class="home-offer-ribbon">عرض خاص</span></div><div class="offer-card-copy"><b>${esc(x.title||'عرض من المطعم')}</b><small>${esc(shop?.name||'مطعم مشارك')} · ${esc(discount)}${product?' · '+esc(product.name||''):''}</small><p class="home-offer-description">${esc((x.description||'تفاصيل العرض متاحة داخل المطعم').trim())}</p></div></article>`;
 }
 
 async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;
+const bannerSettings=await db.from('w_home_offer_banner_settings').select('*').eq('id','main').maybeSingle();if(!bannerSettings.error&&bannerSettings.data)homeOfferBannerSettings={...homeOfferBannerSettings,...bannerSettings.data};
 // The home module is specifically for restaurants; keep cafés and other shop categories out.
 const restaurantIds=new Set(shops.filter(s=>s.category==='مطاعم').map(s=>s.id));
 if(!restaurantIds.size){shopOffers=[];$('homeOffers').innerHTML='';$('homeOffersWrap').hidden=true;return}
@@ -2965,6 +2975,7 @@ renderPaymentInstructions()});
 $('savePaymentSettings')?.addEventListener('click',savePaymentSettings);
 $('saveAdminWhatsAppPhone')?.addEventListener('click',saveAdminWhatsAppSettings);
 $('saveHomeServiceSettings')?.addEventListener('click',saveHomeServiceSettings);
+initHomeOfferBannerEditor();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.hidden=true);
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
 $(b.dataset.tab).hidden=false;
@@ -2973,6 +2984,7 @@ saveEnjazSessionState();
 if(b.dataset.tab==='shopOffersTab')loadAdminShopOffers();
 if(b.dataset.tab==='homeCategoriesTab')loadAdminHomeCategories();
 if(b.dataset.tab==='homeServicesTab')loadHomeServiceSettings();
+if(b.dataset.tab==='homeOffersBannerTab')loadHomeOfferBannerSettings();
 if(b.dataset.tab==='zonesTab'){ initAdminMap();
 setTimeout(()=>{if(adminMap?.resize)adminMap.resize();
 else if(adminMap?.invalidateSize)adminMap.invalidateSize(true)},350)}if(b.dataset.tab==='campaignsTab')loadCampaigns();

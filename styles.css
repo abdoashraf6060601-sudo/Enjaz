@@ -931,3 +931,6 @@ html[data-theme='dark'] .home-category-card,html[data-theme='dark'] .custom-serv
 /* 108.60: administrator-controlled homepage service visibility */
 .custom-service-tile[hidden]{display:none!important}
 .custom-service-grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+
+/* Home offers banner image controls */
+.home-banner-editor{display:grid;gap:12px;max-width:620px}.home-banner-editor label{display:grid;gap:6px}.home-banner-preview{height:125px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px dashed var(--line,#ddd);border-radius:14px;background:#fff4ec;color:#8a5a3b}.home-banner-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.home-banner-preview span{position:relative;z-index:1;padding:5px 9px;border-radius:8px;background:#ffffffd9;font-weight:800}.home-banner-editor input[type=range]{width:100%}.home-banner-editor small{color:var(--muted,#777)}
