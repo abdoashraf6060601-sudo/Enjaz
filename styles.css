@@ -913,3 +913,7 @@ html[data-theme='dark'] .home-category-card,html[data-theme='dark'] .custom-serv
 .home-category-admin-row>label,.home-category-admin-row>button{grid-column:1/-1}
 .home-category-admin-row>label input{margin-top:5px}
 @media(min-width:700px){.home-category-admin-row{grid-template-columns:76px minmax(150px,1fr) minmax(180px,1fr) minmax(180px,1fr) auto auto auto auto auto}.home-category-admin-row>img{grid-row:auto}.home-category-admin-row>.meta{grid-column:auto}.home-category-admin-row>label,.home-category-admin-row>button{grid-column:auto}}
+
+
+/* 108.58 readability adjustment: custom service tile titles */
+.custom-service-tile b{font-size:14px!important;line-height:1.45!important}
