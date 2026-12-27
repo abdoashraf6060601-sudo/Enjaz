@@ -811,3 +811,57 @@ html[data-theme='dark'] .home-offer-card{background:#24201d!important;border-col
 .enjaz-village-label:before{content:"";width:6px;height:6px;flex:0 0 6px;margin-inline-end:5px;border-radius:50%;background:#ed6b2c}
 
 .village-add-form[hidden]{display:none}.village-add-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;padding:10px;border:1px dashed var(--line,#eadbd2);border-radius:12px;background:var(--panel,#fff)}.village-add-form input,.village-add-form select{flex:1 1 170px;min-width:0;min-height:42px}.village-add-form button{flex:0 1 auto}.village-add-form .hint{flex:1 1 100%}
+
+/* ENJAZ 108.48 — restore a compact, balanced storefront layout */
+.hero{min-height:108px!important;height:auto!important;padding:14px 16px!important;margin:0 0 14px!important;border-radius:17px!important;box-shadow:0 5px 14px rgba(198,76,25,.09)!important;background:linear-gradient(90deg,rgba(201,67,19,.94),rgba(229,88,29,.72)),url('delivery-hero.jpg') right center/cover no-repeat!important}
+.hero:before,.hero:after{display:none!important}.hero>div{max-width:76%!important}.hero strong{font-size:18px!important;line-height:1.35!important}.hero p{font-size:12px!important;line-height:1.55!important;margin:5px 0 0!important}.hero-bag-icon{width:58px!important;height:58px!important;filter:none!important}
+/* Offers are intentionally small horizontal rectangles, with only two text lines. */
+.offers-strip{margin:10px 0 14px!important;padding:10px 11px!important;border-radius:14px!important;background:#fff!important;border:1px solid #eee4dc!important;box-shadow:none!important}
+.offers-head{margin-bottom:2px!important}.offers-head h2{font-size:15px!important;margin:0!important}.offers-head small,.offers-swipe-hint{font-size:10px!important}.home-offers-track{gap:8px!important;padding:7px 1px 5px!important;scrollbar-width:none!important}.home-offers-track .home-offer-card{flex:0 0 174px!important;width:174px!important;max-width:174px!important;min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:7px!important;border-radius:11px!important;box-shadow:none!important;border:1px solid #eee7e1!important}.home-offer-image{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:8px!important;font-size:19px!important}.home-offer-card .offer-card-copy{padding:0!important;gap:3px!important;min-width:0!important}.home-offer-card .offer-card-copy>b{font-size:12px!important;line-height:1.35!important;display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important}.home-offer-card .offer-card-copy small{font-size:10px!important;line-height:1.35!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}.home-offer-card .offer-card-copy button,.home-offer-new{display:none!important}.shop-inline-offer{flex:0 0 190px!important;max-width:190px!important;min-height:0!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:8px!important;padding:7px!important;border-radius:11px!important}.shop-inline-offer>img{width:54px!important;height:54px!important;flex:0 0 54px!important;border-radius:8px!important}.shop-inline-offer .offer-card-copy{padding:0!important;gap:3px!important}.shop-inline-offer .offer-card-copy b{font-size:12px!important}.shop-inline-offer .offer-card-copy strong,.shop-inline-offer .offer-card-copy p{font-size:10px!important;line-height:1.35!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:1!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+/* Main restaurant categories: image tiles and the original compact type scale. */
+.menu-category-chip{min-width:84px!important;padding:7px 9px!important;gap:3px!important}.menu-category-chip b{font-size:12px!important;line-height:1.3!important}.menu-category-chip small{font-size:10px!important}.menu-category-image{display:block;width:48px;height:42px;object-fit:cover;border-radius:8px;margin:0 auto 3px}.menu-selected-category{font-size:15px!important;margin:10px 0!important}.subcategory-strip,.menu-subcategory-chip{display:none!important}
+.section-manager-group{padding:8px!important}.section-manager-row{gap:6px!important;padding:8px!important}.section-manager-row .meta b{font-size:13px!important}.section-manager-row .meta small{font-size:11px!important}.section-image-edit{display:flex;flex-direction:column;gap:4px;min-width:140px;font-size:11px;font-weight:700}.section-image-edit input{font-size:11px!important;min-height:36px!important}.shop-cover-image{display:block;width:100%;height:112px;object-fit:cover;border-radius:12px;margin:0 0 10px}.shop-image-editor{margin:14px 0;padding:12px}
+@media(max-width:420px){.hero{min-height:96px!important;padding:12px!important}.hero strong{font-size:16px!important}.hero-bag-icon{width:50px!important;height:50px!important}.home-offers-track .home-offer-card{flex-basis:164px!important;width:164px!important;max-width:164px!important}.home-offer-image{width:48px!important;height:48px!important;flex-basis:48px!important}}
+html[data-theme='dark'] .offers-strip{background:#2f2a26!important;border-color:#48413b!important}html[data-theme='dark'] .home-offer-card,html[data-theme='dark'] .shop-inline-offer{background:#28231f!important;border-color:#48413b!important}
+
+/* ENJAZ 108.49 guest checkout */
+.guest-checkout-details{margin:12px 0;padding:14px;border:1px solid #f0c7ad;border-radius:14px;background:#fff8f2}.guest-checkout-details[hidden]{display:none!important}.guest-checkout-details>b{display:block;color:#9b421d}.guest-checkout-details .hint{margin:6px 0 10px}
+html[data-theme="dark"] .guest-checkout-details{background:#302820;border-color:#6b4935}html[data-theme="dark"] .guest-checkout-details>b{color:#ffc39f}
+/* ENJAZ 108.51 admin shop-area grouping */
+.admin-shop-area-tools{margin:14px 0;border:1px solid var(--line,#e9e4dc);border-radius:16px;padding:14px;background:var(--panel,#fff)}
+.admin-shop-area-tools h3{margin:0 0 6px}
+.admin-shop-area-tools .two{margin-top:9px}
+#adminShops [data-admin-shop-item] .checkline{flex:0 0 auto}
+#adminShops [data-admin-shop-item][hidden]{display:none!important}
+.menu-list-tools select{min-width:0}
+html[data-theme="dark"] .admin-shop-area-tools{background:#302c28;border-color:#564e47}
+html[data-theme="dark"] .admin-shop-area-tools h3{color:#f2f0ee}
+.parcel-size-options{display:flex;gap:8px;margin:10px 0}.parcel-size-options label{flex:1;cursor:pointer}.parcel-size-options input{position:absolute;opacity:0;pointer-events:none}.parcel-size-options span{display:block;text-align:center;padding:12px 6px;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--panel,#fff)}.parcel-size-options input:checked+span{border-color:var(--primary,#d56a2a);background:rgba(213,106,42,.09);font-weight:700}
+
+
+/* Customer service request chooser and full-screen map picker */
+.custom-service-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 20px}
+.custom-service-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:112px;padding:12px 7px;border:1px solid var(--line,#eadbd2);border-radius:18px;background:#fff!important;color:#292421!important;box-shadow:0 2px 8px #0000000a;white-space:normal}
+.custom-service-choice>span{font-size:26px}.custom-service-choice b{font-size:14px}.custom-service-choice small{font-size:11px;color:#8b817b;line-height:1.5;text-align:center}
+.custom-service-choice.active{border:2px solid #f36b25;background:#fff7f1!important;box-shadow:0 3px 12px #f36b2520}
+#customPlacePage #customRequestType[hidden]{display:none!important}
+.enjaz-location-picker{position:fixed;inset:0;z-index:10050;background:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);direction:rtl}
+.enjaz-location-picker[hidden]{display:none!important}
+.enjaz-location-picker-head{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:19px;border-bottom:1px solid #eee}
+.enjaz-location-picker-head button{width:42px;height:42px;border:0;border-radius:50%;background:#f6f6f6;color:#222;font-size:30px}
+.enjaz-location-search{display:flex;gap:8px;padding:12px 14px;position:relative;z-index:2}
+.enjaz-location-search input{flex:1;min-width:0;border:0;border-radius:28px;background:#f4f4f4;padding:0 18px;min-height:52px;font-size:15px}
+.enjaz-location-search button{width:52px;border:0;border-radius:50%;background:#fff3e9;color:#e65d18;font-size:26px}
+.enjaz-location-map-wrap{position:relative;flex:1;min-height:220px;background:#eaf6ef;overflow:hidden}
+#enjazLocationMap{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.enjaz-center-pin{position:absolute;z-index:500;left:50%;top:50%;transform:translate(-50%,-100%);font-size:42px;filter:drop-shadow(0 3px 3px #0004);pointer-events:none}
+.enjaz-location-picker>.hint{margin:0;padding:12px 18px;text-align:center;color:#c84d28;background:#fff5f3}
+.enjaz-location-actions{display:flex;gap:10px;padding:12px 16px 16px;background:#fff;box-shadow:0 -3px 15px #0000000c}
+.enjaz-location-actions button{flex:1;min-height:56px;border-radius:30px;font-size:16px;font-weight:800}
+#enjazLocationMap .leaflet-control-attribution{font-size:9px!important}
+#courierChooseMapLocation{white-space:normal}
+@media(max-width:390px){.custom-service-choices{gap:6px}.custom-service-choice{padding:9px 4px;min-height:105px}.custom-service-choice b{font-size:12px}.custom-service-choice small{font-size:10px}}
+
+.custom-task-map-link{display:block;text-align:center;margin:6px 0 10px;padding:10px;border-radius:12px;text-decoration:none;color:#d95719!important;background:#fff5ee!important;border:1px solid #f6d7c5}
+
+.custom-extra-stations{margin:10px 0 14px;padding:12px;border:1px dashed #f0c7ad;border-radius:16px;background:#fffaf6}.custom-extra-station{display:grid;grid-template-columns:1fr 42px;gap:8px;align-items:center;margin:8px 0}.custom-extra-station span{grid-column:1/-1;font-weight:800;color:#d95719}.custom-extra-station input{min-width:0}.custom-extra-station button{height:44px;min-width:42px;padding:0;font-size:22px}
