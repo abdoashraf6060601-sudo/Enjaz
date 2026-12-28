@@ -235,10 +235,10 @@ if(!window.__enjazPickerControlsBound){window.__enjazPickerControlsBound=true;do
 let active="الكل",shops=[],products=[],productVariants=[],shopCategories=[],productOptionGroups=[],productOptions=[],shopOffers=[],cart=[],zones=[],zoneRoutePrices=[],favoriteProductIds=new Set(),drawnGeo=null,paymentSettings=null,customerMap,adminMap,customerMarker,customerZonesLayer,adminZonesLayer,drawnLayer,googlePlacesWidget=null,customerMapEngine="",adminMapEngine="",customerMapMarkerElement=null;
 const $=id=>document.getElementById(id);
 const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE_KEY);
-// Keep auth tokens only in the storage selected by the customer: localStorage
-// when "remember login" is enabled, otherwise sessionStorage for this app session.
+// Keep login persistent by default. Session-only storage is used only when the
+// customer explicitly turns off the remember-login option.
 let enjazAuthStorageKey=null;
-const enjazRememberLogin=()=>{try{return localStorage.getItem('enjaz_remember_login_v1')==='1'}catch(e){return false}};
+const enjazRememberLogin=()=>{try{return localStorage.getItem('enjaz_remember_login_v1')!=='0'}catch(e){return true}};
 const enjazAuthStorage={
  getItem(key){enjazAuthStorageKey=key;try{return (enjazRememberLogin()?localStorage:sessionStorage).getItem(key)}catch(e){return null}},
  setItem(key,value){enjazAuthStorageKey=key;try{const target=enjazRememberLogin()?localStorage:sessionStorage,other=enjazRememberLogin()?sessionStorage:localStorage;target.setItem(key,value);other.removeItem(key)}catch(e){console.warn('Auth session storage unavailable:',e)}},
@@ -349,21 +349,17 @@ if(!options.restore)saveEnjazSessionState(0)}
 // later optional feature initializer throws before the legacy bindings run.
 if(!window.__enjazCoreNavigationBound){
  window.__enjazCoreNavigationBound=true;
+ // Bubble after the button's own handler. The old capture-phase handler used
+ // stopImmediatePropagation(), which prevented target-level click handlers
+ // from running on navigation controls and could make combined controls inert.
  document.addEventListener('click',event=>{
   const target=event.target?.closest?.('[data-page],[data-back],#backFromShop');
   if(!target)return;
-  let page=target.dataset.page||target.dataset.back||'';
-  if(target.id==='backFromShop')page=window.shopReturnPage||'homePage';
+  const page=target.dataset.page||target.dataset.back||(target.id==='backFromShop'?(window.shopReturnPage||'homePage'):'');
   if(!page)return;
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  if(page==='homePage'&&target.dataset.page==='homePage'){
-   active='الكل';
-   renderCats();
-   renderShops();
-  }
-  showPage(page);
- },true);
+  const current=document.querySelector('.page.active')?.id||'';
+  if(current!==page)showPage(page);
+ },false);
 }
 async function uploadImage(file,folder){if(!file)return null;
 if(!file.type.startsWith('image/'))throw new Error('الملف المختار ليس صورة. اختار JPG أو PNG أو WebP.');
