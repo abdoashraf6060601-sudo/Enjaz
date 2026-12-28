@@ -5,12 +5,12 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-79-product-cards-image-loading';
+const VERSION = 'enjaz-v108-97-merged-all-updates';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
 const STATIC_FILE = /\.(?:html|js|css|png|jpe?g|webp|svg|ico|woff2?|ttf|otf|json)$/i;
-const MAX_ENTRIES = 200;
+const MAX_ENTRIES = 100;
 
 self.addEventListener('message', event => {
   if (event.data?.type === 'ENJAZ_ACTIVATE_UPDATE') self.skipWaiting();
