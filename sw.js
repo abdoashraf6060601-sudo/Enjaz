@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v110-20-hide-empty-subcategory-strip';
+const VERSION = 'enjaz-v110-22-service-worker-startup-recovery';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
@@ -21,14 +21,25 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names
-      .filter(name => name.startsWith(PREFIX) && name !== APP_CACHE && name !== CDN_CACHE)
-      .map(name => caches.delete(name)));
-    await self.clients.claim();
-  })());
+  // Keep the previous working cache until the new version has successfully
+  // cached its own shell. This prevents a failed first network request from
+  // leaving the app stuck on its splash screen after an update.
+  event.waitUntil(self.clients.claim());
 });
+
+async function matchPreviousAppCache(request) {
+  const names = (await caches.keys()).filter(name =>
+    name.startsWith(PREFIX) && name !== APP_CACHE && name !== CDN_CACHE
+  ).reverse();
+  for (const name of names) {
+    try {
+      const cache = await caches.open(name);
+      const match = await cache.match(request) || await cache.match('./index.html');
+      if (match) return match;
+    } catch (_) {}
+  }
+  return null;
+}
 
 function isNeverCache(url) {
   const host = url.hostname.toLowerCase();
@@ -68,12 +79,20 @@ async function fastNavigation(request, event) {
     event.waitUntil(refresh(request, APP_CACHE));
     return cached;
   }
-  const response = await fetch(request);
-  if (response && response.ok) event.waitUntil((async () => {
-    await cache.put(request, response.clone());
-    await trimCache(cache);
-  })());
-  return response;
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) event.waitUntil((async () => {
+      await cache.put(request, response.clone());
+      await trimCache(cache);
+    })());
+    return response;
+  } catch (error) {
+    const previous = await matchPreviousAppCache(request);
+    if (previous) return previous;
+    return new Response('تعذر تحميل التطبيق. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.', {
+      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
 }
 
 // Cache hits return immediately. Cache writes and background refresh never delay rendering.
@@ -84,14 +103,25 @@ async function fastStatic(request, cacheName, event) {
     event.waitUntil(refresh(request, cacheName));
     return cached;
   }
-  const response = await fetch(request);
-  if (response && response.ok && response.type !== 'opaque') {
-    event.waitUntil((async () => {
-      await cache.put(request, response.clone());
-      await trimCache(cache);
-    })());
+  try {
+    const response = await fetch(request);
+    if (response && response.ok && response.type !== 'opaque') {
+      event.waitUntil((async () => {
+        await cache.put(request, response.clone());
+        await trimCache(cache);
+      })());
+    }
+    return response;
+  } catch (error) {
+    const names = (await caches.keys()).filter(name => name.startsWith(PREFIX) && name !== cacheName).reverse();
+    for (const name of names) {
+      try {
+        const previous = await (await caches.open(name)).match(request);
+        if (previous) return previous;
+      } catch (_) {}
+    }
+    return Response.error();
   }
-  return response;
 }
 
 self.addEventListener('fetch', event => {
