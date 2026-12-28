@@ -2758,7 +2758,7 @@ function homeShopOfferCard(x){
 const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
 const discount=x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'';
 const title=x.title||'عرض خاص',showText=!!(x.description||x.title&&!['عرض خاص','خصم خاص'].includes(x.title));
-return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}" data-offer-product="${esc(x.product_id||'')}"><div class="home-offer-image" style="height:${Number(homeOfferBannerSettings.image_height)||125}px;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(title)}" loading="lazy" style="${homeOfferBannerImageStyle()}">`:''}</div>${showText||discount?`<div class="offer-card-copy">${showText?`<b>${esc(title)}</b>${x.description?`<p class="home-offer-description">${esc(x.description.trim())}</p>`:''}`:''}${discount?`<strong>${esc(discount)}</strong>`:''}${product?`<small>${esc(product.name||'')}</small>`:''}</div>`:''}</article>`;
+return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}" data-offer-product="${esc(x.product_id||'')}"><div class="home-offer-image" style="height:125px;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(title)}" loading="lazy" style="object-fit:cover;width:100%;height:100%;display:block">`:''}</div>${showText||discount?`<div class="offer-card-copy">${showText?`<b>${esc(title)}</b>${x.description?`<p class="home-offer-description">${esc(x.description.trim())}</p>`:''}`:''}${discount?`<strong>${esc(discount)}</strong>`:''}${product?`<small>${esc(product.name||'')}</small>`:''}</div>`:''}</article>`;
 }
 
 async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;
@@ -2786,13 +2786,25 @@ track.querySelectorAll('[data-offer-shop]').forEach(b=>{const go=async()=>{if(of
 // Automatic carousel: advances one full banner every 4.5s; users can still swipe/drag freely.
 if(window.homeOffersAutoTimer)clearInterval(window.homeOffersAutoTimer);if(rows.length>1){let paused=false;track.addEventListener('pointerdown',()=>{paused=true;setTimeout(()=>paused=false,7000)},{passive:true});track.addEventListener('touchstart',()=>{paused=true;setTimeout(()=>paused=false,7000)},{passive:true});window.homeOffersAutoTimer=setInterval(()=>{if(paused||document.hidden||!$('homePage')?.classList.contains('active'))return;const step=track.clientWidth+(parseFloat(getComputedStyle(track).gap)||10);if(track.scrollLeft<=-(track.scrollWidth-track.clientWidth-4))track.scrollTo({left:0,behavior:'smooth'});else track.scrollBy({left:-step,behavior:'smooth'})},4500)}
 }
+// Per-offer image cropper: preview, drag, zoom, then bake the crop into the uploaded image.
+const offerImageCropState={};
+function offerCropState(prefix){return offerImageCropState[prefix]||(offerImageCropState[prefix]={x:50,y:50,zoom:100,image:null,objectUrl:null})}
+function drawOfferCropPreview(prefix){const s=offerCropState(prefix),img=$(prefix+'ImagePreviewImg');if(!img||!s.image)return;img.style.objectFit='cover';img.style.objectPosition=`${s.x}% ${s.y}%`;img.style.transform=`scale(${s.zoom/100})`;const z=$(prefix+'ImageZoomValue');if(z)z.textContent=s.zoom+'%';}
+function initOfferImageCropper(prefix){const fileInput=$(prefix+'Image'),editor=$(prefix+'ImageEditor'),preview=$(prefix+'ImagePreview');if(!fileInput||fileInput.dataset.cropperBound)return;fileInput.dataset.cropperBound='1';const s=offerCropState(prefix);const update=()=>{s.zoom=Number($(prefix+'ImageZoom')?.value||100);s.x=Number($(prefix+'ImageX')?.value||50);s.y=Number($(prefix+'ImageY')?.value||50);drawOfferCropPreview(prefix)};
+fileInput.addEventListener('change',()=>{const f=fileInput.files?.[0];if(!f)return;if(s.objectUrl)URL.revokeObjectURL(s.objectUrl);s.objectUrl=URL.createObjectURL(f);const img=$(prefix+'ImagePreviewImg');img.onload=()=>{s.image=img;editor.hidden=false;update()};img.src=s.objectUrl});
+['Zoom','X','Y'].forEach(k=>$(prefix+'Image'+k)?.addEventListener('input',update));
+$(prefix+'ImageReset')?.addEventListener('click',()=>{s.x=50;s.y=50;s.zoom=100;$(prefix+'ImageX').value=50;$(prefix+'ImageY').value=50;$(prefix+'ImageZoom').value=100;update()});
+let drag=null;preview?.addEventListener('pointerdown',e=>{if(!s.image)return;drag={x:e.clientX,y:e.clientY,px:s.x,py:s.y};preview.setPointerCapture?.(e.pointerId);e.preventDefault()});preview?.addEventListener('pointermove',e=>{if(!drag)return;const r=preview.getBoundingClientRect();s.x=Math.max(0,Math.min(100,drag.px-(e.clientX-drag.x)/Math.max(1,r.width)*100));s.y=Math.max(0,Math.min(100,drag.py-(e.clientY-drag.y)/Math.max(1,r.height)*100));$(prefix+'ImageX').value=Math.round(s.x);$(prefix+'ImageY').value=Math.round(s.y);drawOfferCropPreview(prefix)});const stop=()=>drag=null;preview?.addEventListener('pointerup',stop);preview?.addEventListener('pointercancel',stop);
+}
+async function getCroppedOfferImage(prefix,file){const s=offerCropState(prefix);if(!file||!s.image)return file;const img=s.image,targetRatio=3.4,sourceRatio=img.naturalWidth/img.naturalHeight;let baseW,baseH;if(sourceRatio>targetRatio){baseH=img.naturalHeight;baseW=baseH*targetRatio}else{baseW=img.naturalWidth;baseH=baseW/targetRatio}const factor=Math.max(1,Math.min(2,Number(s.zoom||100)/100)),cropW=baseW/factor,cropH=baseH/factor,left=(img.naturalWidth-cropW)*s.x/100,top=(img.naturalHeight-cropH)*s.y/100;const canvas=document.createElement('canvas');canvas.width=1700;canvas.height=500;const ctx=canvas.getContext('2d');ctx.drawImage(img,left,top,cropW,cropH,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob)throw new Error('تعذر تجهيز الصورة');return new File([blob],(file.name||'offer').replace(/\.[^.]+$/,'')+'-banner.jpg',{type:'image/jpeg'})}
+
 function offerPayload(prefix,shopId){const merchant=prefix==='merchantOffer',val=$(merchant?'merchantOfferDiscountValue':prefix+'Value')?.value;
 return {shop_id:shopId,title:$(prefix+'Title')?.value.trim()||null,description:$(prefix+'Desc')?.value.trim()||null,discount_type:$(merchant?'merchantOfferDiscountType':prefix+'Type')?.value||'percent',discount_value:val===''||val==null?null:Number(val),product_id:$(prefix+'Product')?.value||null,starts_at:$(prefix+'Start')?.value?new Date($(prefix+'Start').value).toISOString():null,ends_at:$(prefix+'End')?.value?new Date($(prefix+'End').value).toISOString():null}}
 async function submitMerchantOffer(){if(!merchantShop)return toast('المحل غير مربوط بالحساب.');
 try{const payload=offerPayload('merchantOffer',merchantShop.id);
 if(payload.discount_value!==null&&(!Number.isFinite(payload.discount_value)||payload.discount_value<=0))return toast('قيمة الخصم لازم تكون أكبر من صفر أو اتركها فارغة.');
 if(payload.discount_type==='percent'&&payload.discount_value>100)return toast('نسبة الخصم لا تتجاوز 100%.');
-payload.image_url=await uploadImage($('merchantOfferImage').files[0],'offers');
+const merchantFile=await getCroppedOfferImage('merchantOffer',$('merchantOfferImage').files?.[0]);payload.image_url=await uploadImage(merchantFile,'offers');
 const {error}=await db.from('w_shop_offers').insert(payload);
 if(error)throw error;
 ['merchantOfferTitle','merchantOfferDesc','merchantOfferDiscountValue','merchantOfferStart','merchantOfferEnd'].forEach(id=>$(id).value='');
@@ -2829,7 +2841,7 @@ toast('عدّل البيانات ثم اضغط حفظ التعديل.');
 async function saveMerchantOfferEdit(){const id=$('merchantSubmitOffer').dataset.editId;
 if(!id)return submitMerchantOffer();
 try{const payload=offerPayload('merchantOffer',merchantShop.id);
-const image=await uploadImage($('merchantOfferImage').files[0],'offers');
+const merchantFile=await getCroppedOfferImage('merchantOffer',$('merchantOfferImage').files?.[0]);const image=await uploadImage(merchantFile,'offers');
 if(image)payload.image_url=image;
 const {error}=await db.from('w_shop_offers').update(payload).eq('id',id).eq('shop_id',merchantShop.id);
 if(error)throw error;
@@ -2883,7 +2895,7 @@ $('adminCreateOffer').dataset.editId=id;
 $('adminCreateOffer').textContent='حفظ تعديل العرض';
 $('shopOffersTab').scrollIntoView({behavior:'smooth'});
 }
-async function createAdminShopOffer(){try{const editId=$('adminCreateOffer').dataset.editId,mode=$('adminOfferMode')?.value||'image',file=$('adminOfferImage').files?.[0];
+async function createAdminShopOffer(){try{const editId=$('adminCreateOffer').dataset.editId,mode=$('adminOfferMode')?.value||'image',rawFile=$('adminOfferImage').files?.[0],file=await getCroppedOfferImage('adminOffer',rawFile);
 if(!file&&!editId)return toast('ارفع صورة البانر أولًا.');
 if(file&&(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024))return toast('الصورة لازم تكون JPG أو PNG أو WebP وبحد أقصى 5 ميجابايت.');
 const payload=offerPayload('adminOffer',$('adminOfferShop').value);if(!payload.shop_id)return toast('اختار المطعم.');
@@ -3053,7 +3065,7 @@ renderPaymentInstructions()});
 $('savePaymentSettings')?.addEventListener('click',savePaymentSettings);
 $('saveAdminWhatsAppPhone')?.addEventListener('click',saveAdminWhatsAppSettings);
 $('saveHomeServiceSettings')?.addEventListener('click',saveHomeServiceSettings);$('categoryProductRequestSubmit')?.addEventListener('click',beginCategoryProductRequest);$('categoryRequestToggle')?.addEventListener('click',()=>{const fields=$('categoryRequestFields'),btn=$('categoryRequestToggle');fields.hidden=!fields.hidden;btn.setAttribute('aria-expanded',String(!fields.hidden));btn.textContent=fields.hidden?'＋ ترشيح محل / طلب منتج':'− إخفاء طلب المحل';});$('marketSectionSave')?.addEventListener('click',addMarketplaceSection);$('marketProductSave')?.addEventListener('click',addMarketplaceProduct);$('marketSuggestedCategory')?.addEventListener('change',()=>{refreshMarketplaceSuggestedShopOptions();loadMarketplaceCategorySuggestedShops()});$('marketSuggestedSave')?.addEventListener('click',saveMarketplaceCategorySuggestedShops);$('marketMenuScan')?.addEventListener('click',scanMarketplaceMenu);$('marketMenuSave')?.addEventListener('click',saveMarketplaceMenuDraft);$('marketMenuAddRow')?.addEventListener('click',()=>{marketMenuDraft.push({name:'',price:'',needsReview:true});renderMarketplaceMenuDraft()});$('marketProductCategory')?.addEventListener('change',()=>{if($('marketMenuImagesCategory'))$('marketMenuImagesCategory').value=$('marketProductCategory').value});
-initHomeOfferBannerEditor();
+initHomeOfferBannerEditor();initOfferImageCropper('adminOffer');initOfferImageCropper('merchantOffer');
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.hidden=true);
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
 $(b.dataset.tab).hidden=false;
