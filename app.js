@@ -235,7 +235,25 @@ if(!window.__enjazPickerControlsBound){window.__enjazPickerControlsBound=true;do
 let active="الكل",shops=[],products=[],productVariants=[],shopCategories=[],productOptionGroups=[],productOptions=[],shopOffers=[],cart=[],zones=[],zoneRoutePrices=[],favoriteProductIds=new Set(),drawnGeo=null,paymentSettings=null,customerMap,adminMap,customerMarker,customerZonesLayer,adminZonesLayer,drawnLayer,googlePlacesWidget=null,customerMapEngine="",adminMapEngine="",customerMapMarkerElement=null;
 const $=id=>document.getElementById(id);
 const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE_KEY);
-const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storage:window.localStorage}}):null;
+// Keep auth tokens only in the storage selected by the customer: localStorage
+// when "remember login" is enabled, otherwise sessionStorage for this app session.
+let enjazAuthStorageKey=null;
+const enjazRememberLogin=()=>{try{return localStorage.getItem('enjaz_remember_login_v1')==='1'}catch(e){return false}};
+const enjazAuthStorage={
+ getItem(key){enjazAuthStorageKey=key;try{return (enjazRememberLogin()?localStorage:sessionStorage).getItem(key)}catch(e){return null}},
+ setItem(key,value){enjazAuthStorageKey=key;try{const target=enjazRememberLogin()?localStorage:sessionStorage,other=enjazRememberLogin()?sessionStorage:localStorage;target.setItem(key,value);other.removeItem(key)}catch(e){console.warn('Auth session storage unavailable:',e)}},
+ removeItem(key){enjazAuthStorageKey=key;try{localStorage.removeItem(key);sessionStorage.removeItem(key)}catch(e){}}
+};
+const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storage:enjazAuthStorage}}):null;
+const rememberLoginControl=document.getElementById('rememberLogin');
+if(rememberLoginControl){rememberLoginControl.checked=enjazRememberLogin();rememberLoginControl.addEventListener('change',()=>{
+ const keep=rememberLoginControl.checked;
+ try{localStorage.setItem('enjaz_remember_login_v1',keep?'1':'0');
+  if(enjazAuthStorageKey){const from=keep?sessionStorage:localStorage,to=keep?localStorage:sessionStorage;const current=from.getItem(enjazAuthStorageKey);if(current!==null)to.setItem(enjazAuthStorageKey,current);from.removeItem(enjazAuthStorageKey)}
+ }catch(e){console.warn('Remember-login preference could not be saved:',e)}
+ toast(keep?'هيفضل تسجيل دخولك محفوظ على الجهاز.':'مش هيتحفظ تسجيل الدخول بعد إغلاق التطبيق.');
+});}
+
 let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[],pendingCustomRequestOrderId=null;
 let homeCategoryChannel=null;
 let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpdatesChannel=null,courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100,earn_mode:'subtotal_amount',fixed_order_points:0},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
@@ -326,6 +344,27 @@ $('appHeader').hidden=id!=='homePage';
 if($('adminPanel'))$('adminPanel').hidden=profile?.role!=='admin'||id!=='homePage';
 if(id==='checkoutPage'){renderCheckoutZoneOptions();}window.scrollTo({top:0,behavior:'instant'});
 if(!options.restore)saveEnjazSessionState(0)}
+// Early, delegated navigation fallback. This is registered immediately after
+// showPage is defined so bottom-nav and back controls keep working even if a
+// later optional feature initializer throws before the legacy bindings run.
+if(!window.__enjazCoreNavigationBound){
+ window.__enjazCoreNavigationBound=true;
+ document.addEventListener('click',event=>{
+  const target=event.target?.closest?.('[data-page],[data-back],#backFromShop');
+  if(!target)return;
+  let page=target.dataset.page||target.dataset.back||'';
+  if(target.id==='backFromShop')page=window.shopReturnPage||'homePage';
+  if(!page)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(page==='homePage'&&target.dataset.page==='homePage'){
+   active='الكل';
+   renderCats();
+   renderShops();
+  }
+  showPage(page);
+ },true);
+}
 async function uploadImage(file,folder){if(!file)return null;
 if(!file.type.startsWith('image/'))throw new Error('الملف المختار ليس صورة. اختار JPG أو PNG أو WebP.');
 if(file.size>5*1024*1024)throw new Error('حجم الصورة أكبر من 5 ميجابايت. اختار صورة أصغر.');
