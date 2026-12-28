@@ -2748,13 +2748,14 @@ function initHomeOfferBannerEditor(){['Fit','X','Y','Zoom','Height','Radius','Wi
 
 // Restaurant offers are separate from coupons and marketing campaigns.
 function offerStatusAr(x){return x.status==='approved'?'معتمد':x.status==='rejected'?'مرفوض':'بانتظار المراجعة'}
-function offerDiscountText(x){return x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'تفاصيل الخصم لم تكتمل بعد'}
+function offerDiscountText(x){return x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'بدون خصم'}
 function offerCard(x,admin=false){const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
 return `<article class="offer-card">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(x.title||'عرض من المطعم')}</b><small>${esc(shop?.name||'مطعم')}</small>${x.product_id?`<small>العرض على: ${esc(product?.name||'منتج محدد')}</small>`:''}<strong>${esc(offerDiscountText(x))}</strong>${x.description?`<p>${esc(x.description)}</p>`:''}${admin?`<small>الحالة: ${offerStatusAr(x)} · ${x.is_active?'مفعّل':'موقوف'}</small>${x.rejection_reason?`<small>سبب الرفض: ${esc(x.rejection_reason)}</small>`:''}<div class="offer-actions"><button class="secondary" data-offer-edit="${esc(x.id)}">تعديل</button>${x.status!=='approved'?`<button class="primary" data-offer-approve="${esc(x.id)}">اعتماد</button>`:''}<button class="secondary" data-offer-reject="${esc(x.id)}">رفض</button><button class="secondary" data-offer-toggle="${esc(x.id)}" data-next="${!x.is_active}">${x.is_active?'إيقاف':'تفعيل'}</button><button class="danger" data-offer-delete="${esc(x.id)}">حذف</button></div>`:`<button class="primary" data-offer-shop="${esc(x.shop_id)}">شوف المطعم</button>`}</div></article>`}
 function homeShopOfferCard(x){
 const shop=shops.find(s=>s.id===x.shop_id),product=x.product_id?products.find(p=>p.id===x.product_id):null;
-const discount=x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'عرض خاص';
-return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}"><div class="home-offer-image" style="height:${Number(homeOfferBannerSettings.image_height)||125}px;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.title||'عرض المطعم')}" loading="lazy" style="${homeOfferBannerImageStyle()}">`:'<span aria-hidden="true">🎁</span>'}<span class="home-offer-ribbon">عرض خاص</span></div><div class="offer-card-copy"><b>${esc(x.title||'عرض من المطعم')}</b><small>${esc(shop?.name||'مطعم مشارك')} · ${esc(discount)}${product?' · '+esc(product.name||''):''}</small><p class="home-offer-description">${esc((x.description||'تفاصيل العرض متاحة داخل المطعم').trim())}</p></div></article>`;
+const discount=x.discount_value?`خصم ${Number(x.discount_value)}${x.discount_type==='percent'?'٪':' جنيه'}`:'';
+const title=x.title||'عرض خاص',showText=!!(x.description||x.title&&!['عرض خاص','خصم خاص'].includes(x.title));
+return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}" data-offer-product="${esc(x.product_id||'')}"><div class="home-offer-image" style="height:${Number(homeOfferBannerSettings.image_height)||125}px;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(title)}" loading="lazy" style="${homeOfferBannerImageStyle()}">`:''}</div>${showText||discount?`<div class="offer-card-copy">${showText?`<b>${esc(title)}</b>${x.description?`<p class="home-offer-description">${esc(x.description.trim())}</p>`:''}`:''}${discount?`<strong>${esc(discount)}</strong>`:''}${product?`<small>${esc(product.name||'')}</small>`:''}</div>`:''}</article>`;
 }
 
 async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;
@@ -2777,7 +2778,7 @@ shopOffers=rows;
 $('homeOffers').innerHTML=rows.map(homeShopOfferCard).join('');
 $('homeOffersWrap').hidden=!rows.length;
 $('homeOffers').classList.remove('offers-auto');
-$('homeOffers').querySelectorAll('[data-offer-shop]').forEach(b=>b.onclick=()=>openShop(b.dataset.offerShop));
+$('homeOffers').querySelectorAll('[data-offer-shop]').forEach(b=>{const go=async()=>{await openShop(b.dataset.offerShop);const pid=b.dataset.offerProduct;if(pid){const p=products.find(v=>v.id===pid);if(p){const q=$('shopMenuSearch');if(q){q.value=p.name;renderShopMenuSearch()}setTimeout(()=>{const root=$('menuCategoryProducts');const card=root?.querySelector(`[data-add-product=\"${CSS.escape(pid)}\"]`)?.closest('.shop-menu-product');card?.scrollIntoView({behavior:'smooth',block:'center'})},120)}}};b.onclick=go;b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
 }
 function offerPayload(prefix,shopId){const merchant=prefix==='merchantOffer',val=$(merchant?'merchantOfferDiscountValue':prefix+'Value')?.value;
 return {shop_id:shopId,title:$(prefix+'Title')?.value.trim()||null,description:$(prefix+'Desc')?.value.trim()||null,discount_type:$(merchant?'merchantOfferDiscountType':prefix+'Type')?.value||'percent',discount_value:val===''||val==null?null:Number(val),product_id:$(prefix+'Product')?.value||null,starts_at:$(prefix+'Start')?.value?new Date($(prefix+'Start').value).toISOString():null,ends_at:$(prefix+'End')?.value?new Date($(prefix+'End').value).toISOString():null}}
@@ -2830,12 +2831,13 @@ delete $('merchantSubmitOffer').dataset.editId;
 $('merchantSubmitOffer').textContent='إرسال العرض للمراجعة';
 toast('تم حفظ التعديل وإعادته للمراجعة.');
 await loadMerchantOffers()}catch(e){toast('تعذر تعديل العرض: '+e.message)}}
-async function loadAdminShopOffers(){if(profile?.role!=='admin')return;
+function syncAdminOfferMode(){const mode=$('adminOfferMode')?.value||'image',text=$('adminOfferTextFields'),discount=$('adminOfferDiscountFields');if(text)text.hidden=mode!=='text';if(discount)discount.hidden=mode!=='discount';const title=$('adminOfferTitle'),desc=$('adminOfferDesc'),value=$('adminOfferValue');if(title)title.required=mode==='text';if(value)value.required=mode==='discount'}
+async function loadAdminShopOffers(){if(profile?.role!=='admin')return;syncAdminOfferMode();const modeEl=$('adminOfferMode');if(modeEl&&!modeEl.dataset.bound){modeEl.addEventListener('change',syncAdminOfferMode);modeEl.dataset.bound='1';}
 const [r,s]=await Promise.all([db.from('w_shop_offers').select('*').order('created_at',{ascending:false}).limit(200),db.from('w_shops').select('id,name').order('name')]);
 if(r.error){$('adminShopOffers').textContent=r.error.message;
 return}const rows=r.data||[];
 if(s.data){$('adminOfferShop').innerHTML=(s.data||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-$('adminOfferProduct').innerHTML='<option value="">على المطعم كله</option>';
+$('adminOfferProduct').innerHTML='<option value="">فتح المطعم فقط</option>';
  $('adminOfferShop').onchange=async()=>{const p=await db.from('w_products').select('id,name').eq('shop_id',$('adminOfferShop').value).order('name');
 $('adminOfferProduct').innerHTML='<option value="">على المطعم كله</option>'+(p.data||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')};
 $('adminOfferShop').onchange() }$('adminShopOffers').innerHTML=rows.map(x=>offerCard(x,true)).join('')||'<p class="hint">لا توجد عروض حتى الآن.</p>';
@@ -2863,6 +2865,7 @@ async function editAdminShopOffer(id,rows){const x=rows.find(v=>v.id===id);
 if(!x)return;
 $('adminOfferShop').value=x.shop_id;
 await $('adminOfferShop').onchange();
+$('adminOfferMode').value=x.discount_value?'discount':(x.description?'text':'image');syncAdminOfferMode();
 $('adminOfferTitle').value=x.title||'';
 $('adminOfferDesc').value=x.description||'';
 $('adminOfferType').value=x.discount_type||'percent';
@@ -2874,21 +2877,17 @@ $('adminCreateOffer').dataset.editId=id;
 $('adminCreateOffer').textContent='حفظ تعديل العرض';
 $('shopOffersTab').scrollIntoView({behavior:'smooth'});
 }
-async function createAdminShopOffer(){try{const editId=$('adminCreateOffer').dataset.editId;
-const payload=offerPayload('adminOffer',$('adminOfferShop').value);
-if(!payload.shop_id)return toast('اختار المطعم.');
-if(payload.discount_value!==null&&(!Number.isFinite(payload.discount_value)||payload.discount_value<=0))return toast('قيمة الخصم غير صحيحة.');
+async function createAdminShopOffer(){try{const editId=$('adminCreateOffer').dataset.editId,mode=$('adminOfferMode')?.value||'image',file=$('adminOfferImage').files?.[0];
+if(!file&&!editId)return toast('ارفع صورة البانر أولًا.');
+if(file&&(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024))return toast('الصورة لازم تكون JPG أو PNG أو WebP وبحد أقصى 5 ميجابايت.');
+const payload=offerPayload('adminOffer',$('adminOfferShop').value);if(!payload.shop_id)return toast('اختار المطعم.');
+if(mode==='image'){payload.title='عرض خاص';payload.description=null;payload.discount_value=null;}
+else if(mode==='text'){if(!payload.title)return toast('اكتب عنوان العرض.');payload.discount_value=null;}
+else {payload.title='خصم خاص';payload.description=null;if(!Number.isFinite(payload.discount_value)||payload.discount_value<=0)return toast('اكتب قيمة الخصم.');if(payload.discount_type==='percent'&&payload.discount_value>100)return toast('نسبة الخصم لا تتجاوز 100%.');}
 Object.assign(payload,{status:'approved',is_active:true,submitted_by:user.id,reviewed_by:user.id,reviewed_at:new Date().toISOString()});
-const image=await uploadImage($('adminOfferImage').files[0],'offers');
-if(image)payload.image_url=image;
-let result;
-if(editId){result=await db.from('w_shop_offers').update(payload).eq('id',editId);
-delete $('adminCreateOffer').dataset.editId;
-$('adminCreateOffer').textContent='نشر العرض مباشرة'}else{Object.assign(payload,{status:'approved',is_active:true,submitted_by:user.id,reviewed_by:user.id,reviewed_at:new Date().toISOString()});
-result=await db.from('w_shop_offers').insert(payload)}if(result.error)throw result.error;
-toast(editId?'تم تعديل العرض من الإدارة.':'تم نشر العرض من الإدارة.');
-await loadAdminShopOffers();
-await loadPublicShopOffers()}catch(e){toast('تعذر إضافة العرض: '+e.message)}}
+if(file){const image=await uploadImage(file,'offers');if(image)payload.image_url=image;else throw new Error('تعذر رفع صورة البانر.');}
+let result;if(editId){result=await db.from('w_shop_offers').update(payload).eq('id',editId);delete $('adminCreateOffer').dataset.editId;$('adminCreateOffer').textContent='نشر البانر مباشرة'}else result=await db.from('w_shop_offers').insert(payload);
+if(result.error)throw result.error;$('adminOfferImage').value='';toast(editId?'تم تعديل البانر.':'تم نشر البانر من الإدارة.');await loadAdminShopOffers();await loadPublicShopOffers()}catch(e){toast('تعذر إضافة البانر: '+e.message)}}
 $('openFavorites')?.addEventListener('click',openFavorites);
 $('enablePushNotifications').onclick=enablePushNotifications;
 $('enablePushNotificationsHome').onclick=enablePushNotifications;
