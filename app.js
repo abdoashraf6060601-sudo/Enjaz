@@ -1,18 +1,3 @@
-/* ENJAZ 110.25 startup guard: never leave the splash overlay blocking the app forever. */
-(function enjazSplashStartupGuard(){
-  if(typeof window==='undefined'||typeof document==='undefined')return;
-  const hide=()=>{
-    const splash=document.getElementById('appSplash');
-    if(!splash)return;
-    splash.classList.add('is-hidden');
-    splash.setAttribute('aria-hidden','true');
-  };
-  if(document.readyState==='complete')window.setTimeout(hide,350);
-  else window.addEventListener('load',()=>window.setTimeout(hide,350),{once:true});
-  /* Fallback also runs if another startup task throws before the normal load handler. */
-  window.setTimeout(hide,12000);
-})();
-
 
 // Enjaz performance: decode images off the main rendering path and defer images
 // that are outside the initial viewport. Existing explicit loading settings win.
