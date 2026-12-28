@@ -242,8 +242,6 @@ let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpda
 // Session continuity: block page-state writes until auth bootstrap and restoration finish.
 window.enjazAuthReady=false;
 window.enjazAllowSessionResume=(()=>{try{return performance.getEntriesByType('navigation')?.[0]?.type==='reload'}catch(_){return false}})();
-// Page position is tab-session state, never a persistent cross-launch preference.
-// A fresh app launch starts at home; a reload during the same running session can resume.
 function cartStorageKey(){return `enjaz_cart_v54:${user?.id||'guest'}`}
 function persistCart(){try{const safe=cart.filter(x=>x&&x.id&&Number.isInteger(Number(x.qty))&&Number(x.qty)>0&&Number.isFinite(Number(x.price))&&Number(x.price)>=0).map(x=>({id:String(x.id),name:String(x.name||''),price:Number(x.price),qty:Math.min(50,Number(x.qty)),shop_id:String(x.shop_id||''),shop_name:String(x.shop_name||''),customer_note:String(x.customer_note||'').slice(0,300),variant_id:x.variant_id||null,variant_name:x.variant_name||null,base_price:Number(x.base_price??x.price),selected_options:Array.isArray(x.selected_options)?x.selected_options:[],cart_key:x.cart_key||`${x.id}:${x.variant_id||'base'}`,is_marketplace:!!x.is_marketplace,marketplace_product_id:x.marketplace_product_id||null,marketplace_category:x.marketplace_category||null,marketplace_section_name:x.marketplace_section_name||null,marketplace_shop_id:x.marketplace_shop_id||null,marketplace_shop_name:x.marketplace_shop_name||null,marketplace_size_name:x.marketplace_size_name||null,marketplace_price_unset:!!x.marketplace_price_unset}));
 localStorage.setItem(cartStorageKey(),JSON.stringify({version:1,updated_at:Date.now(),items:safe}))}catch(e){console.warn('Persistent cart save skipped',e)}}
@@ -261,17 +259,11 @@ const savedScroll=Number.isFinite(Number(scrollOverride))?Math.max(0,Number(scro
 const checkoutFields=['savedAddressSelect','saveAddressLabel','checkoutZoneSelect','checkoutScheduleType','checkoutScheduleDate','checkoutScheduleSlot','checkoutOffer','checkoutCouponCode','redeemPoints','payment'];const checkout={};checkoutFields.forEach(id=>{const el=$(id);if(el)checkout[id]=el.value});checkout.redeemLoyalty=!!$('redeemLoyalty')?.checked;
 const state={version:4,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:$('menuCategoryTitle')?.textContent||'',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,zoneId:selectedZoneId||null,checkout,updatedAt:Date.now()};
 const packed=JSON.stringify(state);
-// Keep page state only for this tab/session so closing the app cannot pin a stale page.
+localStorage.setItem('enjaz_v45_state',packed);
 sessionStorage.setItem('enjaz_v45_state',packed);
-if(page!=='homePage')sessionStorage.setItem('enjaz_v45_last_non_home',packed);else sessionStorage.removeItem('enjaz_v45_last_non_home');
-// Remove legacy persistent page snapshots created by earlier versions.
-localStorage.removeItem('enjaz_v45_state');
-localStorage.removeItem('enjaz_v45_last_non_home');
+if(page!=='homePage'){localStorage.setItem('enjaz_v45_last_non_home',packed);sessionStorage.setItem('enjaz_v45_last_non_home',packed)}else{localStorage.removeItem('enjaz_v45_last_non_home');sessionStorage.removeItem('enjaz_v45_last_non_home')}
 persistCart()}catch(e){console.warn('Session state save skipped',e)}}
-function restoreEnjazSessionState(){try{
-// Restore only after a reload within the same live tab. A fresh launch always starts home.
-if(!window.enjazAllowSessionResume){sessionStorage.removeItem('enjaz_v45_state');sessionStorage.removeItem('enjaz_v45_last_non_home');localStorage.removeItem('enjaz_v45_state');localStorage.removeItem('enjaz_v45_last_non_home');return}
-const primary=sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');const parsedPrimary=primary?JSON.parse(primary):null;const raw=parsedPrimary?.page&&parsedPrimary.page!=='homePage'?primary:(sessionStorage.getItem('enjaz_v45_last_non_home')||primary);
+function restoreEnjazSessionState(){try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');const parsedPrimary=primary?JSON.parse(primary):null;const raw=parsedPrimary?.page&&parsedPrimary.page!=='homePage'?primary:(localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home')||primary);
 if(!raw)return;
 const v=JSON.parse(raw);
 if(v.updatedAt&&Date.now()-Number(v.updatedAt)>30*24*60*60*1000)return;
@@ -681,16 +673,9 @@ if(x){x.qty+=d;
 if(x.qty<=0){cart=cart.filter(a=>(a.cart_key||`${a.id}:${a.variant_id||'base'}`)!==id);if(x.is_marketplace){marketplaceCart=marketplaceCart.filter(a=>String(a.id)!==String(x.marketplace_product_id));persistMarketplaceCart()}}else if(x.is_marketplace){const saved=marketplaceCart.find(a=>String(a.id)===String(x.marketplace_product_id));if(saved)saved.qty=x.qty;persistMarketplaceCart()}
 invalidateCouponPreview()}renderCart()}
 async function getUser(){if(!db)return null;
-// Restore the persisted Supabase session locally first. getUser() requires a
-// network round-trip and can report null during a temporary connection failure,
-// which must not be mistaken for an explicit sign-out.
-try{
-const {data,error}=await db.auth.getSession();
-if(data?.session?.user)return data.session.user;
-if(error)console.warn('Supabase session restore:',error);
-}catch(e){console.warn('Supabase session restore failed:',e)}
-return null
-}
+const {data,error}=await db.auth.getUser();
+if(error)console.warn(error);
+return data?.user||null}
 function notificationSoundIsEnabled(){return localStorage.getItem('enjaz_notification_sound')!=='0'}
 async function playNotificationSound(){if(!notificationSoundIsEnabled())return;
 const AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -3302,7 +3287,7 @@ window.addEventListener('pagehide',()=>{saveEnjazSessionState();try{persistCart(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveEnjazSessionState();try{persistCart()}catch(_){}}else if(document.visibilityState==='visible'){restorePageIfNeeded()}});
 window.addEventListener('pageshow',()=>restorePageIfNeeded());
 window.addEventListener('beforeunload',saveEnjazSessionState);
-async function restorePageIfNeeded(){if(!window.enjazAllowSessionResume||!window.enjazAuthReady||!user||window.enjazRestoringViewport)return;try{const primary=sessionStorage.getItem('enjaz_v45_state');const parsedPrimary=primary?JSON.parse(primary):null;const lastNonHome=sessionStorage.getItem('enjaz_v45_last_non_home');const primaryUsable=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page)&&parsedPrimary.page!=='homePage';const fallbackState=lastNonHome?JSON.parse(lastNonHome):null;const raw=primaryUsable?primary:(fallbackState&&isEnjazRestorablePage(fallbackState.page)&&fallbackState.page!=='homePage'?lastNonHome:primary);if(!raw)return;const state=JSON.parse(raw);if(!state||Date.now()-Number(state.updatedAt||0)>30*24*60*60*1000)return;const saved=isEnjazRestorablePage(state.page)?state.page:'homePage';const current=document.querySelector('.page.active')?.id||'homePage';if(saved==='homePage'||saved===current)return;window.enjazRestoringViewport=true;if((saved==='shopPage'||saved==='menuCategoryPage')&&state.shopId){window.currentShopId=state.shopId;await openShop(state.shopId);if(saved==='menuCategoryPage'&&state.menuCategory)openMenuCategory(state.menuCategory)}else showPage(saved,{restore:true});const y=Math.max(0,Number(state.scrollY)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});window.enjazRestoringViewport=false}))}catch(e){console.warn('Page resume restore skipped',e);window.enjazRestoringViewport=false}}
+async function restorePageIfNeeded(){if(!window.enjazAllowSessionResume||!window.enjazAuthReady||!user||window.enjazRestoringViewport)return;try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state');const parsedPrimary=primary?JSON.parse(primary):null;const lastNonHome=localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home');const primaryUsable=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page)&&parsedPrimary.page!=='homePage';const fallbackState=lastNonHome?JSON.parse(lastNonHome):null;const raw=primaryUsable?primary:(fallbackState&&isEnjazRestorablePage(fallbackState.page)&&fallbackState.page!=='homePage'?lastNonHome:primary);if(!raw)return;const state=JSON.parse(raw);if(!state||Date.now()-Number(state.updatedAt||0)>30*24*60*60*1000)return;const saved=isEnjazRestorablePage(state.page)?state.page:'homePage';const current=document.querySelector('.page.active')?.id||'homePage';if(saved==='homePage'||saved===current)return;window.enjazRestoringViewport=true;if((saved==='shopPage'||saved==='menuCategoryPage')&&state.shopId){window.currentShopId=state.shopId;await openShop(state.shopId);if(saved==='menuCategoryPage'&&state.menuCategory)openMenuCategory(state.menuCategory)}else showPage(saved,{restore:true});const y=Math.max(0,Number(state.scrollY)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});window.enjazRestoringViewport=false}))}catch(e){console.warn('Page resume restore skipped',e);window.enjazRestoringViewport=false}}
 const splash=document.getElementById('appSplash');
 if(splash)window.addEventListener('load',()=>setTimeout(()=>splash.classList.add('is-hidden'),650),{once:true});
 if(db){db.auth.onAuthStateChange((event)=>{if(['SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','INITIAL_SESSION','PASSWORD_RECOVERY'].includes(event))setTimeout(()=>{authUI()},0)});
