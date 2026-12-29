@@ -1,29 +1,4 @@
 
-// Enjaz performance: decode images off the main rendering path and defer images
-// that are outside the initial viewport. Existing explicit loading settings win.
-(function enjazOptimizeImageLoading(){
- if(typeof document==='undefined'||!document.documentElement)return;
- const tuneImage=img=>{
-  if(!(img instanceof HTMLImageElement))return;
-  if(!img.hasAttribute('decoding'))img.decoding='async';
-  if(!img.hasAttribute('loading')){
-   const rect=img.getBoundingClientRect();
-   if(rect.top>Math.max(window.innerHeight||0,600)*1.35)img.loading='lazy';
-  }
- };
- document.querySelectorAll('img').forEach(tuneImage);
- if(typeof MutationObserver!=='undefined'){
-  const observer=new MutationObserver(records=>{
-   for(const record of records)for(const node of record.addedNodes){
-    if(node.nodeType!==1)continue;
-    if(node.matches?.('img'))tuneImage(node);
-    node.querySelectorAll?.('img').forEach(tuneImage);
-   }
-  });
-  observer.observe(document.documentElement,{childList:true,subtree:true});
- }
-})();
-
 // Google Maps JavaScript API — primary map provider for Enjaz.
 let __enjazGoogleMapsPromise=null;
 function enjazLoadGoogleMaps(){
@@ -270,10 +245,13 @@ const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJ
 let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[],pendingCustomRequestOrderId=null;
 let homeCategoryChannel=null;
 let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpdatesChannel=null,courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100,earn_mode:'subtotal_amount',fixed_order_points:0},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
-// Session continuity: block page-state writes until auth bootstrap and restoration finish.
+// Session continuity: preserve the active page for an in-place background/foreground return
+// and for an explicit refresh, but start at Home on a fresh app launch.
 window.enjazAuthReady=false;
-// Resume the last active page on reload and when the installed PWA is reopened.
-window.enjazAllowSessionResume=true;
+const enjazNavigationEntry=performance.getEntriesByType?.('navigation')?.[0];
+const enjazIsExplicitReload=enjazNavigationEntry?.type==='reload';
+window.enjazAllowSessionResume=enjazIsExplicitReload;
+if(!window.enjazAllowSessionResume){try{sessionStorage.removeItem('enjaz_page_history_v1')}catch(_){}}
 window.enjazPageHistory=(()=>{try{const v=JSON.parse(sessionStorage.getItem('enjaz_page_history_v1')||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&$(x)).slice(-30):[]}catch(_){return []}})();
 function enjazRememberPageTransition(previous,next,options={}){if(options.restore||options.fromBack||!previous||!next||previous===next)return;try{const stack=window.enjazPageHistory||(window.enjazPageHistory=[]);stack.push(previous);if(stack.length>30)stack.splice(0,stack.length-30);sessionStorage.setItem('enjaz_page_history_v1',JSON.stringify(stack))}catch(e){console.warn('Page history save skipped',e)}}
 function enjazSwipeBack(){const stack=window.enjazPageHistory||[];let previous=null;while(stack.length&&!previous){const candidate=stack.pop();if(candidate!==document.querySelector('.page.active')?.id&&$(candidate))previous=candidate}try{sessionStorage.setItem('enjaz_page_history_v1',JSON.stringify(stack))}catch(_){}if(previous){if(previous==='shopPage'&&window.currentShopId&&typeof openShop==='function')openShop(window.currentShopId);else showPage(previous,{fromBack:true});return true}const current=document.querySelector('.page.active')?.id;if(current==='shopPage'){showPage(window.shopReturnPage||'homePage',{fromBack:true});return true}if(current&&current!=='homePage'){showPage('homePage',{fromBack:true});return true}return false}
@@ -293,26 +271,24 @@ function isEnjazRestorablePage(page){return typeof page==='string'&&page!=='acco
 function saveEnjazSessionState(scrollOverride){if(!window.enjazAuthReady)return;try{const activePage=document.querySelector('.page.active')?.id||'homePage';const page=isEnjazRestorablePage(activePage)?activePage:'homePage';
 const savedScroll=Number.isFinite(Number(scrollOverride))?Math.max(0,Number(scrollOverride)):Math.max(0,window.scrollY||0);
 const checkoutFields=['savedAddressSelect','saveAddressLabel','checkoutZoneSelect','checkoutScheduleType','checkoutScheduleDate','checkoutScheduleSlot','checkoutOffer','checkoutCouponCode','redeemPoints','payment'];const checkout={};checkoutFields.forEach(id=>{const el=$(id);if(el)checkout[id]=el.value});checkout.redeemLoyalty=!!$('redeemLoyalty')?.checked;
-const state={version:4,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:window.currentMenuCategory||'__all__',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,zoneId:selectedZoneId||null,checkout,updatedAt:Date.now()};
-const packed=JSON.stringify(state);
-localStorage.setItem('enjaz_v45_state',packed);
-sessionStorage.setItem('enjaz_v45_state',packed);
-if(page!=='homePage'){localStorage.setItem('enjaz_v45_last_non_home',packed);sessionStorage.setItem('enjaz_v45_last_non_home',packed)}else{localStorage.removeItem('enjaz_v45_last_non_home');sessionStorage.removeItem('enjaz_v45_last_non_home')}
+const state={version:5,page,scrollY:savedScroll,shopId:window.currentShopId||null,shopReturnPage:window.shopReturnPage||'homePage',menuCategory:window.currentMenuCategory||'__all__',activeCategory:active,adminTab:document.querySelector('[data-tab].active')?.dataset.tab||'shopsTab',address:$('address')?.value||'',transferReference:$('transferReference')?.value||'',point:selectedPoint?{lat:Number(selectedPoint.lat),lng:Number(selectedPoint.lng)}:null,zoneId:selectedZoneId||null,checkout,updatedAt:Date.now()};
+// Page state is intentionally tab/session-scoped. Persistent localStorage caused a fully
+// closed app to reopen on an old screen instead of Home.
+sessionStorage.setItem('enjaz_v45_state',JSON.stringify(state));
 persistCart()}catch(e){console.warn('Session state save skipped',e)}}
-function restoreEnjazSessionState(){try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');const parsedPrimary=primary?JSON.parse(primary):null;const raw=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page)?primary:(localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home')||primary);
-if(!raw)return;
-const v=JSON.parse(raw);
-if(v.updatedAt&&Date.now()-Number(v.updatedAt)>30*24*60*60*1000)return;
-if($('address'))$('address').value=String(v.address||'');
-if($('transferReference'))$('transferReference').value=String(v.transferReference||'');
-if(v.point&&Number.isFinite(Number(v.point.lat))&&Number.isFinite(Number(v.point.lng)))selectedPoint={lat:Number(v.point.lat),lng:Number(v.point.lng)};if(v.zoneId)selectedZoneId=String(v.zoneId);if(v.checkout&&typeof v.checkout==='object')window.enjazPendingCheckoutState=v.checkout;
-if(typeof v.activeCategory==='string')active=v.activeCategory;
-if(v.shopId)window.currentShopId=v.shopId;
-if(v.shopReturnPage)window.shopReturnPage=v.shopReturnPage;
-window.enjazRestoreMenuCategory=String(v.menuCategory||'');
-window.enjazRestorePage=window.enjazAllowSessionResume?(v.page==='menuCategoryPage'?'shopPage':(isEnjazRestorablePage(v.page)?v.page:'homePage')):'homePage';
-window.enjazRestoreScroll=Number.isFinite(Number(v.scrollY))?Math.max(0,Number(v.scrollY)):0;
-window.enjazRestoreAdminTab=typeof v.adminTab==='string'&&$(v.adminTab)?v.adminTab:'shopsTab'}catch(e){console.warn('Session state restore skipped',e)}}
+function restoreEnjazSessionState(){try{
+ if(!window.enjazAllowSessionResume){sessionStorage.removeItem('enjaz_v45_state');sessionStorage.removeItem('enjaz_v45_last_non_home');window.enjazRestorePage='homePage';window.enjazRestoreScroll=0;window.enjazRestoreMenuCategory='';return}
+ const primary=sessionStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v44_state');if(!primary){window.enjazRestorePage='homePage';return}
+ const v=JSON.parse(primary);if(!v||!isEnjazRestorablePage(v.page)||(v.updatedAt&&Date.now()-Number(v.updatedAt)>30*24*60*60*1000)){window.enjazRestorePage='homePage';return}
+ if($('address'))$('address').value=String(v.address||'');if($('transferReference'))$('transferReference').value=String(v.transferReference||'');
+ if(v.point&&Number.isFinite(Number(v.point.lat))&&Number.isFinite(Number(v.point.lng)))selectedPoint={lat:Number(v.point.lat),lng:Number(v.point.lng)};if(v.zoneId)selectedZoneId=String(v.zoneId);if(v.checkout&&typeof v.checkout==='object')window.enjazPendingCheckoutState=v.checkout;
+ if(typeof v.activeCategory==='string')active=v.activeCategory;if(v.shopId)window.currentShopId=v.shopId;if(v.shopReturnPage)window.shopReturnPage=v.shopReturnPage;
+ window.enjazRestoreMenuCategory=String(v.menuCategory||'');
+ const hashPage=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
+ window.enjazRestorePage=isEnjazRestorablePage(hashPage)?hashPage:(v.page==='menuCategoryPage'?'shopPage':v.page);
+ window.enjazRestoreScroll=Number.isFinite(Number(v.scrollY))?Math.max(0,Number(v.scrollY)):0;
+ window.enjazRestoreAdminTab=typeof v.adminTab==='string'&&$(v.adminTab)?v.adminTab:'shopsTab'
+ }catch(e){console.warn('Session state restore skipped',e);window.enjazRestorePage='homePage'}}
 async function restoreEnjazCheckoutFields(){const v=window.enjazPendingCheckoutState;if(!v||!$('checkoutPage'))return;try{['savedAddressSelect','saveAddressLabel','checkoutZoneSelect','checkoutScheduleType','checkoutScheduleDate','checkoutOffer','checkoutCouponCode','redeemPoints','payment'].forEach(id=>{const el=$(id);if(el&&v[id]!=null)el.value=String(v[id])});if($('redeemLoyalty'))$('redeemLoyalty').checked=!!v.redeemLoyalty;if($('redeemPoints'))$('redeemPoints').disabled=!v.redeemLoyalty;if(v.zoneId&&zones.some(z=>String(z.id)===String(v.zoneId))){selectedZoneId=String(v.zoneId);if($('checkoutZoneSelect'))$('checkoutZoneSelect').value=selectedZoneId;if(selectedPoint)updateSelectedZone();else selectCheckoutZone(selectedZoneId)}if($('payment'))$('payment').dispatchEvent(new Event('change',{bubbles:true}));if($('checkoutScheduleType')){$('checkoutScheduleType').value=v.checkoutScheduleType==='scheduled'?'scheduled':'immediate';updateCheckoutScheduleUI()}if(v.checkoutScheduleDate&&$('checkoutScheduleDate'))$('checkoutScheduleDate').value=String(v.checkoutScheduleDate);if($('checkoutScheduleType')?.value==='scheduled'&&$('checkoutScheduleDate')?.value){await loadAvailableScheduleSlots();if(v.checkoutScheduleSlot&&$('checkoutScheduleSlot')?.querySelector(`option[value="${CSS.escape(String(v.checkoutScheduleSlot))}"]`))$('checkoutScheduleSlot').value=String(v.checkoutScheduleSlot)}if(v.checkoutCouponCode&&$('couponStatus'))$('couponStatus').textContent='تم استرجاع كود الخصم. اضغط «تطبيق الكوبون» للتحقق من صلاحيته مرة أخرى.';renderCart()}catch(e){console.warn('Checkout restore skipped',e)}finally{window.enjazPendingCheckoutState=null}}
 const STATUS={pending:'جديد',accepted:'تم قبول الطلب',preparing:'قيد التجهيز',ready_for_pickup:'جاهز للاستلام من المطعم',picked_up:'استلم المندوب الطلب من المطعم',out_for_delivery:'الطلب في الطريق للعميل',delivered:'تم التسليم',cancelled:'ملغي'};
 function toast(s){const el=$('toast');
@@ -347,12 +323,11 @@ if(id==='customPlacePage'){setCustomServiceType(window.pendingEnjazServiceType||
 if(id==='savedAddressesPage')loadSavedCustomerAddresses();
 if(id==='checkoutPage'&&user){loadSavedCustomerAddresses();
 loadOrderScheduleSettings()};
-document.querySelectorAll('.page').forEach(p=>{p.hidden=p.id!==id;
-p.classList.toggle('active',p.id===id)});
+const outgoing=document.querySelector('.page.active');if(outgoing&&outgoing.id!==id){outgoing.hidden=true;outgoing.classList.remove('active')}const incoming=$(id);if(incoming){incoming.hidden=false;incoming.classList.add('active')}
 document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 $('appHeader').hidden=id!=='homePage';
 if($('adminPanel'))$('adminPanel').hidden=profile?.role!=='admin'||id!=='homePage';
-if(id==='checkoutPage'){renderCheckoutZoneOptions();}window.scrollTo({top:0,behavior:'instant'});
+if(id==='checkoutPage'){renderCheckoutZoneOptions();}try{const nextHash='#'+encodeURIComponent(id);if(location.hash!==nextHash)history.replaceState(history.state,'',location.pathname+location.search+nextHash)}catch(_){}window.scrollTo({top:0,behavior:'instant'});
 if(!options.restore)saveEnjazSessionState(0)}
 async function uploadImage(file,folder){if(!file)return null;
 if(!file.type.startsWith('image/'))throw new Error('الملف المختار ليس صورة. اختار JPG أو PNG أو WebP.');
@@ -393,7 +368,7 @@ function hideVerify(){const box=$('verifyBox');
 if(box)box.hidden=true}
 function renderCats(){const rows=homeCategories.length?homeCategories:HOME_CATEGORY_TILES.map((c,i)=>({category_value:c.value,name:c.label,image_url:c.image,sort_order:i}));$('categories').dataset.design=homeServiceSettings?.category_card_style||'classic';$('categories').innerHTML=rows.filter(c=>c.is_active!==false).sort((a,b)=>a.sort_order-b.sort_order).map(c=>`<button type="button" class="home-category-card ${c.category_value===active?'active':''}" data-cat="${esc(c.category_value)}"><img src="${esc(c.image_url||'')}" alt="" loading="lazy"><b>${esc(c.name)}</b></button>`).join('');
 document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{active=b.dataset.cat;renderCats();if(active==='الكل'){showPage('homePage');renderShops()}else{renderCategory();showPage('categoryPage')}});renderRoleCategoryTiles()}
-function renderRoleCategoryTiles(){const rows=homeCategories.length?homeCategories:HOME_CATEGORY_TILES.map((c,i)=>({category_value:c.value,name:c.label,image_url:c.image,sort_order:i}));const html=rows.filter(c=>c.is_active!==false).sort((a,b)=>a.sort_order-b.sort_order).map(c=>`<button type="button" class="home-category-card" data-role-category="${esc(c.category_value)}"><img src="${esc(c.image_url||c.image||'')}" alt="" loading="eager" decoding="async"><b>${esc(c.name)}</b></button>`).join('');['merchantRoleCategories','courierRoleCategories'].forEach(id=>{const host=$(id);if(host){host.dataset.design=homeServiceSettings?.category_card_style||'classic';host.innerHTML=html}});document.querySelectorAll('[data-role-category]').forEach(b=>b.onclick=()=>{const category=b.dataset.roleCategory;localStorage.setItem(`enjaz_view_mode_${user?.id||''}`,'customer');localStorage.setItem(`enjaz_pending_category_${user?.id||''}`,category);location.reload()})}
+function renderRoleCategoryTiles(){const rows=homeCategories.length?homeCategories:HOME_CATEGORY_TILES.map((c,i)=>({category_value:c.value,name:c.label,image_url:c.image,sort_order:i}));const html=rows.filter(c=>c.is_active!==false).sort((a,b)=>a.sort_order-b.sort_order).map(c=>`<button type="button" class="home-category-card" data-role-category="${esc(c.category_value)}"><img src="${esc(c.image_url||c.image||'')}" alt="" loading="eager" decoding="async"><b>${esc(c.name)}</b></button>`).join('');['merchantRoleCategories','courierRoleCategories'].forEach(id=>{const host=$(id);if(host){host.dataset.design=homeServiceSettings?.category_card_style||'classic';host.innerHTML=html}});document.querySelectorAll('[data-role-category]').forEach(b=>b.onclick=()=>{const category=b.dataset.roleCategory;localStorage.setItem(`enjaz_view_mode_${user?.id||''}`,'customer');localStorage.setItem(`enjaz_pending_category_${user?.id||''}`,category);history.replaceState(history.state,'',location.pathname+location.search);location.reload()})}
 async function loadHomeCategories(){if(!db)return;const {data,error}=await db.from('w_home_categories').select('*').eq('is_active',true).order('sort_order').order('name');if(error){console.warn('Home categories unavailable:',error.message);renderRoleCategoryTiles();return}homeCategories=data||[];renderCats();renderRoleCategoryTiles()}
 function subscribeHomeCategoryUpdates(){if(!db||!user)return;if(homeCategoryChannel)db.removeChannel(homeCategoryChannel);homeCategoryChannel=db.channel(`enjaz-home-categories-${user.id}`).on('postgres_changes',{event:'*',schema:'public',table:'w_home_categories'},()=>loadHomeCategories()).subscribe()}
 async function loadAdminHomeCategories(){if(!db||profile?.role!=='admin')return;const host=$('adminHomeCategories');if(!host)return;const {data,error}=await db.from('w_home_categories').select('*').order('sort_order').order('name');if(error){host.innerHTML=`<p class="hint">تعذر تحميل الأقسام: ${esc(error.message)}</p>`;return}const rows=data||[];homeCategories=rows.filter(x=>x.is_active);renderCats();const shopCat=$('newShopCat')?.value||'';const categoryChoices=[...new Set([...homeCategories.map(x=>x.category_value),...shops.map(x=>x.category).filter(Boolean),'صيدليات','أخرى'])];if($('newShopCat'))$('newShopCat').innerHTML=categoryChoices.map(v=>`<option value="${esc(v)}" ${v===shopCat?'selected':''}>${esc(v)}</option>`).join('');host.innerHTML=`<div class="panel"><h3>إضافة قسم رئيسي</h3><label>اسم القسم<input id="homeCategoryNewName" maxlength="80" placeholder="مثلاً: صيدليات"></label><label>صورة القسم<input id="homeCategoryNewImage" type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button" class="primary full" id="homeCategoryAdd">إضافة القسم</button><p class="hint">القسم يظهر للعملاء بعد الحفظ. لازم اسم القسم يطابق تصنيف المحلات في بيانات المحل عشان تظهر محلاته داخله.</p></div>${rows.map((c,i)=>`<article class="admin-row home-category-admin-row" data-home-category-row="${esc(c.id)}"><img src="${esc(c.image_url)}" alt="" loading="lazy"><div class="meta"><b>${esc(c.name)}</b><small>${c.is_active?'ظاهر للعملاء':'مخفي عن العملاء'}</small></div><label>الاسم<input type="text" maxlength="80" data-home-category-name="${esc(c.id)}" value="${esc(c.name)}"></label><label>تغيير الصورة<input type="file" accept="image/jpeg,image/png,image/webp" data-home-category-image="${esc(c.id)}"></label><button type="button" class="secondary" data-home-category-save="${esc(c.id)}">حفظ التعديل</button><small class="hint" data-home-category-save-status="${esc(c.id)}" aria-live="polite"></small><button type="button" class="secondary" data-home-category-toggle="${esc(c.id)}" data-active="${!c.is_active}">${c.is_active?'إخفاء':'إظهار'}</button><button type="button" class="secondary" data-home-category-order="up" data-id="${esc(c.id)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-home-category-order="down" data-id="${esc(c.id)}" ${i===rows.length-1?'disabled':''}>↓</button><button type="button" class="danger" data-home-category-delete="${esc(c.id)}">حذف</button></article>`).join('')||'<p class="hint">لا توجد أقسام.</p>'}`;
@@ -715,7 +690,7 @@ function shopMenuProductCard(p){const fav=favoriteProductIds.has(p.id),vs=(p.var
 function openMenuFavorites(){if($('shopMenuSearch'))$('shopMenuSearch').value='';window.shopFavoritesActive=true;const list=products.filter(p=>p.shop_id===window.currentShopId&&favoriteProductIds.has(p.id));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent='♥ المفضلة';const root=$('menuCategoryProducts');if(root){root.innerHTML=list.map(shopMenuProductCard).join('')||'<p class="muted">لسه مفيش منتجات مفضلة في المحل ده. اضغط ♡ على أي منتج عشان تضيفه هنا.</p>';bindMenuAddButtons(root)}document.querySelectorAll('[data-menu-category-open]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false')});const fav=$('menuCategoryTiles')?.querySelector('[data-menu-favorites]');if(fav){fav.classList.add('active');fav.setAttribute('aria-selected','true')}showPage('shopPage')}
 function normalizeMenuSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[\sـ]+/g,' ').trim()}
 function renderShopMenuSearch(){const input=$('shopMenuSearch'),root=$('menuCategoryProducts');if(!root)return;const query=normalizeMenuSearch(input?.value);if(!query){if(window.shopFavoritesActive){const list=products.filter(p=>p.shop_id===window.currentShopId&&favoriteProductIds.has(p.id));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent='♥ المفضلة';root.innerHTML=list.map(shopMenuProductCard).join('')||'<p class="muted">لسه مفيش منتجات مفضلة في المحل ده. اضغط ♡ على أي منتج عشان تضيفه هنا.</p>';bindMenuAddButtons(root);return}if(window.currentMenuCategory==='__all__'){const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent='كل المنتجات';renderAllShopProductsGrouped(root,list);return}const active=window.currentMenuCategory||'غير مصنف';const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId)&&(String(p.category||'غير مصنف')===String(active)||(!String(active).includes(SECTION_PATH_SEP)&&splitShopSection(p.category||'غير مصنف').parent===active)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=active.replace(SECTION_PATH_SEP,' / ');root.innerHTML=list.map(shopMenuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons(root);return}const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId)&&[p.name,p.description,p.category].some(v=>normalizeMenuSearch(v).includes(query)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=`نتائج البحث (${list.length})`;root.innerHTML=list.map(p=>`<div class="menu-search-result"><small class="menu-search-category">${esc(String(p.category||'غير مصنف').replace(SECTION_PATH_SEP,' / '))}</small>${shopMenuProductCard(p)}</div>`).join('')||'<p class="muted">لا توجد أصناف مطابقة للبحث.</p>';bindMenuAddButtons(root)}
-function renderAllShopProductsGrouped(root,list){if(!root)return;const groups=new Map();list.forEach(p=>{const label=String(p.category||'غير مصنف').trim()||'غير مصنف';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(p)});const ordered=[...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ar'));root.innerHTML=ordered.map(([label,items])=>`<section class="menu-all-group"><h4 class="menu-all-group-title">${esc(label.replace(SECTION_PATH_SEP,' / '))}<small>${items.length} صنف</small></h4><div class="menu-all-group-products">${items.map(shopMenuProductCard).join('')}</div></section>`).join('')||'<p class="muted">لا توجد منتجات مضافة لهذا المحل حتى الآن.</p>';bindMenuAddButtons(root)}
+function renderAllShopProductsGrouped(root,list){if(!root)return;const groups=new Map();list.forEach(p=>{const label=String(p.category||'غير مصنف').trim()||'غير مصنف';if(!groups.has(label))groups.set(label,[]);groups.get(label).push(p)});const shopId=String(window.currentShopId||''),categoryOrder=shopCategories.filter(c=>String(c.shop_id)===shopId).slice().sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)),rank=new Map(categoryOrder.map((c,i)=>[String(c.name),i]));const ordered=[...groups.entries()].map((entry,index)=>({entry,index,rank:rank.has(entry[0])?rank.get(entry[0]):Number.MAX_SAFE_INTEGER})).sort((a,b)=>a.rank-b.rank||a.index-b.index).map(x=>x.entry);root.innerHTML=ordered.map(([label,items])=>`<section class="menu-all-group"><h4 class="menu-all-group-title">${esc(label.replace(SECTION_PATH_SEP,' / '))}<small>${items.length} صنف</small></h4><div class="menu-all-group-products">${items.map(shopMenuProductCard).join('')}</div></section>`).join('')||'<p class="muted">لا توجد منتجات مضافة لهذا المحل حتى الآن.</p>';bindMenuAddButtons(root)}
 function openMenuAllProducts(){const input=$('shopMenuSearch');if(input)input.value='';window.shopFavoritesActive=false;window.currentMenuCategory='__all__';const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent='كل المنتجات';renderAllShopProductsGrouped($('menuCategoryProducts'),list);const sub=$('menuSubcategoryTiles');if(sub){resetShopSubcategoryStrip(window.currentShopId||'')}document.querySelectorAll('[data-menu-category-open],[data-menu-subcategory-open]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false')});const all=$('menuCategoryTiles')?.querySelector('[data-menu-all]');if(all){all.classList.add('active');all.setAttribute('aria-selected','true')}showPage('shopPage')}
 function openMenuCategory(category){const input=$('shopMenuSearch');if(input)input.value='';window.shopFavoritesActive=false;window.currentMenuCategory=category;const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId)&&(String(p.category||'غير مصنف')===String(category)||(!String(category).includes(SECTION_PATH_SEP)&&splitShopSection(p.category||'غير مصنف').parent===category)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=category.replace(SECTION_PATH_SEP,' / ');$('menuCategoryProducts').innerHTML=list.map(shopMenuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons($('menuCategoryProducts'));
  const scopedShopCategories=shopCategories.filter(c=>String(c.shop_id)===String(window.currentShopId));const selectedRow=scopedShopCategories.find(c=>c.name===category),parentRow=selectedRow?.parent_id?scopedShopCategories.find(c=>c.id===selectedRow.parent_id):selectedRow;const parentName=parentRow?.name||splitShopSection(category).parent;
@@ -3386,7 +3361,7 @@ showPage('checkoutPage')};
 if($('scheduleExceptionPeriods')&&!$('scheduleExceptionPeriods').children.length)addScheduleExceptionPeriod();
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>showPage(b.dataset.back));
 $('backFromShop').onclick=()=>showPage(window.shopReturnPage||'homePage');
-document.querySelectorAll('[data-switch-account-mode]').forEach(b=>b.onclick=()=>{if(!user||!['merchant','courier'].includes(profile?.role))return;const key=`enjaz_view_mode_${user.id}`,current=localStorage.getItem(key)||'dashboard';localStorage.setItem(key,current==='customer'?'dashboard':'customer');location.reload()});
+document.querySelectorAll('[data-switch-account-mode]').forEach(b=>b.onclick=()=>{if(!user||!['merchant','courier'].includes(profile?.role))return;const key=`enjaz_view_mode_${user.id}`,current=localStorage.getItem(key)||'dashboard';localStorage.setItem(key,current==='customer'?'dashboard':'customer');history.replaceState(history.state,'',location.pathname+location.search);location.reload()});
 document.querySelectorAll('[data-account-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.accountPage));
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{if(b.dataset.page==='homePage'){active='الكل';
 renderCats();
@@ -3440,17 +3415,21 @@ $('address')?.addEventListener('input',saveEnjazSessionState);
 $('transferReference')?.addEventListener('input',saveEnjazSessionState);
 $('checkoutPage')?.addEventListener('input',e=>{if(e.target.matches('input,textarea,select'))saveEnjazSessionState()});
 $('checkoutPage')?.addEventListener('change',e=>{if(e.target.matches('input,textarea,select'))saveEnjazSessionState()});
-let enjazScrollSaveFrame=0;
-window.addEventListener('scroll',()=>{if(window.enjazRestoringViewport||enjazScrollSaveFrame)return;
-enjazScrollSaveFrame=requestAnimationFrame(()=>{enjazScrollSaveFrame=0;
-if(!window.enjazRestoringViewport)saveEnjazSessionState()})},{passive:true});
-window.addEventListener('pagehide',()=>{saveEnjazSessionState();try{persistCart()}catch(_){}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveEnjazSessionState();try{persistCart()}catch(_){}}else if(document.visibilityState==='visible'){restorePageIfNeeded()}});
-window.addEventListener('pageshow',()=>restorePageIfNeeded());
+let enjazScrollSaveTimer=0;
+// Persist scroll position in a short debounce instead of serializing state and
+// writing to local/session storage on every animation frame while the user scrolls.
+window.addEventListener('scroll',()=>{if(window.enjazRestoringViewport)return;
+if(enjazScrollSaveTimer)clearTimeout(enjazScrollSaveTimer);
+enjazScrollSaveTimer=setTimeout(()=>{enjazScrollSaveTimer=0;if(!window.enjazRestoringViewport)saveEnjazSessionState()},350)},{passive:true});
+window.addEventListener('pagehide',()=>{if(enjazScrollSaveTimer){clearTimeout(enjazScrollSaveTimer);enjazScrollSaveTimer=0}saveEnjazSessionState();try{persistCart()}catch(_){}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveEnjazSessionState();try{persistCart()}catch(_){}}});
+// A page restored from the browser's back-forward cache already has its exact DOM state.
+window.addEventListener('pageshow',event=>{if(event.persisted){try{window.scrollTo({top:window.scrollY,behavior:'instant'})}catch(_){}}});
 window.addEventListener('beforeunload',saveEnjazSessionState);
 // Native-feeling edge swipe back. Ignore horizontal category rails, maps, controls and form fields.
 (()=>{let start=null;const blocked=e=>!!e.target?.closest('input,textarea,select,button,a,[contenteditable="true"],.menu-category-strip,.subcategory-strip,.offers-track,.maplibregl-map,.mapboxgl-map,.leaflet-container,[data-no-swipe-back]');window.addEventListener('touchstart',e=>{if(e.touches?.length!==1||blocked(e))return;const t=e.touches[0],edge=28;if(t.clientX<=edge||t.clientX>=window.innerWidth-edge)start={x:t.clientX,y:t.clientY,edge:t.clientX<=edge?'left':'right'};else start=null},{passive:true});window.addEventListener('touchend',e=>{if(!start||e.changedTouches?.length!==1){start=null;return}const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,valid=Math.abs(dy)<55&&Math.abs(dx)>85&&((start.edge==='left'&&dx>85)||(start.edge==='right'&&dx< -85));start=null;if(valid)enjazSwipeBack()},{passive:true});window.addEventListener('touchcancel',()=>{start=null},{passive:true})})();
-async function restorePageIfNeeded(){if(!window.enjazAllowSessionResume||!window.enjazAuthReady||!user||window.enjazRestoringViewport)return;try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state');const parsedPrimary=primary?JSON.parse(primary):null;const lastNonHome=localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home');const primaryUsable=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page);const fallbackState=lastNonHome?JSON.parse(lastNonHome):null;const raw=primaryUsable?primary:(fallbackState&&isEnjazRestorablePage(fallbackState.page)&&fallbackState.page!=='homePage'?lastNonHome:primary);if(!raw)return;const state=JSON.parse(raw);if(!state||Date.now()-Number(state.updatedAt||0)>30*24*60*60*1000)return;const saved=isEnjazRestorablePage(state.page)?state.page:'homePage';const current=document.querySelector('.page.active')?.id||'homePage';if(saved==='homePage'||saved===current)return;window.enjazRestoringViewport=true;if((saved==='shopPage'||saved==='menuCategoryPage')&&state.shopId){window.currentShopId=state.shopId;await openShop(state.shopId);if(state.menuCategory&&state.menuCategory!=='__all__')restoreShopMenuSelection(state.menuCategory)}else showPage(saved,{restore:true});const y=Math.max(0,Number(state.scrollY)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});window.enjazRestoringViewport=false}))}catch(e){console.warn('Page resume restore skipped',e);window.enjazRestoringViewport=false}}
+async function restorePageIfNeeded(){return false}
+
 const splash=document.getElementById('appSplash');
 if(splash)window.addEventListener('load',()=>setTimeout(()=>splash.classList.add('is-hidden'),650),{once:true});
 if(db){db.auth.onAuthStateChange((event)=>{if(['SIGNED_IN','SIGNED_OUT','TOKEN_REFRESHED','INITIAL_SESSION','PASSWORD_RECOVERY'].includes(event))setTimeout(()=>{authUI()},0)});
