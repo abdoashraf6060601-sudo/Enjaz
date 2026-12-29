@@ -116,57 +116,61 @@ const SHOP_SECTION_TEMPLATES={
  'مخابز':{'عيش بلدي':['عيش بلدي'],'فينو':['فينو'],'شامي وسوري':['عيش شامي','عيش سوري'],'توست وسياحي':['توست','عيش سياحي'],'فطائر ومناقيش':['فطائر','مناقيش'],'كرواسون ومعجنات':['كرواسون','معجنات'],'باتيه':['باتيه'],'قرص وكعك':['قرص','كعك'],'بقسامط وقرشلة':['بقسامط','قرشلة'],'مخبوزات شرقية وغربية':['مخبوزات شرقية','مخبوزات غربية']},
  'أخرى':{'منتجات متنوعة':['منتجات متنوعة'],'عروض':['عروض'],'خدمات':['خدمات']}
 };
-async function ensureShopSections(shopId){
- if(!shopId||!db)return[];
- const [sr,pr,shopResult]=await Promise.all([db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order'),db.from('w_products').select('category').eq('shop_id',shopId),db.from('w_shops').select('category').eq('id',shopId).maybeSingle()]);
+async function ensureShopSections(shopId,isCurrent=null){
+ const key=String(shopId||'');
+ if(!key||!db)return[];
+ const [sr,pr,shopResult]=await Promise.all([
+  db.from('w_shop_categories').select('*').eq('shop_id',key).order('sort_order'),
+  db.from('w_products').select('category').eq('shop_id',key),
+  db.from('w_shops').select('category').eq('id',key).maybeSingle()
+ ]);
  if(sr.error)return[];
  let rows=sr.data||[];
- const names=new Set(rows.map(x=>String(x.name||'').toLocaleLowerCase('ar')));
- const shopType=String(shopResult.data?.category||'').trim(),hasCustomSections=rows.some(x=>x.name!=='غير مصنف');
+ const shopType=String(shopResult.data?.category||'').trim();
+ const hasCustomSections=rows.some(x=>String(x.name||'')!=='غير مصنف');
  const template=SHOP_SECTION_TEMPLATES[shopType]||{};
- const desiredParents=new Set(['غير مصنف']);
- const desiredChildren=[];
- // Keep every saved section intact. Never flatten, move, or delete child sections here.
+ const desiredParents=new Set(['غير مصنف']),desiredChildren=[];
  Object.entries(template).forEach(([parent,children])=>{
-  if(!hasCustomSections||rows.some(x=>!x.parent_id&&x.name===parent)){
+  if(!hasCustomSections||rows.some(x=>!x.parent_id&&String(x.name)===parent)){
    desiredParents.add(parent);
    (children||[]).forEach(child=>desiredChildren.push({parent,child}));
   }
  });
- const productCategories=(pr.data||[]).map(x=>String(x.category||'غير مصنف').trim()||'غير مصنف');
- productCategories.forEach(value=>{
-  const parts=splitShopSection(value);
+ (pr.data||[]).forEach(product=>{
+  const parts=splitShopSection(product.category||'غير مصنف');
   desiredParents.add(parts.parent||'غير مصنف');
   if(parts.child)desiredChildren.push({parent:parts.parent,child:parts.child});
  });
- let knownParents=new Set(rows.filter(x=>!x.parent_id).map(x=>String(x.name||'').toLocaleLowerCase('ar')));
+ const knownParents=new Set(rows.filter(x=>!x.parent_id).map(x=>String(x.name||'').toLocaleLowerCase('ar')));
  const missingParents=[...desiredParents].filter(name=>!knownParents.has(name.toLocaleLowerCase('ar')));
  if(missingParents.length){
-  const {error}=await db.from('w_shop_categories').insert(missingParents.map((name,i)=>({shop_id:shopId,name,parent_id:null,sort_order:rows.length+i})));
+  const {error}=await db.from('w_shop_categories').insert(missingParents.map((name,i)=>({shop_id:key,name,parent_id:null,sort_order:rows.length+i})));
   if(error)console.warn('Could not add default main sections:',error.message);
-  else {const r=await db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order');if(!r.error)rows=r.data||[];}
+  else{const r=await db.from('w_shop_categories').select('*').eq('shop_id',key).order('sort_order');if(!r.error)rows=r.data||[];}
  }
- const parentIds=new Map(rows.filter(x=>!x.parent_id).map(x=>[String(x.name||'').toLocaleLowerCase('ar'),x.id]));
- const existingChildren=new Set(rows.filter(x=>x.parent_id).map(x=>`${x.parent_id}::${String(splitShopSection(x.name).child||x.name).toLocaleLowerCase('ar')}`));
+ const parentIds=new Map(rows.filter(x=>!x.parent_id).map(x=>[String(x.name||'').toLocaleLowerCase('ar'),String(x.id)]));
+ const existingChildren=new Set(rows.filter(x=>x.parent_id).map(x=>`${String(x.parent_id)}::${String(splitShopSection(x.name).child||x.name).toLocaleLowerCase('ar')}`));
  const missingChildren=[];
  for(const item of desiredChildren){
   const parentId=parentIds.get(String(item.parent).toLocaleLowerCase('ar'));
   if(!parentId)continue;
-  const key=`${parentId}::${String(item.child).toLocaleLowerCase('ar')}`;
-  if(existingChildren.has(key))continue;
-  existingChildren.add(key);
-  missingChildren.push({shop_id:shopId,name:shopSectionPath(item.parent,item.child),parent_id:parentId,sort_order:rows.length+missingChildren.length});
+  const childKey=`${parentId}::${String(item.child).toLocaleLowerCase('ar')}`;
+  if(existingChildren.has(childKey))continue;
+  existingChildren.add(childKey);
+  missingChildren.push({shop_id:key,name:shopSectionPath(item.parent,item.child),parent_id:parentId,sort_order:rows.length+missingChildren.length});
  }
  if(missingChildren.length){
   const {error}=await db.from('w_shop_categories').insert(missingChildren);
   if(error)console.warn('Could not add default child sections:',error.message);
-  else {const r=await db.from('w_shop_categories').select('*').eq('shop_id',shopId).order('sort_order');if(!r.error)rows=r.data||[];}
+  else{const r=await db.from('w_shop_categories').select('*').eq('shop_id',key).order('sort_order');if(!r.error)rows=r.data||[];}
  }
- shopCategories=shopCategories.filter(x=>x.shop_id!==shopId).concat(rows);return rows;
+ // Replace only this shop's cached rows; string-normalized IDs avoid stale duplicates.
+ if(!isCurrent||isCurrent())shopCategories=shopCategories.filter(x=>String(x.shop_id)!==key).concat(rows);
+ return rows;
 }
 function renderSectionManager(containerId,shopId,merchantOnly=false,rowsOverride=null){
  const host=$(containerId);if(!host)return;
- const rows=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order),productRows=rowsOverride||((window._allProducts||products).filter(p=>p.shop_id===shopId));
+ const rows=shopCategories.filter(x=>String(x.shop_id)===String(shopId)).sort((a,b)=>a.sort_order-b.sort_order),productRows=rowsOverride||((window._allProducts||products).filter(p=>p.shop_id===shopId));
  const parents=rows.filter(r=>!r.parent_id&&r.name!=='غير مصنف');
  const rowHtml=(r,i,lastIndex)=>{const count=productRows.filter(p=>splitShopSection(p.category||'غير مصنف').parent===r.name).length;return `<div class="admin-row section-manager-row"><div class="meta"><b>${esc(r.name)}</b><small>${count} صنف · قسم</small></div><input type="text" maxlength="80" value="${esc(r.name)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم ${esc(r.name)}"><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حفظ الاسم</button><label class="section-image-edit">صورة القسم<input type="file" accept="image/jpeg,image/png,image/webp" data-section-image-file="${esc(r.id)}"></label><button type="button" class="secondary" data-section-image-save="${esc(r.id)}" data-shop-id="${esc(shopId)}">رفع / تغيير الصورة</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===lastIndex?'disabled':''}>↓</button><button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button></div>`};
  const unclassified=rows.find(r=>r.name==='غير مصنف');
@@ -177,7 +181,7 @@ function renderSectionManager(containerId,shopId,merchantOnly=false,rowsOverride
 
 function renderBulkMoveControls(containerId,shopId){const host=$(containerId);
 if(!host)return;
-const rows=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
+const rows=shopCategories.filter(x=>String(x.shop_id)===String(shopId)).sort((a,b)=>a.sort_order-b.sort_order);
 host.innerHTML=`<div class="two"><select id="${containerId}Target">${menuCategoryOptions('غير مصنف',shopId)}</select><button type="button" class="secondary" data-bulk-move="${containerId}" data-shop-id="${esc(shopId)}">نقل الأصناف المحددة</button></div><p class="hint">حدد صنفًا واحدًا أو أكثر من القائمة ثم اختر القسم الرئيسي أو الفرعي المطلوب.</p>`}
 async function moveSelectedProducts(containerId,shopId,merchantOnly=false){const listId=merchantOnly?'merchantProducts':'adminProducts';
 const selected=[...document.querySelectorAll(`#${listId} [data-select-product]:checked`)];
@@ -194,7 +198,7 @@ else await loadAdmin()}
 async function manageShopSection(action,shopId,sectionId,merchantOnly=false){
  if(!shopId)return;const host=$(merchantOnly?'merchantMenuSections':'adminMenuSections');
  const {data:section}=sectionId?await db.from('w_shop_categories').select('*').eq('id',sectionId).eq('shop_id',shopId).maybeSingle():{data:null};
- const all=shopCategories.filter(x=>x.shop_id===shopId).sort((a,b)=>a.sort_order-b.sort_order);
+ const all=shopCategories.filter(x=>String(x.shop_id)===String(shopId)).sort((a,b)=>a.sort_order-b.sort_order);
  if((action==='up'||action==='down')&&section){
   const siblings=all.filter(r=>section.parent_id?r.parent_id===section.parent_id:(!r.parent_id&&r.name!=='غير مصنف')),idx=siblings.findIndex(r=>r.id===sectionId),other=siblings[idx+(action==='up'?-1:1)];if(!other)return;
   const {error:first}=await db.from('w_shop_categories').update({sort_order:other.sort_order}).eq('id',sectionId).eq('shop_id',shopId);if(first)return toast('تعذر تغيير ترتيب القسم: '+first.message);
@@ -645,7 +649,49 @@ function openMenuCategory(category){const input=$('shopMenuSearch');if(input)inp
  document.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>{const selected=b.dataset.menuSubcategoryOpen===category;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});document.querySelectorAll('[data-menu-category-open]').forEach(b=>{const selected=b.dataset.menuCategoryOpen===parentName;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});const fav=$('menuCategoryTiles')?.querySelector('[data-menu-favorites]');if(fav){fav.classList.remove('active');fav.setAttribute('aria-selected','false')}showPage('shopPage')}
 function enforceShopCategoryRail(rail,shopId){if(!rail)return;rail.dataset.shopId=String(shopId||'');rail.style.setProperty('display','flex','important');rail.style.setProperty('flex-direction','row','important');rail.style.setProperty('flex-wrap','nowrap','important');rail.style.setProperty('align-items','stretch','important');rail.style.setProperty('justify-content','flex-start','important');rail.style.setProperty('width','100%','important');rail.style.setProperty('max-width','100%','important');rail.style.setProperty('min-width','0','important');rail.style.setProperty('overflow-x','auto','important');rail.style.setProperty('overflow-y','hidden','important');rail.style.setProperty('white-space','nowrap','important');rail.style.setProperty('-webkit-overflow-scrolling','touch','important');rail.style.setProperty('overscroll-behavior-inline','contain','important');rail.style.setProperty('touch-action','pan-x pan-y','important');rail.querySelectorAll(':scope > .menu-category-chip').forEach(chip=>{chip.style.setProperty('display','inline-flex','important');chip.style.setProperty('flex','0 0 auto','important');chip.style.setProperty('width','max-content','important');chip.style.setProperty('max-width','78vw','important');chip.style.setProperty('white-space','nowrap','important')})}
 function resetShopSubcategoryStrip(shopId=''){const sub=$('menuSubcategoryTiles');if(!sub)return;sub.replaceChildren();sub.hidden=true;sub.dataset.shopId=String(shopId||'');sub.setAttribute('aria-hidden','true');sub.scrollLeft=0;sub.style.display='none'}
-function openMenuMainCategory(parentName){const shopId=String(window.currentShopId||''),sub=$('menuSubcategoryTiles');if(!shopId||!sub)return;const scoped=shopCategories.filter(c=>String(c.shop_id)===shopId),parent=scoped.find(c=>!c.parent_id&&String(c.name)===String(parentName)),childMap=new Map();if(parent)scoped.filter(c=>String(c.parent_id)===String(parent.id)).forEach(child=>childMap.set(String(child.name),child));products.filter(p=>String(p.shop_id)===shopId).forEach(p=>{const parts=splitShopSection(p.category||'غير مصنف');if(String(parts.parent||'')===String(parentName)&&parts.child){const path=shopSectionPath(parentName,parts.child);if(!childMap.has(path))childMap.set(path,{name:path})}});const children=[...childMap.values()];sub.replaceChildren();sub.dataset.shopId=shopId;sub.style.display=children.length?'flex':'none';sub.hidden=!children.length;sub.setAttribute('aria-hidden',String(!children.length));if(children.length){sub.innerHTML=children.map(child=>{const childName=splitShopSection(child.name).child||child.name,count=products.filter(p=>String(p.shop_id)===shopId&&String(p.category||'')===String(child.name)).length;return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-subcategory-open="${esc(child.name)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`}).join('');enforceShopCategoryRail(sub,shopId);sub.scrollLeft=0;sub.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>b.onclick=()=>{if(String(window.currentShopId)!==shopId||String(sub.dataset.shopId)!==shopId)return;openMenuCategory(b.dataset.menuSubcategoryOpen)})}openMenuCategory(parentName);document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>{const active=b.dataset.menuCategoryOpen===parentName;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false')})}
+function openMenuMainCategory(parentName){
+ const shopId=String(window.currentShopId||''),sub=$('menuSubcategoryTiles');
+ if(!shopId||!sub)return;
+ const scoped=shopCategories.filter(c=>String(c.shop_id)===shopId);
+ const parent=scoped.find(c=>!c.parent_id&&String(c.name)===String(parentName));
+ const parentId=parent?String(parent.id):'';
+ const childMap=new Map();
+ // Only child rows whose parent_id points to the selected parent in this shop.
+ if(parentId)scoped.filter(c=>c.parent_id!=null&&String(c.parent_id)===parentId)
+  .forEach(child=>childMap.set(String(child.name),child));
+ // Product-derived categories are also scoped to this exact shop AND parent.
+ products.filter(p=>String(p.shop_id)===shopId).forEach(p=>{
+  const parts=splitShopSection(p.category||'غير مصنف');
+  if(String(parts.parent||'')!==String(parentName)||!parts.child)return;
+  const path=shopSectionPath(parentName,parts.child);
+  if(!childMap.has(path))childMap.set(path,{name:path,parent_id:parentId||null,shop_id:shopId});
+ });
+ const children=[...childMap.values()];
+ sub.replaceChildren();
+ sub.dataset.shopId=shopId;
+ sub.style.display=children.length?'flex':'none';
+ sub.hidden=!children.length;
+ sub.setAttribute('aria-hidden',String(!children.length));
+ if(children.length){
+  sub.innerHTML=children.map(child=>{
+   const childName=splitShopSection(child.name).child||child.name;
+   const count=products.filter(p=>String(p.shop_id)===shopId&&String(p.category||'')===String(child.name)).length;
+   return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-subcategory-open="${esc(child.name)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`;
+  }).join('');
+  enforceShopCategoryRail(sub,shopId);
+  sub.scrollLeft=0;
+  sub.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>b.onclick=()=>{
+   if(String(window.currentShopId)!==shopId||String(sub.dataset.shopId)!==shopId)return;
+   openMenuCategory(b.dataset.menuSubcategoryOpen);
+  });
+ }
+ openMenuCategory(parentName);
+ document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>{
+  const active=b.dataset.menuCategoryOpen===parentName;
+  b.classList.toggle('active',active);
+  b.setAttribute('aria-selected',active?'true':'false');
+ });
+}
 function restoreShopMenuSelection(category){if(!category||category==='__all__')return;const value=String(category),parts=splitShopSection(value),parent=parts.parent||value;if(parts.child)openMenuMainCategory(parent);else openMenuMainCategory(value);if(parts.child)openMenuCategory(value)}
 
 function customRequestStatusLabel(status){return ({pending:'بانتظار رد المحل',quoted:'تم إرسال السعر — في انتظار موافقتك',unavailable:'المنتج غير متوفر حاليًا',declined:'رفضت العرض',ordered:'تم إنشاء طلب التوصيل'})[status]||status||'—'}
@@ -659,7 +705,7 @@ async function openShop(id){const openRequest=window.enjazOpenShopRequest=(Numbe
  const shopSettingPromise=marketplaceShopRequestSettings[id]===undefined?db.from('w_marketplace_shop_settings').select('show_request_panel').eq('shop_id',id).maybeSingle().then(setting=>{if(!setting.error&&setting.data)marketplaceShopRequestSettings[id]=setting.data.show_request_panel}):Promise.resolve();
  if($('shopMenuSearch'))$('shopMenuSearch').value='';$('catalogTitle').innerHTML=`${shop.cover_image_url?`<img class="shop-cover-image" src="${esc(shop.cover_image_url)}" alt="غلاف ${esc(shop.name)}" loading="lazy">`:''}${esc(shop.name)}<small class="shop-details">${esc(shop.description||'')}${shop.address?' · '+esc(shop.address):''}${shop.phone?' · '+esc(shop.phone):''}</small>`;
  const shopOffersBox=$('shopOffersInShop');if(shopOffersBox){const relevant=shopOffers.filter(o=>o.shop_id===id);shopOffersBox.hidden=!relevant.length;shopOffersBox.innerHTML=relevant.map(o=>`<article class="offer-card shop-inline-offer">${o.image_url?`<img src="${esc(o.image_url)}" alt="" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(o.title||'عرض من المطعم')}</b><strong>${esc(offerDiscountText(o))}</strong>${o.description?`<p>${esc(o.description)}</p>`:''}</div></article>`).join('')}
- await Promise.all([shopSettingPromise,ensureShopSections(id)]);if(openRequest!==window.enjazOpenShopRequest)return;const requestPanel=document.querySelector('#shopPage .custom-product-request-panel');if(requestPanel)requestPanel.hidden=marketplaceShopRequestSettings[id]===false;ensureShopMenuPresentationStyles();window.shopFavoritesActive=false;const list=products.filter(p=>String(p.shop_id)===String(id)),saved=shopCategories.filter(c=>String(c.shop_id)===String(id)).sort((a,b)=>a.sort_order-b.sort_order),parents=saved.filter(c=>!c.parent_id&&(c.name!=='غير مصنف'||list.some(p=>(p.category||'غير مصنف')==='غير مصنف')));
+ await Promise.all([shopSettingPromise,ensureShopSections(id,()=>openRequest===window.enjazOpenShopRequest&&String(window.currentShopId)===String(id))]);if(openRequest!==window.enjazOpenShopRequest||String(window.currentShopId)!==String(id))return;const requestPanel=document.querySelector('#shopPage .custom-product-request-panel');if(requestPanel)requestPanel.hidden=marketplaceShopRequestSettings[id]===false;ensureShopMenuPresentationStyles();window.shopFavoritesActive=false;const list=products.filter(p=>String(p.shop_id)===String(id)),saved=shopCategories.filter(c=>String(c.shop_id)===String(id)).sort((a,b)=>a.sort_order-b.sort_order),parents=saved.filter(c=>!c.parent_id&&(c.name!=='غير مصنف'||list.some(p=>(p.category||'غير مصنف')==='غير مصنف')));
  $('menuCategoryTiles').innerHTML=`<button type="button" role="tab" aria-selected="true" class="menu-category-chip active" data-menu-all>الكل <small>${list.length} صنف</small></button>`+parents.map(parent=>{const count=list.filter(p=>splitShopSection(p.category||'غير مصنف').parent===parent.name).length;return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-category-open="${esc(parent.name)}">${parent.image_url?`<img class="menu-category-image" src="${esc(parent.image_url)}" alt="" loading="lazy">`:''}<b>${esc(parent.name)}</b><small>${count} صنف</small></button>`}).join('');
  enforceShopCategoryRail($('menuCategoryTiles'),id);resetShopSubcategoryStrip(id);document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>b.onclick=()=>{if(String(window.currentShopId)!==String(id)||String($('menuCategoryTiles')?.dataset.shopId)!==String(id))return;openMenuMainCategory(b.dataset.menuCategoryOpen)});$('menuCategoryTiles')?.querySelector('[data-menu-all]')?.addEventListener('click',openMenuAllProducts);openMenuAllProducts();showPage('shopPage');loadCustomerCustomProductRequests(id)}
 function addCart(id,variantId=null,selectedOptions=[]){const p=products.find(x=>x.id===id);
@@ -3321,7 +3367,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',()=>restorePageIfNeeded());
 window.addEventListener('beforeunload',saveEnjazSessionState);
 // Native-feeling edge swipe back. Ignore horizontal category rails, maps, controls and form fields.
-(()=>{let start=null;const blocked=e=>!!e.target?.closest('input,textarea,select,button,a,[contenteditable="true"],.menu-category-strip,.subcategory-strip,.offers-track,.maplibregl-map,.mapboxgl-map,.leaflet-container,[data-no-swipe-back]');window.addEventListener('touchstart',e=>{if(e.touches?.length!==1||blocked(e))return;const t=e.touches[0],edge=28;if(t.clientX<=edge||t.clientX>=window.innerWidth-edge)start={x:t.clientX,y:t.clientY,edge:t.clientX<=edge?'left':'right'};else start=null},{passive:true});window.addEventListener('touchend',e=>{if(!start||e.changedTouches?.length!==1){start=null;return}const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,valid=dy<55&&((start.edge==='left'&&dx>85)||(start.edge==='right'&&dx< -85));start=null;if(valid)enjazSwipeBack()},{passive:true});window.addEventListener('touchcancel',()=>{start=null},{passive:true})})();
+(()=>{let start=null;const blocked=e=>!!e.target?.closest('input,textarea,select,button,a,[contenteditable="true"],.menu-category-strip,.subcategory-strip,.offers-track,.maplibregl-map,.mapboxgl-map,.leaflet-container,[data-no-swipe-back]');window.addEventListener('touchstart',e=>{if(e.touches?.length!==1||blocked(e))return;const t=e.touches[0],edge=28;if(t.clientX<=edge||t.clientX>=window.innerWidth-edge)start={x:t.clientX,y:t.clientY,edge:t.clientX<=edge?'left':'right'};else start=null},{passive:true});window.addEventListener('touchend',e=>{if(!start||e.changedTouches?.length!==1){start=null;return}const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,valid=Math.abs(dy)<55&&Math.abs(dx)>85&&((start.edge==='left'&&dx>85)||(start.edge==='right'&&dx< -85));start=null;if(valid)enjazSwipeBack()},{passive:true});window.addEventListener('touchcancel',()=>{start=null},{passive:true})})();
 async function restorePageIfNeeded(){if(!window.enjazAllowSessionResume||!window.enjazAuthReady||!user||window.enjazRestoringViewport)return;try{const primary=localStorage.getItem('enjaz_v45_state')||sessionStorage.getItem('enjaz_v45_state');const parsedPrimary=primary?JSON.parse(primary):null;const lastNonHome=localStorage.getItem('enjaz_v45_last_non_home')||sessionStorage.getItem('enjaz_v45_last_non_home');const primaryUsable=parsedPrimary&&isEnjazRestorablePage(parsedPrimary.page);const fallbackState=lastNonHome?JSON.parse(lastNonHome):null;const raw=primaryUsable?primary:(fallbackState&&isEnjazRestorablePage(fallbackState.page)&&fallbackState.page!=='homePage'?lastNonHome:primary);if(!raw)return;const state=JSON.parse(raw);if(!state||Date.now()-Number(state.updatedAt||0)>30*24*60*60*1000)return;const saved=isEnjazRestorablePage(state.page)?state.page:'homePage';const current=document.querySelector('.page.active')?.id||'homePage';if(saved==='homePage'||saved===current)return;window.enjazRestoringViewport=true;if((saved==='shopPage'||saved==='menuCategoryPage')&&state.shopId){window.currentShopId=state.shopId;await openShop(state.shopId);if(state.menuCategory&&state.menuCategory!=='__all__')restoreShopMenuSelection(state.menuCategory)}else showPage(saved,{restore:true});const y=Math.max(0,Number(state.scrollY)||0);requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo({top:y,behavior:'instant'});window.enjazRestoringViewport=false}))}catch(e){console.warn('Page resume restore skipped',e);window.enjazRestoringViewport=false}}
 const splash=document.getElementById('appSplash');
 if(splash)window.addEventListener('load',()=>setTimeout(()=>splash.classList.add('is-hidden'),650),{once:true});

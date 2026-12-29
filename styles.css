@@ -1145,8 +1145,25 @@ html[data-theme='dark'] #shopPage .menu-all-group-title small{color:#d7c9bf!impo
 #shopPage .menu-all-group-title{background:transparent!important;border:0!important;border-bottom:1px solid var(--line,#e9e4dc)!important;border-radius:0!important;padding:8px 2px!important;}
 html[data-theme='dark'] #shopPage .menu-all-group-title{background:transparent!important;color:#f6eee8!important;border-color:#51443a!important;}
 
-/* ENJAZ 108.97.8: force the in-shop category controls into one touch-scrollable row. */
+/* ENJAZ 108.97.10: force the in-shop category controls into one touch-scrollable row. */
 #shopPage .panel > #menuCategoryTiles,
 #shopPage .panel > #menuSubcategoryTiles:not([hidden]){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;direction:rtl!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-inline:contain!important;scrollbar-width:thin!important;}
 #shopPage .panel > #menuCategoryTiles > .menu-category-chip,
 #shopPage .panel > #menuSubcategoryTiles:not([hidden]) > .menu-category-chip{display:inline-flex!important;flex:0 0 auto!important;width:max-content!important;max-width:78vw!important;white-space:nowrap!important;}
+
+
+/* ENJAZ 108.97.10: internal shop sections are a single isolated horizontal rail. */
+#shopPage #menuSubcategoryTiles:not([hidden]){
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch!important;justify-content:flex-start!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+ touch-action:pan-x!important;scrollbar-width:thin!important;
+}
+#shopPage #menuSubcategoryTiles>.menu-category-chip{
+ display:inline-flex!important;flex:0 0 auto!important;width:max-content!important;
+ max-width:78vw!important;white-space:nowrap!important;
+}
+#shopPage #menuSubcategoryTiles[hidden],
+#shopPage #menuSubcategoryTiles[aria-hidden="true"]{display:none!important;}
