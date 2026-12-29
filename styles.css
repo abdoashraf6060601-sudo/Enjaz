@@ -1121,3 +1121,10 @@ html[data-theme='dark'] .order-courier-contact{background:#302a25;border-color:#
  #menuRows .menu-confidence{font-size:11px;overflow-wrap:anywhere}
  #marketMenuRows .menu-row{grid-template-columns:minmax(0,1fr) 76px}
 }
+
+/* ENJAZ: keep shop categories on one horizontal row and style grouped headers for dark mode. */
+#shopPage #menuCategoryTiles,#shopPage #menuSubcategoryTiles{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-inline:contain!important;scrollbar-width:thin!important;direction:rtl!important}
+#shopPage #menuCategoryTiles>.menu-category-chip,#shopPage #menuSubcategoryTiles>.menu-category-chip{flex:0 0 auto!important;width:auto!important;max-width: min(78vw,220px)!important;white-space:nowrap!important}
+#shopPage #menuSubcategoryTiles[hidden]{display:none!important}
+html[data-theme='dark'] #shopPage .menu-all-group-title{background:#302a25!important;color:#f6eee8!important;border:1px solid #51443a!important}
+html[data-theme='dark'] #shopPage .menu-all-group-title small{color:#d7c9bf!important}
