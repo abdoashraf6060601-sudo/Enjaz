@@ -674,23 +674,22 @@ function resetShopSubcategoryStrip(shopId=''){
  sub.scrollLeft=0;
  sub.style.setProperty('display','none','important');
 }
-function openMenuMainCategory(parentName){
+function openMenuMainCategory(parentId){
  const shopId=String(window.currentShopId||''),sub=$('menuSubcategoryTiles');
  if(!shopId||!sub)return;
- // Clear the previous parent's rail before calculating the newly selected parent.
+ // Parent identity is its database ID, never its display name. This prevents
+ // children from being associated with a different parent when labels repeat
+ // or when the menu is refreshed while another shop is opening.
  resetShopSubcategoryStrip(shopId);
  const scoped=shopCategories.filter(c=>String(c.shop_id)===shopId);
- const parent=scoped.find(c=>!c.parent_id&&String(c.name)===String(parentName));
- const parentId=parent?String(parent.id):'';
- // A child belongs to this parent only when its stored parent_id matches exactly.
- // Do not infer children from product category text: legacy product labels can
- // otherwise resurrect another section's subcategories in the current view.
- const children=parentId?scoped.filter(c=>c.parent_id!=null&&String(c.parent_id)===parentId):[];
+ const parent=scoped.find(c=>!c.parent_id&&String(c.id)===String(parentId));
+ const exactParentId=parent?String(parent.id):'';
+ const children=exactParentId?scoped.filter(c=>c.parent_id!=null&&String(c.parent_id)===exactParentId):[];
  if(children.length){
   sub.innerHTML=children.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)).map(child=>{
    const childName=splitShopSection(child.name).child||child.name;
    const count=products.filter(p=>String(p.shop_id)===shopId&&String(p.category||'')===String(child.name)).length;
-   return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip menu-subcategory-chip" data-menu-subcategory-open="${esc(child.name)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`;
+   return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip menu-subcategory-chip" data-menu-subcategory-open="${esc(child.name)}" data-menu-subcategory-id="${esc(child.id)}" data-menu-parent-id="${esc(exactParentId)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`;
   }).join('');
   sub.hidden=false;
   sub.setAttribute('aria-hidden','false');
@@ -698,18 +697,20 @@ function openMenuMainCategory(parentName){
   enforceShopCategoryRail(sub,shopId,true);
   sub.scrollLeft=0;
   sub.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>b.onclick=()=>{
-   if(String(window.currentShopId)!==shopId||String(sub.dataset.shopId)!==shopId)return;
-   openMenuCategory(b.dataset.menuSubcategoryOpen);
+   if(String(window.currentShopId)!==shopId||String(sub.dataset.shopId)!==shopId||String(b.dataset.menuParentId)!==exactParentId)return;
+   const currentParent=shopCategories.find(c=>String(c.id)===String(b.dataset.menuParentId)&&String(c.shop_id)===shopId&&!c.parent_id);
+   const currentChild=shopCategories.find(c=>String(c.id)===String(b.dataset.menuSubcategoryId)&&String(c.shop_id)===shopId&&String(c.parent_id)===exactParentId);
+   if(currentParent&&currentChild)openMenuCategory(currentChild.name);
   });
  }
- openMenuCategory(parentName);
+ if(parent)openMenuCategory(parent.name);
  document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>{
-  const active=b.dataset.menuCategoryOpen===parentName;
+  const active=String(b.dataset.menuCategoryId)===exactParentId;
   b.classList.toggle('active',active);
   b.setAttribute('aria-selected',active?'true':'false');
  });
 }
-function restoreShopMenuSelection(category){if(!category||category==='__all__')return;const value=String(category),parts=splitShopSection(value),parent=parts.parent||value;if(parts.child)openMenuMainCategory(parent);else openMenuMainCategory(value);if(parts.child)openMenuCategory(value)}
+function restoreShopMenuSelection(category){if(!category||category==='__all__')return;const value=String(category),row=shopCategories.find(c=>String(c.shop_id)===String(window.currentShopId)&&String(c.name)===value),parentId=row?.parent_id||row?.id;if(parentId)openMenuMainCategory(parentId);if(row?.parent_id)openMenuCategory(value)}
 
 function customRequestStatusLabel(status){return ({pending:'بانتظار رد المحل',quoted:'تم إرسال السعر — في انتظار موافقتك',unavailable:'المنتج غير متوفر حاليًا',declined:'رفضت العرض',ordered:'تم إنشاء طلب التوصيل'})[status]||status||'—'}
 async function loadCustomerCustomProductRequests(shopId){const host=$('customerCustomProductRequests');if(!host)return;if(!user){host.innerHTML='<p class="hint">سجّل الدخول عشان تتابع طلبات المنتجات اللي أرسلتها للمحل.</p>';return}host.innerHTML='<p class="hint">جاري تحميل طلباتك…</p>';const {data,error}=await db.from('w_custom_product_requests').select('id,product_name,details,quantity,image_url,status,quoted_unit_price,merchant_note,created_at,quoted_at,order_id').eq('shop_id',shopId).eq('customer_id',user.id).order('created_at',{ascending:false}).limit(20);if(error){host.innerHTML=`<p class="hint">تعذر تحميل الطلبات: ${esc(error.message)}. تأكد من تشغيل تحديث قاعدة البيانات.</p>`;return}host.innerHTML=(data||[]).map(r=>`<article class="custom-request-card"><b>${esc(r.product_name)}</b><p>${esc(r.details||'بدون تفاصيل')} · الكمية: ${Number(r.quantity||1)}</p>${r.image_url?`<a href="${esc(r.image_url)}" target="_blank" rel="noopener noreferrer"><img src="${esc(r.image_url)}" alt="صورة المنتج المطلوب" loading="lazy"></a>`:''}<span class="custom-request-status">${esc(customRequestStatusLabel(r.status))}</span>${r.status==='quoted'?`<p><b>سعر القطعة: ${money(r.quoted_unit_price)}</b><br><b>إجمالي المنتجات: ${money(Number(r.quoted_unit_price)*Number(r.quantity))}</b></p>${r.merchant_note?`<p class="hint">رد المحل: ${esc(r.merchant_note)}</p>`:''}<div class="request-actions"><button class="primary" type="button" data-custom-request-order="${esc(r.id)}">موافق — اطلبه</button><button class="secondary" type="button" data-custom-request-decline="${esc(r.id)}">مش موافق</button></div>`:r.status==='ordered'?`<p class="hint">رقم الطلب: ${r.order_id?orderCode(r.order_id):'تم التسجيل'}</p>`:r.merchant_note?`<p class="hint">${esc(r.merchant_note)}</p>`:''}<small class="hint">${new Date(r.created_at).toLocaleString('ar-EG')}</small></article>`).join('')||'<p class="hint">لسه ما بعتش طلبات منتجات للمحل ده.</p>';host.querySelectorAll('[data-custom-request-order]').forEach(b=>b.onclick=()=>openCustomRequestOrder(b.dataset.customRequestOrder));host.querySelectorAll('[data-custom-request-decline]').forEach(b=>b.onclick=()=>declineCustomProductRequest(b.dataset.customRequestDecline))}
@@ -723,8 +724,8 @@ async function openShop(id){const openRequest=window.enjazOpenShopRequest=(Numbe
  if($('shopMenuSearch'))$('shopMenuSearch').value='';$('catalogTitle').innerHTML=`${shop.cover_image_url?`<img class="shop-cover-image" src="${esc(shop.cover_image_url)}" alt="غلاف ${esc(shop.name)}" loading="lazy">`:''}${esc(shop.name)}<small class="shop-details">${esc(shop.description||'')}${shop.address?' · '+esc(shop.address):''}${shop.phone?' · '+esc(shop.phone):''}</small>`;
  const shopOffersBox=$('shopOffersInShop');if(shopOffersBox){const relevant=shopOffers.filter(o=>o.shop_id===id);shopOffersBox.hidden=!relevant.length;shopOffersBox.innerHTML=relevant.map(o=>`<article class="offer-card shop-inline-offer">${o.image_url?`<img src="${esc(o.image_url)}" alt="" loading="lazy">`:''}<div class="offer-card-copy"><b>${esc(o.title||'عرض من المطعم')}</b><strong>${esc(offerDiscountText(o))}</strong>${o.description?`<p>${esc(o.description)}</p>`:''}</div></article>`).join('')}
  await Promise.all([shopSettingPromise,ensureShopSections(id,()=>openRequest===window.enjazOpenShopRequest&&String(window.currentShopId)===String(id))]);if(openRequest!==window.enjazOpenShopRequest||String(window.currentShopId)!==String(id))return;const requestPanel=document.querySelector('#shopPage .custom-product-request-panel');if(requestPanel)requestPanel.hidden=marketplaceShopRequestSettings[id]===false;ensureShopMenuPresentationStyles();window.shopFavoritesActive=false;const list=products.filter(p=>String(p.shop_id)===String(id)),saved=shopCategories.filter(c=>String(c.shop_id)===String(id)).sort((a,b)=>a.sort_order-b.sort_order),parents=saved.filter(c=>!c.parent_id&&(c.name!=='غير مصنف'||list.some(p=>(p.category||'غير مصنف')==='غير مصنف')));
- $('menuCategoryTiles').innerHTML=`<button type="button" role="tab" aria-selected="true" class="menu-category-chip active" data-menu-all>الكل <small>${list.length} صنف</small></button>`+parents.map(parent=>{const count=list.filter(p=>splitShopSection(p.category||'غير مصنف').parent===parent.name).length;return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-category-open="${esc(parent.name)}">${parent.image_url?`<img class="menu-category-image" src="${esc(parent.image_url)}" alt="" loading="lazy">`:''}<b>${esc(parent.name)}</b><small>${count} صنف</small></button>`}).join('');
- enforceShopCategoryRail($('menuCategoryTiles'),id);resetShopSubcategoryStrip(id);document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>b.onclick=()=>{if(String(window.currentShopId)!==String(id)||String($('menuCategoryTiles')?.dataset.shopId)!==String(id))return;openMenuMainCategory(b.dataset.menuCategoryOpen)});$('menuCategoryTiles')?.querySelector('[data-menu-all]')?.addEventListener('click',openMenuAllProducts);openMenuAllProducts();showPage('shopPage');loadCustomerCustomProductRequests(id)}
+ $('menuCategoryTiles').innerHTML=`<button type="button" role="tab" aria-selected="true" class="menu-category-chip active" data-menu-all>الكل <small>${list.length} صنف</small></button>`+parents.map(parent=>{const count=list.filter(p=>splitShopSection(p.category||'غير مصنف').parent===parent.name).length;return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-category-open="${esc(parent.name)}" data-menu-category-id="${esc(parent.id)}">${parent.image_url?`<img class="menu-category-image" src="${esc(parent.image_url)}" alt="" loading="lazy">`:''}<b>${esc(parent.name)}</b><small>${count} صنف</small></button>`}).join('');
+ enforceShopCategoryRail($('menuCategoryTiles'),id);resetShopSubcategoryStrip(id);document.querySelectorAll('#menuCategoryTiles [data-menu-category-open]').forEach(b=>b.onclick=()=>{if(String(window.currentShopId)!==String(id)||String($('menuCategoryTiles')?.dataset.shopId)!==String(id))return;openMenuMainCategory(b.dataset.menuCategoryId)});$('menuCategoryTiles')?.querySelector('[data-menu-all]')?.addEventListener('click',openMenuAllProducts);openMenuAllProducts();showPage('shopPage');loadCustomerCustomProductRequests(id)}
 function addCart(id,variantId=null,selectedOptions=[]){const p=products.find(x=>x.id===id);
 if(!p)return;
 const v=variantId?(productVariants.find(x=>x.id===variantId&&x.product_id===id)||(p.variants||[]).find(x=>x.id===variantId)):null;
