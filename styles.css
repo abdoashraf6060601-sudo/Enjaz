@@ -1167,3 +1167,16 @@ html[data-theme='dark'] #shopPage .menu-all-group-title{background:transparent!i
 }
 #shopPage #menuSubcategoryTiles[hidden],
 #shopPage #menuSubcategoryTiles[aria-hidden="true"]{display:none!important;}
+
+/* ENJAZ 108.97.11: admin child-section editor and isolated horizontal in-shop rail. */
+.section-child-add-row{align-items:end;margin-top:8px}
+.section-child-add-row select,.section-child-add-row input{min-width:0;margin:0}
+.section-manager-children{margin:6px 0 12px;padding-inline-start:14px;border-inline-start:3px solid var(--ej-orange,#f36b2b)}
+.section-manager-child{background:var(--ej-paper,#fff)!important;border-color:var(--ej-line,#eee4dc)!important}
+.section-manager-empty{margin:4px 10px 12px;font-size:12px}
+#shopPage #menuSubcategoryTiles:not([hidden]){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;direction:rtl!important;padding:7px 2px 12px!important;touch-action:pan-x!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;scrollbar-width:thin!important}
+#shopPage #menuSubcategoryTiles:not([hidden])>.menu-category-chip{display:inline-flex!important;flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;max-width:78vw!important;white-space:nowrap!important}
+#shopPage #menuSubcategoryTiles[hidden],#shopPage #menuSubcategoryTiles[aria-hidden="true"]{display:none!important}
+@media(max-width:620px){.section-child-add-row{grid-template-columns:1fr}.section-manager-children{padding-inline-start:8px}}
+.section-child-add-row{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto!important;gap:8px!important}
+@media(max-width:620px){.section-child-add-row{grid-template-columns:1fr!important}}
