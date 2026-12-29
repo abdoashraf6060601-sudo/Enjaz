@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-97-23-multi-shop-recommendations-notification-links';
+const VERSION = 'enjaz-v108-97-22-shop-products-button-fix';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
@@ -126,18 +126,20 @@ self.addEventListener('push', event => {
   const actionUrl = data.action_url || data.deep_link || data.url || payload.action_url || payload.deep_link || payload.url || '';
   const fallbackUrl = new URL('./', self.location.origin);
   if (orderId) fallbackUrl.searchParams.set('notification_order_id', String(orderId));
-  if (notificationId) fallbackUrl.searchParams.set('notification_id', String(notificationId));
-  const shopId = data.shop_id || payload.shop_id || null;
-  const productId = data.product_id || data.marketplace_product_id || payload.product_id || payload.marketplace_product_id || null;
-  const page = data.page || payload.page || null;
-  if (shopId) fallbackUrl.searchParams.set('notification_shop_id', String(shopId));
-  if (productId) fallbackUrl.searchParams.set('notification_product_id', String(productId));
-  if (page) fallbackUrl.searchParams.set('notification_page', String(page));
-  if (!orderId && !notificationId && !shopId && !productId && !page) {
+  else if (notificationId) fallbackUrl.searchParams.set('notification_id', String(notificationId));
+  else {
     fallbackUrl.searchParams.set('notification_title', String(data.title || 'إشعار من إنجاز').slice(0, 140));
     fallbackUrl.searchParams.set('notification_body', String(data.body || 'لديك إشعار جديد').slice(0, 500));
   }
-  const targetUrl = actionUrl ? new URL(String(actionUrl), self.location.origin).href : fallbackUrl.href;
+  let targetUrl = fallbackUrl;
+  if (actionUrl) {
+    try {
+      const parsedTarget = new URL(String(actionUrl), self.location.origin);
+      if (parsedTarget.protocol === 'https:' || parsedTarget.protocol === 'http:') targetUrl = parsedTarget;
+    } catch (_) { /* Keep the app fallback URL for malformed targets. */ }
+  }
+  if (orderId) targetUrl.searchParams.set('notification_order_id', String(orderId));
+  targetUrl = targetUrl.href;
   event.waitUntil(self.registration.showNotification(data.title || 'إنجاز', {
     body: data.body || 'لديك إشعار جديد',
     icon: data.icon || './icon-192.png',
@@ -150,13 +152,13 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || './', self.location.origin).href;
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async clients => {
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const client of clients) {
-      if ('focus' in client) {
-        await client.navigate(target);
-        return client.focus();
+      if ('focus' in client && 'navigate' in client) {
+        try { await client.navigate(target); await client.focus(); return; } catch (error) { /* Open a fresh app window below. */ }
       }
     }
     return self.clients.openWindow(target);
-  }));
+  })());
 });
