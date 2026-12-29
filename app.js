@@ -172,11 +172,10 @@ function renderSectionManager(containerId,shopId,merchantOnly=false,rowsOverride
  const host=$(containerId);if(!host)return;
  const rows=shopCategories.filter(x=>String(x.shop_id)===String(shopId)).sort((a,b)=>a.sort_order-b.sort_order),productRows=rowsOverride||((window._allProducts||products).filter(p=>p.shop_id===shopId));
  const parents=rows.filter(r=>!r.parent_id&&r.name!=='غير مصنف');
- const rowHtml=(r,i,lastIndex)=>{const count=productRows.filter(p=>splitShopSection(p.category||'غير مصنف').parent===r.name).length;return `<div class="admin-row section-manager-row"><div class="meta"><b>${esc(r.name)}</b><small>${count} صنف · قسم رئيسي</small></div><input type="text" maxlength="80" value="${esc(r.name)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم ${esc(r.name)}"><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حفظ الاسم</button><label class="section-image-edit">صورة القسم<input type="file" accept="image/jpeg,image/png,image/webp" data-section-image-file="${esc(r.id)}"></label><button type="button" class="secondary" data-section-image-save="${esc(r.id)}" data-shop-id="${esc(shopId)}">رفع / تغيير الصورة</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===lastIndex?'disabled':''}>↓</button><button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button></div>`};
- const childHtml=(r,i,siblings)=>{const label=splitShopSection(r.name).child||r.name,count=productRows.filter(p=>String(p.shop_id)===String(shopId)&&String(p.category||'')===String(r.name)).length;return `<div class="admin-row section-manager-row section-manager-child"><div class="meta"><b>↳ ${esc(label)}</b><small>${count} صنف · قسم داخلي</small></div><input type="text" maxlength="80" value="${esc(label)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم القسم الداخلي ${esc(label)}"><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حفظ الاسم</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===siblings.length-1?'disabled':''}>↓</button><button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button></div>`};
+ const rowHtml=(r,i,lastIndex)=>{const count=productRows.filter(p=>splitShopSection(p.category||'غير مصنف').parent===r.name).length;return `<div class="admin-row section-manager-row"><div class="meta"><b>${esc(r.name)}</b><small>${count} صنف · قسم</small></div><input type="text" maxlength="80" value="${esc(r.name)}" data-section-rename="${esc(r.id)}" aria-label="تعديل اسم ${esc(r.name)}"><button type="button" class="secondary" data-section-action="rename" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حفظ الاسم</button><label class="section-image-edit">صورة القسم<input type="file" accept="image/jpeg,image/png,image/webp" data-section-image-file="${esc(r.id)}"></label><button type="button" class="secondary" data-section-image-save="${esc(r.id)}" data-shop-id="${esc(shopId)}">رفع / تغيير الصورة</button><button type="button" class="secondary" data-section-action="up" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===0?'disabled':''}>↑</button><button type="button" class="secondary" data-section-action="down" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}" ${i===lastIndex?'disabled':''}>↓</button><button type="button" class="danger" data-section-action="delete" data-section-id="${esc(r.id)}" data-shop-id="${esc(shopId)}">حذف</button></div>`};
  const unclassified=rows.find(r=>r.name==='غير مصنف');
  const parentOptions=parents.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
- host.innerHTML=`<div class="section-add-tools"><div class="two section-add-row"><input type="text" maxlength="80" data-section-new placeholder="اسم القسم الرئيسي الجديد"><button type="button" class="primary" data-section-action="add" data-shop-id="${esc(shopId)}">＋ إضافة قسم رئيسي</button></div><div class="two section-add-row section-child-add-row"><select data-section-parent aria-label="اختر القسم الرئيسي للقسم الداخلي" ${parents.length?'':'disabled'}><option value="">اختار القسم الرئيسي</option>${parentOptions}</select><input type="text" maxlength="80" data-section-child-new placeholder="اسم القسم الداخلي الجديد" ${parents.length?'':'disabled'}><button type="button" class="primary" data-section-action="add-child" data-shop-id="${esc(shopId)}" ${parents.length?'':'disabled'}>＋ إضافة قسم داخلي</button></div></div>${parents.map((r,i)=>{const children=rows.filter(x=>String(x.parent_id)===String(r.id));return `<section class="section-manager-group">${rowHtml(r,i,parents.length-1)}${children.length?`<div class="section-manager-children">${children.map((child,index)=>childHtml(child,index,children)).join('')}</div>`:'<p class="hint section-manager-empty">لا توجد أقسام داخلية لهذا القسم.</p>'}</section>`}).join('')}${unclassified?`<p class="hint">الأصناف غير المصنفة: ${productRows.filter(p=>(p.category||'غير مصنف')==='غير مصنف').length}</p>`:''}<p class="hint">الأقسام هنا خاصة بهذا المحل فقط، وكل قسم داخلي مرتبط بالقسم الرئيسي المختار ولا يظهر في محل أو قسم آخر.</p>`;
+ host.innerHTML=`<div class="section-add-tools"><div class="two section-add-row"><input type="text" maxlength="80" data-section-new placeholder="اسم القسم الرئيسي الجديد"><button type="button" class="primary" data-section-action="add" data-shop-id="${esc(shopId)}">＋ إضافة قسم رئيسي</button></div><div class="section-add-child-row"><label>إضافة قسم فرعي داخل قسم رئيسي محدد<select data-section-parent><option value="">اختار القسم الرئيسي</option>${parentOptions}</select></label><div class="two"><input type="text" maxlength="80" data-section-child-new placeholder="اسم القسم الفرعي"><button type="button" class="secondary" data-section-action="add-child" data-shop-id="${esc(shopId)}">＋ إضافة قسم فرعي</button></div><p class="hint">القسم الفرعي هيتربط بالقسم الرئيسي اللي تختاره هنا فقط.</p></div></div>${parents.map((r,i)=>{const children=rows.filter(x=>String(x.parent_id)===String(r.id));return `${rowHtml(r,i,parents.length-1)}<div class="section-manager-child-list"><b>الأقسام الداخلية التابعة لـ ${esc(r.name)}:</b> ${children.length?children.map(x=>`<span class="section-manager-child-chip">${esc(splitShopSection(x.name).child||x.name)}</span>`).join(''):'<span class="hint">لا توجد أقسام داخلية</span>'}</div>`}).join('')}${unclassified?`<p class="hint">الأصناف غير المصنفة: ${productRows.filter(p=>(p.category||'غير مصنف')==='غير مصنف').length}</p>`:''}<p class="hint">الأقسام هنا خاصة بهذا المحل فقط، ولا تظهر في المخابز أو الصيدليات أو أي محل آخر.</p>`;
  host.dataset.shopId=shopId;host.dataset.merchantOnly=merchantOnly?'1':'0';
  host.querySelectorAll('[data-section-image-save]').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.sectionImageSave,file=host.querySelector(`[data-section-image-file="${CSS.escape(id)}"]`)?.files?.[0];if(!file)return toast('اختار صورة للقسم الأول.');if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>5*1024*1024)return toast('الصورة لازم تكون JPG أو PNG أو WebP وبحد أقصى 5 ميجابايت.');try{const image_url=await uploadImage(file,`shop-categories/${shopId}`);const {error}=await db.from('w_shop_categories').update({image_url}).eq('id',id).eq('shop_id',shopId);if(error)throw error;const row=shopCategories.find(x=>x.id===id);if(row)row.image_url=image_url;toast('تم حفظ صورة القسم.');if(window.currentShopId===shopId)openShop(shopId)}catch(e){toast('تعذر رفع صورة القسم: '+(e.message||''))}});
 }
@@ -206,12 +205,27 @@ async function manageShopSection(action,shopId,sectionId,merchantOnly=false){
   const {error:first}=await db.from('w_shop_categories').update({sort_order:other.sort_order}).eq('id',sectionId).eq('shop_id',shopId);if(first)return toast('تعذر تغيير ترتيب القسم: '+first.message);
   const {error:second}=await db.from('w_shop_categories').update({sort_order:section.sort_order}).eq('id',other.id).eq('shop_id',shopId);if(second)return toast('تعذر استكمال ترتيب الأقسام: '+second.message);
  }else if(action==='add'||action==='add-child'){
-  const isChild=action==='add-child',parentId=String(host?.querySelector('[data-section-parent]')?.value||''),parent=all.find(x=>String(x.id)===parentId&&String(x.shop_id)===String(shopId)&&!x.parent_id);
+  const isChild=action==='add-child',parentId=host?.querySelector('[data-section-parent]')?.value||'';
   const raw=isChild?host?.querySelector('[data-section-child-new]')?.value:host?.querySelector('[data-section-new]')?.value,clean=String(raw||'').trim().replaceAll(SECTION_PATH_SEP,' ').slice(0,80);
-  if(!clean)return toast(isChild?'اكتب اسم القسم الداخلي.':'اكتب اسم القسم الرئيسي.');if(isChild&&!parent)return toast('اختار قسمًا رئيسيًا صحيحًا من نفس المحل.');
-  const name=isChild?shopSectionPath(parent.name,clean):clean;if(all.some(x=>x.name.toLocaleLowerCase('ar')===name.toLocaleLowerCase('ar')))return toast('القسم موجود بالفعل في هذا المحل.');
-  const max=Math.max(-1,...all.map(x=>Number(x.sort_order)||0));const payload={shop_id:shopId,name,parent_id:isChild?parent.id:null,sort_order:max+1};
-  const {error}=await db.from('w_shop_categories').insert(payload);if(error)return toast('تعذر إضافة القسم: '+error.message);
+  if(!clean)return toast(isChild?'اكتب اسم القسم الفرعي.':'اكتب اسم القسم الرئيسي.');
+  let parent=null;
+  if(isChild){
+   if(!parentId)return toast('اختار القسم الرئيسي اللي هتضيف جواه القسم الفرعي.');
+   const {data:parentRow,error:parentError}=await db.from('w_shop_categories').select('id,name,parent_id,shop_id').eq('id',parentId).eq('shop_id',shopId).is('parent_id',null).maybeSingle();
+   if(parentError)return toast('تعذر التحقق من القسم الرئيسي: '+parentError.message);
+   if(!parentRow)return toast('القسم الرئيسي المحدد غير صحيح أو لا يتبع هذا المحل.');
+   parent=parentRow;
+  }
+  const name=isChild?shopSectionPath(parent.name,clean):clean;
+  const duplicateQuery=db.from('w_shop_categories').select('id').eq('shop_id',shopId).eq('name',name).limit(1);
+  const {data:duplicates,error:duplicateError}=await duplicateQuery;
+  if(duplicateError)return toast('تعذر التحقق من تكرار القسم: '+duplicateError.message);
+  if((duplicates||[]).length)return toast('القسم موجود بالفعل داخل هذا المحل.');
+  const max=Math.max(-1,...all.map(x=>Number(x.sort_order)||0));
+  const payload={shop_id:shopId,name,parent_id:isChild?parent.id:null,sort_order:max+1};
+  const {data:inserted,error}=await db.from('w_shop_categories').insert(payload).select('id,name,parent_id,shop_id').single();
+  if(error)return toast('تعذر إضافة القسم: '+error.message);
+  if(isChild&&(String(inserted?.parent_id)!==String(parent.id)||String(inserted?.shop_id)!==String(shopId)))return toast('تم الحفظ لكن تعذر تأكيد ارتباط القسم الرئيسي؛ راجع بيانات القسم قبل استخدامه.');
  }else if(action==='rename'&&section){
   if(section.name==='غير مصنف')return toast('قسم «غير مصنف» ثابت ولا يمكن تغيير اسمه.');
   const oldLabel=section.parent_id?(splitShopSection(section.name).child||section.name):section.name,raw=host?.querySelector(`[data-section-rename="${CSS.escape(sectionId)}"]`)?.value||'',clean=raw.trim().replaceAll(SECTION_PATH_SEP,' ').slice(0,80);if(!clean)return toast('اسم القسم مطلوب.');if(clean===oldLabel)return toast('الاسم لم يتغير.');
@@ -649,38 +663,39 @@ function openMenuAllProducts(){const input=$('shopMenuSearch');if(input)input.va
 function openMenuCategory(category){const input=$('shopMenuSearch');if(input)input.value='';window.shopFavoritesActive=false;window.currentMenuCategory=category;const list=products.filter(p=>String(p.shop_id)===String(window.currentShopId)&&(String(p.category||'غير مصنف')===String(category)||(!String(category).includes(SECTION_PATH_SEP)&&splitShopSection(p.category||'غير مصنف').parent===category)));if($('menuCategoryTitle'))$('menuCategoryTitle').textContent=category.replace(SECTION_PATH_SEP,' / ');$('menuCategoryProducts').innerHTML=list.map(shopMenuProductCard).join('')||'<p class="muted">لا توجد أصناف في هذا القسم حاليًا.</p>';bindMenuAddButtons($('menuCategoryProducts'));
  const scopedShopCategories=shopCategories.filter(c=>String(c.shop_id)===String(window.currentShopId));const selectedRow=scopedShopCategories.find(c=>c.name===category),parentRow=selectedRow?.parent_id?scopedShopCategories.find(c=>c.id===selectedRow.parent_id):selectedRow;const parentName=parentRow?.name||splitShopSection(category).parent;
  document.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>{const selected=b.dataset.menuSubcategoryOpen===category;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});document.querySelectorAll('[data-menu-category-open]').forEach(b=>{const selected=b.dataset.menuCategoryOpen===parentName;b.classList.toggle('active',selected);b.setAttribute('aria-selected',selected?'true':'false')});const fav=$('menuCategoryTiles')?.querySelector('[data-menu-favorites]');if(fav){fav.classList.remove('active');fav.setAttribute('aria-selected','false')}showPage('shopPage')}
-function enforceShopCategoryRail(rail,shopId){if(!rail)return;rail.dataset.shopId=String(shopId||'');rail.style.setProperty('display','flex','important');rail.style.setProperty('flex-direction','row','important');rail.style.setProperty('flex-wrap','nowrap','important');rail.style.setProperty('align-items','stretch','important');rail.style.setProperty('justify-content','flex-start','important');rail.style.setProperty('width','100%','important');rail.style.setProperty('max-width','100%','important');rail.style.setProperty('min-width','0','important');rail.style.setProperty('overflow-x','auto','important');rail.style.setProperty('overflow-y','hidden','important');rail.style.setProperty('white-space','nowrap','important');rail.style.setProperty('-webkit-overflow-scrolling','touch','important');rail.style.setProperty('overscroll-behavior-inline','contain','important');rail.style.setProperty('touch-action','pan-x pan-y','important');rail.querySelectorAll(':scope > .menu-category-chip').forEach(chip=>{chip.style.setProperty('display','inline-flex','important');chip.style.setProperty('flex','0 0 auto','important');chip.style.setProperty('width','max-content','important');chip.style.setProperty('max-width','78vw','important');chip.style.setProperty('white-space','nowrap','important')})}
-function resetShopSubcategoryStrip(shopId=''){const sub=$('menuSubcategoryTiles');if(!sub)return;sub.replaceChildren();sub.hidden=true;sub.dataset.shopId=String(shopId||'');sub.setAttribute('aria-hidden','true');sub.scrollLeft=0;sub.style.display='none'}
+function enforceShopCategoryRail(rail,shopId,isSubcategory=false){if(!rail)return;rail.dataset.shopId=String(shopId||'');rail.classList.toggle('subcategory-strip',!!isSubcategory);rail.style.setProperty('display','flex','important');rail.style.setProperty('flex-direction','row','important');rail.style.setProperty('flex-wrap','nowrap','important');rail.style.setProperty('align-items',isSubcategory?'center':'stretch','important');rail.style.setProperty('justify-content','flex-start','important');rail.style.setProperty('gap',isSubcategory?'8px':'9px','important');rail.style.setProperty('width','100%','important');rail.style.setProperty('max-width','100%','important');rail.style.setProperty('min-width','0','important');rail.style.setProperty('overflow-x','auto','important');rail.style.setProperty('overflow-y','hidden','important');rail.style.setProperty('white-space','nowrap','important');rail.style.setProperty('direction','rtl','important');rail.style.setProperty('-webkit-overflow-scrolling','touch','important');rail.style.setProperty('overscroll-behavior-x','contain','important');rail.style.setProperty('touch-action','pan-x','important');rail.querySelectorAll(':scope > .menu-category-chip').forEach(chip=>{chip.style.setProperty('display','inline-flex','important');chip.style.setProperty('flex','0 0 auto','important');chip.style.setProperty('flex-direction',isSubcategory?'row':'column','important');chip.style.setProperty('align-items','center','important');chip.style.setProperty('justify-content','center','important');chip.style.setProperty('gap',isSubcategory?'7px':'5px','important');chip.style.setProperty('width','max-content','important');chip.style.setProperty('min-width',isSubcategory?'max-content':'0','important');chip.style.setProperty('max-width','78vw','important');chip.style.setProperty('min-height',isSubcategory?'40px':'0','important');chip.style.setProperty('padding',isSubcategory?'8px 15px':'','important');chip.style.setProperty('border-radius',isSubcategory?'999px':'','important');chip.style.setProperty('white-space','nowrap','important');chip.style.setProperty('box-shadow','none','important')})}
+function resetShopSubcategoryStrip(shopId=''){
+ const sub=$('menuSubcategoryTiles');
+ if(!sub)return;
+ sub.replaceChildren();
+ sub.dataset.shopId=String(shopId||'');
+ sub.hidden=true;
+ sub.setAttribute('aria-hidden','true');
+ sub.scrollLeft=0;
+ sub.style.setProperty('display','none','important');
+}
 function openMenuMainCategory(parentName){
  const shopId=String(window.currentShopId||''),sub=$('menuSubcategoryTiles');
  if(!shopId||!sub)return;
+ // Clear the previous parent's rail before calculating the newly selected parent.
+ resetShopSubcategoryStrip(shopId);
  const scoped=shopCategories.filter(c=>String(c.shop_id)===shopId);
  const parent=scoped.find(c=>!c.parent_id&&String(c.name)===String(parentName));
  const parentId=parent?String(parent.id):'';
- const childMap=new Map();
- // Only child rows whose parent_id points to the selected parent in this shop.
- if(parentId)scoped.filter(c=>c.parent_id!=null&&String(c.parent_id)===parentId)
-  .forEach(child=>childMap.set(String(child.name),child));
- // Product-derived categories are also scoped to this exact shop AND parent.
- products.filter(p=>String(p.shop_id)===shopId).forEach(p=>{
-  const parts=splitShopSection(p.category||'غير مصنف');
-  if(String(parts.parent||'')!==String(parentName)||!parts.child)return;
-  const path=shopSectionPath(parentName,parts.child);
-  if(!childMap.has(path))childMap.set(path,{name:path,parent_id:parentId||null,shop_id:shopId});
- });
- const children=[...childMap.values()];
- sub.replaceChildren();
- sub.dataset.shopId=shopId;
- sub.style.display=children.length?'flex':'none';
- sub.hidden=!children.length;
- sub.setAttribute('aria-hidden',String(!children.length));
+ // A child belongs to this parent only when its stored parent_id matches exactly.
+ // Do not infer children from product category text: legacy product labels can
+ // otherwise resurrect another section's subcategories in the current view.
+ const children=parentId?scoped.filter(c=>c.parent_id!=null&&String(c.parent_id)===parentId):[];
  if(children.length){
-  sub.innerHTML=children.map(child=>{
+  sub.innerHTML=children.sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0)).map(child=>{
    const childName=splitShopSection(child.name).child||child.name;
    const count=products.filter(p=>String(p.shop_id)===shopId&&String(p.category||'')===String(child.name)).length;
-   return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip" data-menu-subcategory-open="${esc(child.name)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`;
+   return `<button type="button" role="tab" aria-selected="false" class="menu-category-chip menu-subcategory-chip" data-menu-subcategory-open="${esc(child.name)}"><b>${esc(childName)}</b><small>${count} صنف</small></button>`;
   }).join('');
-  enforceShopCategoryRail(sub,shopId);
+  sub.hidden=false;
+  sub.setAttribute('aria-hidden','false');
+  sub.style.removeProperty('display');
+  enforceShopCategoryRail(sub,shopId,true);
   sub.scrollLeft=0;
   sub.querySelectorAll('[data-menu-subcategory-open]').forEach(b=>b.onclick=()=>{
    if(String(window.currentShopId)!==shopId||String(sub.dataset.shopId)!==shopId)return;
