@@ -1423,3 +1423,21 @@ html[data-theme='dark'] #categoryPage #categoryTitle,html[data-theme='dark'] #sh
 #homePage>#homeOffersWrap .home-offer-image{height:175px!important}
 #homePage>#shops:not([hidden]){margin-top:0!important}
 @media(max-width:390px){#appHeader{min-height:280px!important}.brand{font-size:25px!important}#appHeader .brand-mark{width:56px!important;height:56px!important}#appHeader #themeToggle,#appHeader #langToggle{width:41px!important;height:41px!important;min-width:41px!important;top:16px!important}#appHeader #themeToggle{left:61px!important}#homePage>#categories .home-category-card{min-height:116px!important}#homePage>#categories .home-category-card img{height:66px!important}}
+
+
+/* Hard page isolation: only the active application screen can occupy layout space */
+#appMain>.page{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#appMain>.page.active:not([hidden]){display:block!important;visibility:visible!important;pointer-events:auto!important}
+#appMain>.page[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#appMain>.page.active[hidden]{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#appHeader .enjaz-notify-wrap{position:absolute!important;left:122px!important;top:18px!important;margin:0!important;z-index:4!important}
+#appHeader .enjaz-bell{width:47px!important;height:47px!important;padding:0!important;border-radius:14px!important;background:#ffffff1a!important;border:1px solid #ffffff4a!important;color:#fff!important}
+/* Reference proportions: logo right, real controls left, location and slogan centered */
+#appHeader .top{direction:rtl!important;justify-content:flex-start!important}
+#appHeader .brand-lockup{margin-inline-start:auto!important}
+#appHeader #themeToggle{left:68px!important}.home-language-toggle#langToggle{left:14px!important}
+#homePage{background:#f7f8fa!important}
+#homePage>.search{margin:2px 0 16px!important}
+#homePage>#categories{margin-bottom:18px!important}
+#homePage>#homeOffersWrap{margin-top:4px!important}
+#homePage>.custom-order-cta{margin-top:3px!important}

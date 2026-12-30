@@ -329,7 +329,7 @@ const incoming=$(id);document.querySelectorAll('.page').forEach(page=>{const act
 document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 $('appHeader').hidden=id!=='homePage';
 if($('adminPanel'))$('adminPanel').hidden=profile?.role!=='admin'||id!=='homePage';
-if(id==='checkoutPage'){renderCheckoutZoneOptions();}try{const nextHash='#'+encodeURIComponent(id);if(location.hash!==nextHash)history.replaceState(history.state,'',location.pathname+location.search+nextHash)}catch(_){}window.scrollTo({top:0,behavior:'instant'});
+if(id==='checkoutPage'){renderCheckoutZoneOptions();}try{const nextHash='#'+encodeURIComponent(id);if(location.hash!==nextHash)history.replaceState(history.state,'',location.pathname+location.search+nextHash)}catch(_){}window.scrollTo({top:0,left:0,behavior:'auto'});document.documentElement.scrollTop=0;document.body.scrollTop=0;
 if(!options.restore)saveEnjazSessionState(0)}
 async function uploadImage(file,folder){if(!file)return null;
 if(!file.type.startsWith('image/'))throw new Error('الملف المختار ليس صورة. اختار JPG أو PNG أو WebP.');
