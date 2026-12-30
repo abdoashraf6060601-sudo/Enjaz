@@ -411,11 +411,13 @@ root.querySelectorAll('[data-share-shop]').forEach(b=>b.onclick=()=>shareShopLin
 function normalizeHomeSearch(value){return String(value||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[\sـ]+/g,' ').trim()}
 function homeSearchMatches(values,terms){const haystack=normalizeHomeSearch(values.map(v=>String(v||'')).join(' '));return terms.every(term=>haystack.includes(term))}
 function renderShops(){const raw=$('search')?.value||'',q=normalizeHomeSearch(raw),terms=q.split(' ').filter(Boolean);
-// Live shop matches are shown directly below the home search field.
-const rows=shops.filter(x=>terms.length?homeSearchMatches([x.name],terms):(active==='الكل'||x.category===active));
-const searchResults=$('homeShopSearchResults'),shopList=$('shops');
+// Keep the home shortlist compact: at most six shops. Search results remain complete.
+const matchingRows=shops.filter(x=>terms.length?homeSearchMatches([x.name],terms):(active==='الكل'||x.category===active));
+const rows=terms.length?matchingRows:matchingRows.slice(0,6);
+const searchResults=$('homeShopSearchResults'),shopList=$('shops'),shopHeading=shopList?.previousElementSibling;
 if(searchResults){searchResults.hidden=!terms.length;searchResults.innerHTML=terms.length?(rows.map(shopCard).join('')||'<p class="muted">لا توجد محلات مطابقة للبحث.</p>'):'';if(terms.length){bindShopButtons(searchResults);refreshShopCardStatuses(searchResults,rows)}}
-if(shopList){shopList.hidden=true;shopList.innerHTML=''}
+if(shopList){shopList.hidden=!!terms.length;shopList.innerHTML=!terms.length?(rows.map(shopCard).join('')||'<p class="muted">لا توجد محلات متاحة حاليًا.</p>'):'';if(!terms.length){bindShopButtons(shopList);refreshShopCardStatuses(shopList,rows)}}
+if(shopHeading)shopHeading.hidden=!!terms.length||!rows.length;
 const resultBox=$('productSearchResults');if(resultBox){resultBox.innerHTML='';resultBox.hidden=true}}
 
 let categoryCatalogProducts=[];

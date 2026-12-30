@@ -1370,3 +1370,332 @@ html[data-theme='dark'] .admin-nav-search input{background:#302a25;color:#f7eee7
 #merchantPanel>.enjaz-quick-group>label,#merchantPanel>.enjaz-quick-group>.two,#merchantPanel>.enjaz-quick-group>button{margin-inline:12px;width:calc(100% - 24px)}
 #merchantPanel>.enjaz-quick-group>.two{margin-top:8px}
 #merchantPanel>.enjaz-quick-group>button{margin-top:8px}
+
+
+/* ENJAZ 108.97.61 — complete visual system refresh (behavior and product cards preserved) */
+:root{
+ --ej-orange:#f36b2b;--ej-orange-deep:#df571c;--ej-orange-soft:#fff0e6;
+ --ej-bg:#f7f7f8;--ej-paper:#fff;--ej-ink:#252a31;--ej-muted:#7d8792;
+ --ej-line:#e9edf1;--ej-shadow:0 10px 30px rgba(26,39,52,.065);--ej-radius:20px;
+}
+html,body{background:var(--ej-bg)!important;color:var(--ej-ink)!important}
+body{background-image:radial-gradient(ellipse at 92% 0%,rgba(243,107,43,.09),transparent 30%),linear-gradient(180deg,#fbfbfc 0%,#f4f6f8 100%)!important}
+#appHeader{position:relative;overflow:hidden;background:linear-gradient(118deg,#202b36 0%,#2a3541 62%,#3a4148 100%)!important;border-radius:0 0 28px 28px!important;padding:17px max(16px,calc((100% - 1080px)/2)) 23px!important;box-shadow:0 12px 34px rgba(22,34,46,.15)!important}
+#appHeader:before{width:260px;height:260px;inset-inline-start:-95px;top:-165px;background:radial-gradient(circle,rgba(243,107,43,.36),transparent 68%)}
+#appHeader:after{width:180px;height:180px;inset-inline-end:-95px;top:38px;border:1px solid #ffffff18;box-shadow:0 0 0 24px #ffffff08,0 0 0 48px #ffffff05}
+#appHeader .top{position:relative;z-index:1;display:flex;align-items:center;gap:9px}
+#appHeader .brand-lockup{gap:10px}
+#appHeader .brand-mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#ff8a4c,#e9561c);padding:7px;box-shadow:0 7px 18px #0003}
+#appHeader .brand{font-size:25px;line-height:1.1;font-weight:950}
+#appHeader .brand-copy small{font-size:10px;letter-spacing:3px;color:#ffc39f}
+#appHeader .theme-toggle,#appHeader .home-language-toggle{min-height:40px;border-radius:13px!important;background:#ffffff12!important;border:1px solid #ffffff25!important;color:#fff!important;box-shadow:none!important}
+#appHeader .home-location{display:inline-flex;align-items:center;gap:6px;margin-top:14px;background:#ffffff12;border:1px solid #ffffff20;border-radius:999px;padding:7px 12px;color:#ffe0ce;font-size:12px;font-weight:800}
+#appHeader h1{font-size:clamp(22px,4vw,30px);font-weight:950;line-height:1.35;letter-spacing:-.6px;margin:12px 0 4px;max-width:720px}
+#appHeader>p{font-size:13px;color:#d8dfe5;line-height:1.8;margin:0}
+main{max-width:1080px!important;padding:0 17px!important;margin:18px auto 100px!important}
+.page{min-height:50vh}
+/* Homepage hero */
+.enjaz-home-showcase{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:176px;margin:2px 0 17px;padding:20px 22px;border-radius:23px;background:linear-gradient(105deg,#ed5b20 0%,#f47736 55%,#f89a61 100%);box-shadow:0 14px 32px rgba(217,78,22,.18);color:#fff}
+.enjaz-home-showcase:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,rgba(238,91,29,.05) 0%,rgba(238,91,29,.08) 34%,rgba(210,67,17,.92) 62%,#c94b18 100%)}
+.enjaz-home-showcase-art{position:absolute;z-index:-2;inset:0 auto 0 0;width:52%;background:url('delivery-hero.jpg') left center/auto 100% no-repeat;opacity:.96}
+.enjaz-home-showcase-copy{max-width:59%;margin-inline-start:auto;position:relative}
+.enjaz-home-kicker{display:inline-flex;padding:5px 10px;border:1px solid #ffffff45;background:#ffffff18;border-radius:99px;font-size:11px;font-weight:850;color:#fff4ec}
+.enjaz-home-showcase h2{font-size:clamp(19px,3vw,25px)!important;font-weight:950!important;line-height:1.35;margin:9px 0 5px!important;color:#fff!important;display:block!important}
+.enjaz-home-showcase h2:after{display:none!important}
+.enjaz-home-showcase p{font-size:12px;line-height:1.8;color:#fff0e8;margin:0 0 10px}
+.enjaz-home-points{display:flex;flex-wrap:wrap;gap:6px}
+.enjaz-home-points span{font-size:10px;font-weight:800;padding:5px 8px;border-radius:99px;background:#ffffff20;border:1px solid #ffffff30;color:#fff}
+#homePage>h2,.page>h2,main>h2{font-size:18px!important;font-weight:950!important;letter-spacing:-.25px;color:var(--ej-ink)!important;margin:21px 0 12px!important;display:flex;align-items:center;gap:9px}
+#homePage>h2:after,.page>h2:after,main>h2:after{content:"";height:19px;width:4px;border-radius:8px;background:var(--ej-orange);order:-1}
+.home-search{margin:0 0 17px!important}
+.home-search input,.search input{min-height:51px!important;border-radius:15px!important;padding-inline:17px!important;background:#fff!important;border:1px solid #e8ebef!important;box-shadow:0 7px 20px rgba(28,41,55,.055)!important;font-size:14px}
+#categories{gap:9px!important;padding:3px 1px 11px!important;scrollbar-width:none;overscroll-behavior-inline:contain}
+#categories::-webkit-scrollbar{display:none}
+#categories button{min-height:76px;min-width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;white-space:nowrap;border:1px solid #e9edf1!important;border-radius:17px!important;background:#fff!important;color:#4e5964!important;padding:10px 13px!important;font-size:12px!important;font-weight:850!important;box-shadow:0 5px 15px rgba(25,40,54,.045)!important}
+#categories button.active{background:#fff0e6!important;color:#d94e16!important;border-color:#ffd4bd!important;box-shadow:0 7px 17px rgba(217,78,22,.10)!important}
+#homeOffersWrap{margin:4px 0 16px}
+#homeOffersWrap .home-offer-card{border-radius:18px!important;overflow:hidden;box-shadow:0 8px 22px rgba(25,40,54,.09)!important}
+#homeCustomServicesSection{margin:15px 0 18px!important;padding:16px!important;border:1px solid #e9edf1!important;border-radius:21px!important;background:linear-gradient(145deg,#fff 0%,#fffaf7 100%)!important;box-shadow:var(--ej-shadow)!important}
+#homeCustomServicesSection .custom-order-heading b{font-size:17px;font-weight:950;color:#27313a}
+#homeCustomServicesSection .custom-order-heading p{font-size:12px;margin-top:3px}
+#homeCustomServicesSection .custom-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#homeCustomServicesSection .custom-service-tile{position:relative;min-height:116px!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:13px 11px!important;text-align:right;border:1px solid #f1e4dc!important;border-radius:16px!important;background:#fff!important;box-shadow:0 5px 16px rgba(38,47,56,.045)!important;color:#333b43!important}
+#homeCustomServicesSection .custom-service-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#fff0e6;font-size:20px}
+#homeCustomServicesSection .custom-service-tile b{font-size:12px;font-weight:900}
+#homeCustomServicesSection .custom-service-tile small{font-size:10px;line-height:1.55;color:#7d8792;text-align:right}
+#homeCustomServicesSection .custom-service-arrow{position:absolute;left:10px;bottom:9px;color:var(--ej-orange);font-weight:900}
+/* General customer pages */
+.page>.panel,.page>section.panel{border:1px solid #e9edf1!important;border-radius:21px!important;box-shadow:var(--ej-shadow)!important}
+#categoryPage .category-heading-row{margin:3px 0 12px}
+#categoryPage .shops{margin-top:12px}
+.shop{border:1px solid #e9edf1!important;border-radius:18px!important;box-shadow:0 7px 22px rgba(26,39,52,.055)!important}
+.shop>img{border-radius:14px!important}
+.back-btn{margin:0 0 12px!important}
+#cartPage .panel,#checkoutPage .panel,#ordersPage .panel,#accountPage .panel{border-radius:21px!important}
+#cartPage #goCheckout,#checkoutPage .checkout-confirm-button{min-height:51px!important;border-radius:15px!important}
+#accountPage .account-menu button{border:1px solid #edf0f3!important;background:#fff!important;border-radius:14px!important;padding:11px 13px!important}
+/* Keep existing product cards and their layout untouched. */
+/* Role dashboards */
+.admin-panel,.merchant-panel,.courier-panel{border:1px solid #e7ebef!important;border-radius:23px!important;background:#fff!important;box-shadow:0 12px 34px rgba(26,39,52,.07)!important;padding:clamp(15px,3vw,25px)!important}
+.admin-panel>h2,.merchant-panel>h2,.courier-panel>h2{font-size:21px!important;font-weight:950!important;border-bottom:1px solid #edf0f3!important;padding-bottom:13px!important;color:#26323c!important}
+.admin-panel .tabs,.merchant-panel .tabs,.courier-panel .tabs{gap:7px!important}
+.admin-panel .tabs button,.merchant-panel .tabs button{border-radius:11px!important;font-size:12px!important}
+.admin-row,.order{border:1px solid #e9edf1!important;border-radius:15px!important;box-shadow:0 4px 13px rgba(26,39,52,.035)!important}
+.admin-tools button{border-radius:12px!important}
+.enjaz-quick-group{border-radius:15px!important;border-color:#e8edf1!important}
+.enjaz-quick-group>summary{background:#fff6f0!important;color:#3c454e!important}
+input,select,textarea{border-radius:12px!important;border-color:#e2e7ec!important;background:#fff!important;color:#303943!important}
+button{border-radius:12px!important}
+.bottom-nav{width:min(540px,calc(100% - 22px))!important;min-height:66px!important;border-radius:19px!important;border:1px solid #e8edf1!important;background:rgba(255,255,255,.96)!important;box-shadow:0 12px 34px rgba(26,39,52,.17)!important}
+.bottom-nav button{min-height:48px!important;border-radius:13px!important;color:#8b949e!important}
+.bottom-nav button.active{background:#fff0e6!important;color:#df571c!important}
+#appMain{padding-bottom:calc(116px + env(safe-area-inset-bottom))!important}
+/* Dark mode — same hierarchy, comfortable contrast */
+html[data-theme='dark']{--ej-bg:#151b21;--ej-paper:#202830;--ej-ink:#f2f5f7;--ej-muted:#a4afb9;--ej-line:#36414b;--ej-orange-soft:#452b20;--ej-shadow:0 12px 30px rgba(0,0,0,.24)}
+html[data-theme='dark'],html[data-theme='dark'] body{background:#151b21!important;color:#f2f5f7!important}
+html[data-theme='dark'] #appHeader{background:linear-gradient(118deg,#111820,#202a34 70%,#2b333b)!important}
+html[data-theme='dark'] .enjaz-home-showcase{background:linear-gradient(105deg,#a83f16,#d9571c 60%,#e97839)!important}
+html[data-theme='dark'] .enjaz-home-showcase:before{background:linear-gradient(90deg,rgba(145,48,13,.08),rgba(145,48,13,.84) 60%,#96340f)!important}
+html[data-theme='dark'] .home-search input,html[data-theme='dark'] .search input,html[data-theme='dark'] input,html[data-theme='dark'] select,html[data-theme='dark'] textarea{background:#202830!important;color:#f2f5f7!important;border-color:#3b4650!important}
+html[data-theme='dark'] #categories button{background:#202830!important;color:#e5eaf0!important;border-color:#36414b!important}
+html[data-theme='dark'] #categories button.active{background:#482b1d!important;color:#ffb184!important;border-color:#754329!important}
+html[data-theme='dark'] #homeCustomServicesSection,html[data-theme='dark'] .admin-panel,html[data-theme='dark'] .merchant-panel,html[data-theme='dark'] .courier-panel{background:#202830!important;border-color:#36414b!important}
+html[data-theme='dark'] #homeCustomServicesSection .custom-order-heading b,html[data-theme='dark'] .admin-panel>h2,html[data-theme='dark'] .merchant-panel>h2,html[data-theme='dark'] .courier-panel>h2{color:#f2f5f7!important}
+html[data-theme='dark'] #homeCustomServicesSection .custom-service-tile,html[data-theme='dark'] #accountPage .account-menu button{background:#26313a!important;color:#f2f5f7!important;border-color:#3a4650!important}
+html[data-theme='dark'] #homeCustomServicesSection .custom-service-tile small{color:#aeb8c1!important}
+html[data-theme='dark'] .shop,html[data-theme='dark'] .panel,html[data-theme='dark'] .admin-row,html[data-theme='dark'] .order{background:#202830!important;border-color:#36414b!important;color:#f2f5f7!important}
+html[data-theme='dark'] .enjaz-quick-group>summary{background:#2c333b!important;color:#f2f5f7!important}
+html[data-theme='dark'] .bottom-nav{background:rgba(29,38,47,.97)!important;border-color:#36414b!important}
+html[data-theme='dark'] .bottom-nav button.active{background:#452b20!important;color:#ffb184!important}
+@media(max-width:600px){
+ main{padding-inline:13px!important;margin-top:14px!important}
+ #appHeader{padding:15px 15px 19px!important;border-radius:0 0 23px 23px!important}
+ #appHeader h1{font-size:23px}
+ .enjaz-home-showcase{min-height:165px;padding:16px 15px;border-radius:19px}
+ .enjaz-home-showcase-copy{max-width:67%}
+ .enjaz-home-showcase-art{width:55%;opacity:.9}
+ .enjaz-home-showcase h2{font-size:19px!important}
+ .enjaz-home-showcase p{font-size:11px}
+ #homeCustomServicesSection{padding:12px!important}
+ #homeCustomServicesSection .custom-service-grid{gap:7px}
+ #homeCustomServicesSection .custom-service-tile{min-height:112px!important;padding:10px 8px!important}
+ #homeCustomServicesSection .custom-service-tile b{font-size:11px}
+ #homeCustomServicesSection .custom-service-tile small{font-size:9px}
+ .shops{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .shop{padding:9px!important}
+ .shop>img{height:116px!important}
+}
+@media(max-width:370px){.enjaz-home-showcase-copy{max-width:72%}.enjaz-home-points span{font-size:9px;padding:4px 6px}#homeCustomServicesSection .custom-service-grid{grid-template-columns:1fr}#homeCustomServicesSection .custom-service-tile{min-height:80px!important}}
+
+/* ENJAZ 108.97.62 — cohesive visual system for every non-home screen.
+   The approved homepage composition and existing product-card geometry are intentionally untouched. */
+:root{--ej-page-radius:22px;--ej-page-gap:14px}
+#appMain .page:not(#homePage){padding:4px 0 16px!important}
+#appMain .page:not(#homePage)>h2{margin:12px 2px 16px!important;font-size:21px!important;line-height:1.4!important}
+#appMain .page:not(#homePage)>.panel,
+#appMain .page:not(#homePage)>section.panel,
+#appMain .page:not(#homePage)>.auth-card{padding:clamp(16px,3.4vw,25px)!important;margin:10px 0 16px!important;border-radius:var(--ej-page-radius)!important;border:1px solid var(--ej-line)!important;background:var(--ej-paper)!important;box-shadow:var(--ej-shadow)!important}
+#appMain .page:not(#homePage) .back-btn{min-height:40px!important;padding:8px 14px!important;border-radius:13px!important;margin:0 0 12px!important}
+#appMain .page:not(#homePage) h2{font-size:20px!important;font-weight:950!important;line-height:1.45!important;letter-spacing:-.25px!important}
+#appMain .page:not(#homePage) h3{font-size:16px!important;font-weight:900!important;line-height:1.5!important;margin:19px 0 11px!important}
+#appMain .page:not(#homePage) .hint,#appMain .page:not(#homePage) .muted{line-height:1.8!important}
+#appMain .page:not(#homePage) label{display:block;font-size:13px!important;font-weight:800!important;color:var(--ej-ink)!important;margin:11px 0!important}
+#appMain .page:not(#homePage) input:not([type=checkbox]):not([type=radio]):not([type=file]),
+#appMain .page:not(#homePage) select,
+#appMain .page:not(#homePage) textarea{width:100%;min-height:45px!important;padding:11px 13px!important;border-radius:13px!important;border:1px solid var(--ej-line)!important;background:var(--ej-paper)!important;color:var(--ej-ink)!important;box-shadow:inset 0 1px 2px rgba(20,30,40,.025)!important;font-size:14px!important}
+#appMain .page:not(#homePage) textarea{min-height:92px;resize:vertical}
+#appMain .page:not(#homePage) input:focus,#appMain .page:not(#homePage) select:focus,#appMain .page:not(#homePage) textarea:focus{outline:0!important;border-color:#f28a55!important;box-shadow:0 0 0 3px rgba(243,107,43,.12)!important}
+#appMain .page:not(#homePage) button{min-height:42px!important;border-radius:13px!important;font-weight:850!important;transition:transform .16s ease,box-shadow .16s ease}
+#appMain .page:not(#homePage) button:active{transform:scale(.985)}
+#appMain .page:not(#homePage) button.primary{box-shadow:0 5px 13px rgba(223,87,28,.13)!important}
+#appMain .page:not(#homePage) .two{gap:10px!important;align-items:end!important}
+#accountPage .account-menu{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-top:17px!important}
+#accountPage .account-menu button{min-height:58px!important;text-align:right!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:12px 14px!important;border-radius:15px!important;border:1px solid var(--ej-line)!important;background:var(--ej-paper)!important;color:var(--ej-ink)!important;box-shadow:0 4px 13px rgba(30,40,50,.035)!important}
+#accountPage .account-menu button:before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--ej-orange);margin-inline-end:9px}
+#cartPage #cart,#ordersPage #orders,#favoritesPage #favorites{display:grid;gap:11px}
+#cartPage .panel>h2,#checkoutPage .panel>h2,#ordersPage .panel>h2{padding-bottom:12px;border-bottom:1px solid var(--ej-line)}
+#checkoutPage .checkout-step-heading{display:flex;align-items:center;gap:11px;padding:12px;margin:17px 0 10px;border-radius:15px;background:var(--ej-orange-soft);border:1px solid var(--ej-line)}
+#checkoutPage .checkout-step-heading>span{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--ej-orange);color:white;font-weight:950}
+#checkoutPage .checkout-step-heading b,#checkoutPage .checkout-step-heading small{display:block}
+#checkoutPage .checkout-step-heading small{margin-top:3px;color:var(--ej-muted)}
+#checkoutPage .checkout-subpanel,#checkoutPage .coupon-checkout,#checkoutPage .loyalty-box{padding:14px!important;border:1px solid var(--ej-line)!important;border-radius:16px!important;background:var(--ej-paper)!important}
+#checkoutPage .totals{padding:13px;border-radius:15px;background:var(--ej-orange-soft);border:1px solid var(--ej-line)}
+#checkoutPage .checkout-confirm-button,#cartPage #goCheckout{width:100%;min-height:52px!important;font-size:15px!important}
+#savedAddressesPage .address-card,#supportPage .support-messages,#walletTopupPage .wallet-card{border-radius:16px!important}
+#appMain #adminPanel,#appMain #merchantPanel,#appMain #courierPanel{padding:clamp(16px,3vw,26px)!important;margin:10px auto 22px!important;border:1px solid var(--ej-line)!important;border-radius:24px!important;background:var(--ej-paper)!important;box-shadow:var(--ej-shadow)!important;color:var(--ej-ink)!important}
+#appMain #adminPanel>h2,#appMain #merchantPanel>h2,#appMain #courierPanel>h2{display:flex;align-items:center;gap:9px;padding:0 0 14px!important;margin:0 0 13px!important;border-bottom:1px solid var(--ej-line)!important;color:var(--ej-ink)!important;font-size:22px!important;font-weight:950!important}
+#appMain #adminPanel .admin-tab-groups{display:grid;gap:10px;margin:15px 0}
+#appMain #adminPanel .admin-tab-group{overflow:hidden;border:1px solid var(--ej-line);border-radius:16px;background:var(--ej-paper)}
+#appMain #adminPanel .admin-tab-group>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 15px;background:var(--ej-orange-soft);font-weight:900;color:var(--ej-ink);cursor:pointer}
+#appMain #adminPanel .admin-tab-group>summary small{font-size:11px;color:var(--ej-muted)}
+#appMain #adminPanel .admin-tab-group-items{display:flex;flex-wrap:wrap;gap:7px;padding:11px}
+#appMain #adminPanel .admin-tab-group-items button{min-height:37px!important;padding:8px 11px!important;border-radius:11px!important;font-size:12px!important}
+#appMain #adminPanel .admin-tab-group-items button.active{background:var(--ej-orange)!important;color:#fff!important;border-color:var(--ej-orange)!important}
+#appMain #adminPanel .tab,#appMain #merchantPanel>section,#appMain #courierPanel>section{margin-top:14px}
+#appMain #adminPanel .tab>h3,#appMain #merchantPanel h3,#appMain #courierPanel h3{padding-bottom:9px;border-bottom:1px solid var(--ej-line)}
+#appMain #adminPanel .admin-tools,#appMain #merchantPanel .admin-tools,#appMain #courierPanel .admin-tools{display:flex;flex-wrap:wrap;gap:8px}
+#appMain #adminPanel .stats,#appMain #merchantPanel .stats,#appMain #courierPanel .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#appMain #adminPanel .stats>*,#appMain #merchantPanel .stats>*,#appMain #courierPanel .stats>*{padding:12px;border:1px solid var(--ej-line);border-radius:15px;background:var(--ej-orange-soft)}
+#appMain #adminPanel .admin-row,#appMain #merchantPanel .admin-row,#appMain #courierPanel .admin-row,
+#appMain #adminPanel .order,#appMain #merchantPanel .order,#appMain #courierPanel .order{padding:13px!important;margin:9px 0!important;border:1px solid var(--ej-line)!important;border-radius:16px!important;background:var(--ej-paper)!important;box-shadow:0 5px 15px rgba(30,40,50,.035)!important}
+#appMain #merchantPanel .menu-section-manager,#appMain #merchantPanel .merchant-offers,#appMain #merchantPanel .merchant-custom-requests,
+#appMain #courierPanel>section.panel,#appMain #adminPanel .directory-import{padding:14px!important;border:1px solid var(--ej-line)!important;border-radius:17px!important;background:var(--ej-paper)!important}
+#appMain #adminPanel .admin-nav-search{display:block;padding:12px;border:1px solid var(--ej-line);border-radius:15px;background:var(--ej-orange-soft)}
+#appMain #adminPanel .admin-nav-search input{margin-top:7px}
+#appMain #shops{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:8px 0 18px}
+#appMain #shops .shop{min-width:0;margin:0!important;padding:10px!important;border-radius:17px!important}
+#appMain #shops .shop img{width:100%;height:112px;object-fit:cover}
+#appMain #shops .shop b{font-size:13px;line-height:1.5}
+#appMain #shops .shop .two{display:grid;grid-template-columns:1fr;gap:6px}
+@media(min-width:680px){#accountPage .account-menu{grid-template-columns:repeat(3,minmax(0,1fr))!important}#appMain #shops{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){#accountPage .account-menu{grid-template-columns:1fr!important}#appMain #adminPanel .admin-tab-group-items button{flex:1 1 calc(50% - 7px)}}
+html[data-theme='dark'] #appMain .page:not(#homePage)>.panel,html[data-theme='dark'] #appMain .page:not(#homePage)>section.panel,
+html[data-theme='dark'] #appMain #adminPanel,html[data-theme='dark'] #appMain #merchantPanel,html[data-theme='dark'] #appMain #courierPanel,
+html[data-theme='dark'] #appMain #adminPanel .admin-tab-group,html[data-theme='dark'] #appMain #adminPanel .admin-row,
+html[data-theme='dark'] #appMain #merchantPanel .admin-row,html[data-theme='dark'] #appMain #courierPanel .admin-row,
+html[data-theme='dark'] #appMain #shops .shop{background:var(--ej-paper)!important;color:var(--ej-ink)!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #accountPage .account-menu button{background:#26313a!important;color:var(--ej-ink)!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #appMain #adminPanel .admin-tab-group>summary{background:#3a2a22!important;color:var(--ej-ink)!important}
+html[data-theme='dark'] #checkoutPage .checkout-step-heading,html[data-theme='dark'] #checkoutPage .totals{background:#39291f!important;border-color:var(--ej-line)!important}
+
+/* ENJAZ 108.97.63 — customer journey detail polish (visual only; handlers and IDs preserved) */
+#cartPage>.panel,#checkoutPage>.panel,#ordersPage>.panel,#accountPage>.panel,
+#savedAddressesPage>.panel,#supportPage>.panel,#walletTopupPage>.panel,
+#accountProfilePage>.panel,#accountPhonePage>.panel,#accountPasswordPage>.panel,
+#accountLanguagePage>.panel{padding:clamp(16px,3.5vw,24px)!important;border-radius:24px!important}
+#cartPage>.panel>h2,#checkoutPage>.panel>h2,#ordersPage>.panel>h2,
+#accountPage>.panel>h2,#savedAddressesPage>.panel>h2{display:flex;align-items:center;gap:10px;margin:0 0 17px!important;padding:0 0 14px;border-bottom:1px solid var(--ej-line);font-size:21px!important}
+#cartPage #cart{gap:12px!important}
+#cartPage #cart>.cartline{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px!important;margin:0!important;border:1px solid var(--ej-line)!important;border-radius:17px!important;background:var(--ej-paper)!important;box-shadow:0 5px 15px rgba(35,43,51,.035)}
+#cartPage #cart>.cartline>span:first-child{min-width:0;line-height:1.75}
+#cartPage #cart>.cartline>span:first-child>b{display:block;font-size:15px;font-weight:900;color:var(--ej-ink)}
+#cartPage #cart>.cartline>span:first-child>small{display:block;color:var(--ej-muted);font-size:12px}
+#cartPage #cart>.cartline>span:last-child{display:flex;gap:7px;align-items:center}
+#cartPage #cart>.cartline>span:last-child button{width:37px;height:37px;min-width:37px;padding:0!important;border-radius:12px!important;font-weight:950;font-size:18px}
+#cartPage .cart-item-note{margin:9px 0 0;font-size:12px;color:var(--ej-muted)}
+#cartPage .cart-item-note textarea{min-height:42px;border-radius:12px!important;background:var(--ej-bg)!important}
+#cartPage #cart>.totals{margin:0!important;padding:15px!important;border-radius:17px!important}
+#cartPage #clearCart{width:100%;min-height:44px;margin-top:2px;border:1px solid var(--ej-line)!important;border-radius:13px!important}
+#cartPage #goCheckout{margin-top:15px;min-height:54px!important;border-radius:16px!important;font-weight:900!important}
+#cartPage #goCheckout:disabled{opacity:.5;box-shadow:none!important}
+#checkoutPage .checkout-step-heading{margin:20px 0 11px!important;padding:13px!important;border-radius:16px!important}
+#checkoutPage label{font-size:13px;font-weight:800;color:var(--ej-ink);margin:14px 0}
+#checkoutPage input,#checkoutPage select,#checkoutPage textarea{min-height:47px;border-radius:13px!important;border-color:var(--ej-line)!important;background:var(--ej-paper)!important}
+#checkoutPage .checkout-optional{margin:13px 0;padding:0 13px;border:1px solid var(--ej-line)!important;border-radius:15px!important;background:var(--ej-paper)!important}
+#checkoutPage .checkout-optional>summary{padding:14px 2px;font-weight:850;color:var(--ej-ink);cursor:pointer}
+#checkoutPage .checkout-optional-content{padding:0 0 13px}
+#checkoutPage .checkout-map-stage{border:1px solid var(--ej-line);border-radius:17px!important;overflow:hidden}
+#checkoutPage .totals{padding:15px!important;border-radius:17px!important}
+#checkoutPage .total-final{font-size:18px;font-weight:950}
+#checkoutPage .checkout-confirm-button{margin-top:17px;min-height:56px!important;border-radius:16px!important;font-weight:950!important}
+#checkoutPage .guest-checkout-details{padding:14px;border:1px solid var(--ej-line);border-radius:16px;background:var(--ej-orange-soft)}
+#ordersPage #refreshMyOrders{min-height:43px;padding-inline:15px!important;border:1px solid var(--ej-line)!important;border-radius:13px!important;margin:0 0 14px}
+#ordersPage #orders{display:grid;gap:12px}
+#ordersPage #orders>.order{margin:0!important;padding:15px!important;border:1px solid var(--ej-line)!important;border-radius:18px!important;box-shadow:0 6px 18px rgba(35,43,51,.045)!important}
+#ordersPage #orders>.order>b{display:block;font-size:15px;font-weight:950;color:var(--ej-ink);margin-bottom:7px}
+#ordersPage #orders>.order>p{line-height:1.7}
+#ordersPage #orders>.order>small{display:block;color:var(--ej-muted);line-height:1.8;margin:8px 0}
+#ordersPage #orders>.order>.orderline{padding:11px 0;border-top:1px solid var(--ej-line);border-bottom:1px solid var(--ej-line);font-weight:850}
+#ordersPage .order-courier-contact{margin-top:12px;padding:12px;border:1px solid var(--ej-line);border-radius:15px;background:var(--ej-bg)}
+#ordersPage .order-track-button{margin-top:10px}
+#ordersPage #courierTrackingPanel{margin-top:15px;padding:13px;border:1px solid var(--ej-line);border-radius:17px;background:var(--ej-bg)}
+#accountPage .account-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+#accountPage .account-menu button{position:relative;min-height:64px!important;padding:12px 13px!important;border-radius:16px!important;text-align:start!important;line-height:1.5;font-size:13px;font-weight:850;box-shadow:0 5px 15px rgba(35,43,51,.035)!important}
+#accountPage .account-menu button:before{width:6px;height:26px;flex:0 0 6px;border-radius:8px;margin-inline-end:5px}
+#accountPage .account-menu #logout{grid-column:1/-1;justify-content:center!important;min-height:49px!important}
+#accountPage .account-menu #logout:before{display:none}
+#accountPage #accountWelcome{padding:12px 14px;margin:0 0 15px;border-radius:14px;background:var(--ej-orange-soft);color:var(--ej-ink)}
+#savedAddressesPage #savedAddressesList{display:grid;gap:10px;margin-top:13px}
+#savedAddressesPage .address-card{padding:14px!important;border:1px solid var(--ej-line)!important;background:var(--ej-paper)!important;box-shadow:0 5px 15px rgba(35,43,51,.035)}
+#supportPage .support-whatsapp{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:13px!important;text-decoration:none;font-weight:850}
+#supportPage .support-messages{padding:12px;border:1px solid var(--ej-line);background:var(--ej-bg);max-height:48vh;overflow:auto}
+#supportPage #supportMessageInput{min-height:90px;border-radius:14px!important}
+#walletTopupPage #topupBalance{padding:13px;border-radius:15px;background:var(--ej-orange-soft);font-weight:850;color:var(--ej-ink)}
+#accountProfilePage label,#accountPhonePage label,#accountPasswordPage label,#accountLanguagePage label{margin:16px 0}
+#accountProfilePage input,#accountPhonePage input,#accountPasswordPage input{min-height:48px;border-radius:13px!important}
+#accountProfilePage button,#accountPhonePage button,#accountPasswordPage button{min-height:49px;border-radius:14px!important}
+@media(max-width:520px){
+ #accountPage .account-menu{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #accountPage .account-menu button{min-height:61px!important;padding:10px!important;font-size:12px!important}
+ #cartPage #cart>.cartline{padding:11px!important;gap:8px}
+ #checkoutPage>.panel{padding:14px!important}
+ #ordersPage #orders>.order{padding:13px!important}
+}
+@media(max-width:350px){#accountPage .account-menu{grid-template-columns:1fr!important}}
+html[data-theme='dark'] #cartPage #cart>.cartline,html[data-theme='dark'] #checkoutPage .checkout-optional,
+html[data-theme='dark'] #ordersPage #orders>.order,html[data-theme='dark'] #ordersPage #courierTrackingPanel,
+html[data-theme='dark'] #ordersPage .order-courier-contact,html[data-theme='dark'] #savedAddressesPage .address-card,
+html[data-theme='dark'] #supportPage .support-messages{background:var(--ej-paper)!important;color:var(--ej-ink)!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #accountPage #accountWelcome,html[data-theme='dark'] #walletTopupPage #topupBalance{background:#39291f!important;color:var(--ej-ink)!important}
+
+/* ==========================================================
+   ENJAZ 108.97.64 — Unified all-role workspace refinement
+   Presentation-only additions. Existing product cards, IDs,
+   handlers, navigation, data queries and checkout logic remain intact.
+   ========================================================== */
+#adminPanel,#merchantPanel,#courierPanel{isolation:isolate;overflow:hidden}
+#adminPanel>h2,#merchantPanel>h2,#courierPanel>h2{display:flex;align-items:center;gap:10px;line-height:1.45}
+#adminPanel>.hint,#merchantPanel>.hint,#courierPanel>.hint{max-width:760px;margin:5px 0 18px;color:var(--ej-muted)!important}
+#adminPanel .admin-tab-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}
+#adminPanel .admin-tab-group{min-width:0;border:1px solid var(--ej-line)!important;border-radius:17px!important;background:var(--ej-bg)!important;overflow:hidden}
+#adminPanel .admin-tab-group>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;cursor:pointer;list-style:none;font-weight:900;color:var(--ej-ink);background:var(--ej-orange-soft)}
+#adminPanel .admin-tab-group>summary::-webkit-details-marker{display:none}
+#adminPanel .admin-tab-group>summary:after{content:'⌄';font-size:17px;color:var(--ej-orange-deep)}
+#adminPanel .admin-tab-group[open]>summary:after{content:'⌃'}
+#adminPanel .admin-tab-group>summary small{font-size:11px;color:var(--ej-muted);font-weight:750}
+#adminPanel .admin-tab-group-items{display:flex;flex-wrap:wrap;gap:7px;padding:10px;margin:0!important}
+#adminPanel .admin-tab-group-items button{flex:1 1 calc(50% - 7px);min-width:0;min-height:41px;padding:9px 10px!important;border:1px solid var(--ej-line)!important;border-radius:12px!important;background:var(--ej-paper)!important;color:var(--ej-ink)!important;font-size:12px!important;font-weight:800!important;white-space:normal}
+#adminPanel .admin-tab-group-items button.active{background:var(--ej-orange)!important;border-color:var(--ej-orange)!important;color:#fff!important}
+#adminPanel .admin-tab-groups+.tab{margin-top:16px}
+#adminPanel .tab{min-width:0}
+#adminPanel .tab>h3{margin:5px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--ej-line);font-size:17px}
+#adminPanel .admin-row{flex-wrap:wrap;padding:13px 0;border-bottom:1px solid var(--ej-line)!important}
+#adminPanel .admin-row .meta{overflow-wrap:anywhere}
+#adminPanel .admin-row button{border-radius:11px!important}
+#adminPanel .admin-tools{padding:10px;border:1px solid var(--ej-line);border-radius:15px;background:var(--ej-bg)}
+#adminPanel .admin-nav-search{display:block!important;padding:13px!important;border-radius:16px!important;background:var(--ej-orange-soft)!important;color:var(--ej-ink)!important;font-weight:850}
+#adminPanel .admin-nav-search input{margin-top:8px!important;background:var(--ej-paper)!important}
+#merchantPanel>h3,#courierPanel>h3{margin:23px 0 11px;padding-bottom:9px;border-bottom:1px solid var(--ej-line);font-size:17px;font-weight:950}
+#merchantPanel>.two{gap:10px;margin:12px 0}
+#merchantPanel>.two button{min-height:45px}
+#merchantPanel>.admin-tools,#courierPanel>.admin-tools{padding:11px;border:1px solid var(--ej-line);border-radius:16px;background:var(--ej-bg);margin:15px 0 18px!important}
+#merchantPanel>.panel,#courierPanel>.panel,#merchantPanel>.merchant-offers,#merchantPanel>.merchant-custom-requests,#merchantPanel>.menu-section-manager{margin:15px 0!important;padding:15px!important;border:1px solid var(--ej-line)!important;border-radius:18px!important;background:var(--ej-paper)!important;box-shadow:0 7px 20px rgba(35,43,51,.035)!important}
+#merchantPanel .menu-list-tools{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(125px,1fr);gap:9px;margin:12px 0}
+#merchantPanel .menu-list-tools>*{min-width:0;margin:0!important}
+#merchantPanel #merchantProducts,#merchantPanel #merchantOrders,#merchantPanel #merchantOffersList,#merchantPanel #merchantCustomProductRequests,#courierPanel #courierOrders,#courierPanel #courierTripGroups{display:grid;gap:10px;margin-top:12px}
+#merchantPanel #merchantProducts>.admin-row,#merchantPanel #merchantOrders>.admin-row,#courierPanel #courierOrders>.admin-row{padding:13px!important;border:1px solid var(--ej-line)!important;border-radius:15px!important;background:var(--ej-bg)!important}
+#merchantPanel .offer-image-preview{border-radius:15px!important;overflow:hidden}
+#courierPanel>section.panel{margin:15px 0!important;padding:15px!important;border-radius:18px!important}
+#courierPanel>section.panel>h3{margin:0 0 9px;font-size:16px;font-weight:950}
+#courierPanel .admin-tools button{flex:1 1 145px}
+#adminPanel input,#adminPanel select,#adminPanel textarea,#merchantPanel input,#merchantPanel select,#merchantPanel textarea,#courierPanel input,#courierPanel select,#courierPanel textarea{max-width:100%;min-height:44px;border-radius:12px!important}
+#adminPanel button,#merchantPanel button,#courierPanel button{transition:transform .16s ease,box-shadow .16s ease}
+#adminPanel button:active,#merchantPanel button:active,#courierPanel button:active{transform:scale(.98)}
+#adminPanel button:focus-visible,#merchantPanel button:focus-visible,#courierPanel button:focus-visible{outline:3px solid rgba(243,107,43,.32);outline-offset:2px}
+#categoryPage,#shopPage,#favoritesPage,#cartPage,#checkoutPage,#customPlacePage,#walletTopupPage,#ordersPage,#accountPage,#savedAddressesPage,#supportPage,#accountProfilePage,#accountPhonePage,#accountPasswordPage,#accountLanguagePage{scroll-margin-top:14px}
+#cartPage .totals,#checkoutPage .totals{position:relative}
+#checkoutPage .checkout-step-heading{border-radius:14px;padding:12px 14px;font-weight:900}
+#ordersPage #courierTrackingPanel{overflow:hidden}
+#accountPage .account-menu button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#accountPage .account-menu button:not(.danger):after{content:'‹';font-size:20px;color:var(--ej-orange);font-weight:900}
+#supportPage .support-messages{overscroll-behavior:contain;scrollbar-width:thin}
+#savedAddressesPage .address-card{display:grid;gap:7px}
+#walletTopupPage .payment-instructions{padding:14px!important;background:var(--ej-bg)!important}
+html[data-theme='dark'] #adminPanel .admin-tab-group{background:#292521!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #adminPanel .admin-tab-group>summary{background:#3b2a20!important;color:var(--ej-ink)!important}
+html[data-theme='dark'] #adminPanel .admin-tab-group-items button{background:#302c28!important;border-color:var(--ej-line)!important;color:var(--ej-ink)!important}
+html[data-theme='dark'] #adminPanel .admin-tab-group-items button.active{background:var(--ej-orange)!important;color:#fff!important}
+html[data-theme='dark'] #adminPanel .admin-tools,html[data-theme='dark'] #merchantPanel>.admin-tools,html[data-theme='dark'] #courierPanel>.admin-tools{background:#292521!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #merchantPanel>.panel,html[data-theme='dark'] #courierPanel>section.panel,html[data-theme='dark'] #merchantPanel>.merchant-offers,html[data-theme='dark'] #merchantPanel>.merchant-custom-requests,html[data-theme='dark'] #merchantPanel>.menu-section-manager{background:var(--ej-paper)!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #merchantPanel #merchantProducts>.admin-row,html[data-theme='dark'] #merchantPanel #merchantOrders>.admin-row,html[data-theme='dark'] #courierPanel #courierOrders>.admin-row{background:#292521!important;border-color:var(--ej-line)!important}
+html[data-theme='dark'] #walletTopupPage .payment-instructions{background:#292521!important}
+@media(max-width:620px){
+ #adminPanel .admin-tab-groups{grid-template-columns:1fr!important;gap:8px!important}
+ #adminPanel .admin-tab-group-items button{flex:1 1 calc(50% - 7px)!important}
+ #merchantPanel .menu-list-tools{grid-template-columns:1fr!important}
+ #merchantPanel>.two{grid-template-columns:1fr 1fr!important}
+ #merchantPanel>.admin-tools,#courierPanel>.admin-tools{gap:7px!important}
+ #merchantPanel>.admin-tools button,#courierPanel>.admin-tools button{flex:1 1 calc(50% - 7px);min-width:0;font-size:12px!important;padding:10px 8px!important}
+ #adminPanel .admin-row{align-items:flex-start}
+}
+@media(max-width:360px){#merchantPanel>.two{grid-template-columns:1fr!important}#adminPanel .admin-tab-group-items button{font-size:11px!important;padding-inline:6px!important}}
