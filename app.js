@@ -3219,11 +3219,11 @@ const title=x.title||'عرض خاص',showText=!!(x.description||x.title&&!['عر
 return `<article class="offer-card home-offer-card" role="button" tabindex="0" data-offer-shop="${esc(x.shop_id)}" data-offer-product="${esc(x.product_id||'')}" data-offer-category="${esc(x.category_name||'')}"><div class="home-offer-image" style="height:${Math.max(160,Number(homeOfferBannerSettings.image_height)||260)}px;width:100%;border-radius:${Number(homeOfferBannerSettings.border_radius)||0}px;overflow:hidden">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(title)}" loading="lazy" style="object-fit:${esc(homeOfferBannerSettings.image_fit||'cover')};object-position:${Number(homeOfferBannerSettings.position_x)||50}% ${Number(homeOfferBannerSettings.position_y)||50}%;transform:scale(${Math.max(100,Math.min(200,Number(homeOfferBannerSettings.zoom)||100))/100});width:100%;height:100%;display:block">`:''}</div>${showText||discount?`<div class="offer-card-copy">${showText?`<b>${esc(title)}</b>${x.description?`<p class="home-offer-description">${esc(x.description.trim())}</p>`:''}`:''}${discount?`<strong>${esc(discount)}</strong>`:''}${product?`<small>${esc(product.name||'')}</small>`:''}</div>`:''}</article>`;
 }
 
-async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;
+async function loadPublicShopOffers(){if(!db||!$('homeOffers'))return;const emptyFrame=$('homeOfferEmptyFrame'),offersWrap=$('homeOffersWrap');if(emptyFrame)emptyFrame.hidden=false;if(offersWrap)offersWrap.hidden=false;
 const bannerSettings=await db.from('w_home_offer_banner_settings').select('*').eq('id','main').maybeSingle();if(!bannerSettings.error&&bannerSettings.data)homeOfferBannerSettings={...homeOfferBannerSettings,...bannerSettings.data};applyHomeOfferBannerPreview();
 // The home module is specifically for restaurants; keep cafés and other shop categories out.
 const restaurantIds=new Set(shops.filter(s=>s.category==='مطاعم').map(s=>s.id));
-if(!restaurantIds.size){shopOffers=[];$('homeOffers').innerHTML='';$('homeOffersWrap').hidden=true;return}
+if(!restaurantIds.size){shopOffers=[];$('homeOffers').innerHTML='';if(emptyFrame)emptyFrame.hidden=false;if(offersWrap)offersWrap.hidden=false;return}
 const {data,error}=await db.from('w_shop_offers').select('*').in('shop_id',[...restaurantIds]).eq('status','approved').eq('is_active',true).order('created_at',{ascending:false}).limit(30);
 if(error){console.warn('Shop offers:',error.message);return}
 const now=Date.now();
@@ -3237,7 +3237,7 @@ const rows=(data||[]).filter(x=>{
 }).sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime()).slice(0,30);
 shopOffers=rows;if(window.currentShopId&&$('shopPage')?.classList.contains('active'))renderShopMenuSearch();
 $('homeOffers').innerHTML=rows.map(homeShopOfferCard).join('');
-$('homeOffersWrap').hidden=!rows.length;
+if(emptyFrame)emptyFrame.hidden=!!rows.length;if(offersWrap)offersWrap.hidden=false;
 $('homeOffers').classList.remove('offers-auto');
 const track=$('homeOffers');
 // Wide, edge-to-edge restaurant offer carousel with native horizontal touch scrolling.
