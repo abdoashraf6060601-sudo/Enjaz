@@ -3529,6 +3529,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.query
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
 $(b.dataset.tab).hidden=false;
 b.classList.add('active');
+const adminGroup=b.closest('.admin-tab-group');if(adminGroup)adminGroup.open=true;
 saveEnjazSessionState();
 if(b.dataset.tab==='userStatsTab')loadAdminUserStats();
 if(b.dataset.tab==='shopOffersTab')loadAdminShopOffers();

@@ -1220,3 +1220,17 @@ html[data-theme='dark'] #shopPage .menu-all-group-title{background:transparent!i
 #courierPanel .order-courier-contact>b{font-size:13px;line-height:1.35}
 #courierPanel .order-courier-contact>p{margin:0;font-size:13px;line-height:1.4}
 #courierPanel .order-courier-actions a{min-height:36px;padding:6px 10px;font-size:13px}
+
+
+/* ENJAZ 108.97.52 — grouped admin navigation */
+.admin-tab-groups{display:grid;gap:9px;margin:14px 0 18px}
+.admin-tab-group{border:1px solid var(--ej-line,#e8e0d9);border-radius:14px;background:var(--ej-paper,#fff);overflow:hidden}
+.admin-tab-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;font-weight:800;color:var(--ej-ink,#302a25);background:var(--ej-soft,#fff8f3)}
+.admin-tab-group>summary::-webkit-details-marker{display:none}
+.admin-tab-group>summary:after{content:'＋';font-size:17px;color:var(--ej-orange,#e9682b)}
+.admin-tab-group[open]>summary:after{content:'−'}
+.admin-tab-group>summary small{margin-inline-start:auto;color:var(--ej-muted,#897d73);font-size:11px;font-weight:700}
+.admin-tab-group-items{margin:0!important;padding:10px!important;border-top:1px solid var(--ej-line,#e8e0d9);display:flex;flex-wrap:wrap;gap:7px!important}
+.admin-tab-group-items button{min-height:40px;flex:0 1 auto}
+@media(max-width:700px){.admin-tab-group-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important}.admin-tab-group-items button{width:100%;min-width:0;white-space:normal;line-height:1.35;padding:10px 7px!important;font-size:12px!important}}
+html[data-theme='dark'] .admin-tab-group{background:#302a25;border-color:#5a4d43}html[data-theme='dark'] .admin-tab-group>summary{background:#3a3029;color:#f7eee7}html[data-theme='dark'] .admin-tab-group-items{border-color:#5a4d43}
