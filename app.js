@@ -1267,6 +1267,24 @@ function ensureAccountMenuFeatures(isCustomerView){
 }
 function renderLoyaltyAccountDetails(){
  const host=$('enjazLoyaltyAccountDetails');if(!host)return;
+ if(!$('enjazLoyaltyAccountStyles')){const style=document.createElement('style');style.id='enjazLoyaltyAccountStyles';style.textContent=`
+ #loyaltyAccountPage .panel{border-radius:20px}
+ #enjazLoyaltyAccountDetails{display:grid;gap:14px;margin-top:16px}
+ #enjazLoyaltyAccountDetails .loyalty-hero{position:relative;overflow:hidden;padding:22px 20px;border-radius:20px;background:linear-gradient(135deg,#4b2b18 0%,#8b4a20 58%,#d66b28 100%);color:#fff;box-shadow:0 12px 28px rgba(91,48,22,.18)}
+ #enjazLoyaltyAccountDetails .loyalty-hero:after{content:'✦';position:absolute;left:18px;top:5px;font-size:76px;line-height:1;color:rgba(255,255,255,.10)}
+ #enjazLoyaltyAccountDetails .loyalty-kicker{font-size:13px;opacity:.88;margin:0 0 8px}
+ #enjazLoyaltyAccountDetails .loyalty-points{font-size:34px;font-weight:850;line-height:1.3;margin:0;letter-spacing:-.5px}
+ #enjazLoyaltyAccountDetails .loyalty-value{display:inline-flex;gap:6px;align-items:center;margin-top:12px;padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.15);font-size:13px}
+ #enjazLoyaltyAccountDetails .loyalty-info-card{padding:16px;border:1px solid var(--line,#e8e2dc);border-radius:17px;background:var(--panel,#fff);box-shadow:0 5px 16px rgba(40,30,20,.045)}
+ #enjazLoyaltyAccountDetails .loyalty-info-head{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:16px}
+ #enjazLoyaltyAccountDetails .loyalty-icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:#fff0e5;font-size:19px}
+ #enjazLoyaltyAccountDetails .loyalty-info-card p{margin:0;line-height:1.85;color:var(--text,#44372e);font-size:14px}
+ #enjazLoyaltyAccountDetails .loyalty-footnote{padding:11px 13px;border-radius:13px;background:var(--soft,#f7f5f2);color:var(--muted,#75695f);font-size:12px;line-height:1.7}
+ html[data-theme='dark'] #enjazLoyaltyAccountDetails .loyalty-info-card{background:#292522;border-color:#51463d}
+ html[data-theme='dark'] #enjazLoyaltyAccountDetails .loyalty-info-card p{color:#f0e8e1}
+ html[data-theme='dark'] #enjazLoyaltyAccountDetails .loyalty-icon{background:#49301f}
+ @media(max-width:520px){#enjazLoyaltyAccountDetails .loyalty-hero{padding:19px 17px}#enjazLoyaltyAccountDetails .loyalty-points{font-size:30px}}
+ `;document.head.appendChild(style)}
  if(!user||user.is_anonymous){host.innerHTML='<p class="hint">نقاط الولاء متاحة بعد إنشاء حساب دائم وتسجيل الدخول.</p>';return}
  if(!loyaltySettings.configured){host.innerHTML='<p class="hint">تعذر تحميل إعدادات نقاط الولاء حاليًا. حاول تحديث الصفحة لاحقًا.</p>';return}
  if(!loyaltySettings.balanceLoaded){host.innerHTML='<p class="hint">تعذر تحميل رصيد نقاطك حاليًا. حاول تحديث الصفحة.</p>';return}
@@ -1280,7 +1298,21 @@ function renderLoyaltyAccountDetails(){
   else earnText='سيتم احتساب النقاط وفق إعدادات الإدارة عند تفعيل الجمع.';
  }
  const redeemText=loyaltySettings.redeem_enabled===false?'استبدال النقاط غير متاح حاليًا.':`قيمة النقطة الواحدة ${money(pointValue)}، والحد الأدنى للاستبدال ${Math.max(0,Number(loyaltySettings.min_redeem_points)||0)} نقطة.`;
- host.innerHTML=`<article class="order"><b>رصيدك الحالي</b><h2>${balance.toLocaleString('ar-EG')} نقطة</h2><p class="hint">القيمة التقريبية لرصيدك: <strong>${money(cashValue)}</strong></p></article><section class="panel"><h3>إزاي تجمع النقاط؟</h3><p>${earnText}</p></section><section class="panel"><h3>قيمة النقاط واستبدالها</h3><p>${redeemText}</p><p class="hint">كل القيم وطريقة الجمع والاستبدال بتتحدد تلقائيًا حسب إعدادات الإدارة.</p></section>`;
+ host.innerHTML=`
+  <article class="loyalty-hero">
+   <p class="loyalty-kicker">⭐ رصيد مكافآتك في إنجاز</p>
+   <h2 class="loyalty-points">${balance.toLocaleString('ar-EG')} نقطة</h2>
+   <div class="loyalty-value"><span>القيمة التقريبية لرصيدك</span><strong>${money(cashValue)}</strong></div>
+  </article>
+  <section class="loyalty-info-card">
+   <h3 class="loyalty-info-head"><span class="loyalty-icon">🛍️</span> إزاي تجمع النقاط؟</h3>
+   <p>${earnText}</p>
+  </section>
+  <section class="loyalty-info-card">
+   <h3 class="loyalty-info-head"><span class="loyalty-icon">🎁</span> قيمة النقاط واستبدالها</h3>
+   <p>${redeemText}</p>
+  </section>
+  <div class="loyalty-footnote">ℹ️ كل القيم وطريقة جمع النقاط واستبدالها بتتحدد تلقائيًا حسب إعدادات الإدارة.</div>`;
 }
 async function loadLoyaltyInfo(){if(!db||!user||user.is_anonymous){if($('loyaltyInfo'))$('loyaltyInfo').textContent='نقاط الولاء متاحة بعد إنشاء حساب دائم.';renderLoyaltyAccountDetails();return}
 loyaltySettings.balanceLoaded=false;loyaltySettings.configured=false;
