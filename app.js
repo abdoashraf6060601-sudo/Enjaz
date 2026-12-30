@@ -913,7 +913,7 @@ const registration=await navigator.serviceWorker.ready;
 let subscription=await registration.pushManager.getSubscription();
 if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToBytes(window.ENJAZ_VAPID_PUBLIC_KEY)});
 const data=subscription.toJSON(),keys=data.keys||{};
-const {error}=await db.from('enjaz_push_subscriptions').upsert({user_id:user.id,endpoint:data.endpoint,p256dh:keys.p256dh,auth_key:keys.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()},{onConflict:'endpoint'});
+const {error}=await db.rpc('w_save_push_subscription',{p_endpoint:data.endpoint,p_p256dh:keys.p256dh,p_auth_key:keys.auth,p_user_agent:navigator.userAgent,p_device_name:(navigator.userAgentData?.platform||navigator.platform||'هذا الجهاز')});
 if(error)throw error;
 if($('pushOptInPrompt'))$('pushOptInPrompt').hidden=true;
 toast('تم تفعيل إشعارات إنجاز على هذا الجهاز.')}catch(e){console.error('Push setup failed',e);
