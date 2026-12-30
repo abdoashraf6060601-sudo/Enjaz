@@ -246,7 +246,7 @@ const ready=!!(window.supabase&&window.ENJAZ_SUPABASE_URL&&window.ENJAZ_SUPABASE
 const db=ready?window.supabase.createClient(window.ENJAZ_SUPABASE_URL,window.ENJAZ_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}):null;
 let user=null,profile=null,deliveryFee=0,selectedPoint=null,selectedZoneId=null,merchantShop=null,customizingProduct=null,themeMode=localStorage.getItem('enjaz_theme')||'system',savedCustomerAddresses=[],pendingCustomRequestOrderId=null;
 let homeCategoryChannel=null;
-let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpdatesChannel=null,courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100,earn_mode:'subtotal_amount',fixed_order_points:0},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
+let notificationChannel=null,notificationPoll=null,notificationRows=[],orderUpdatesChannel=null,courierTrackChannel=null,loyaltySettings={points_per_egp:0,point_value_egp:0.01,min_redeem_points:100,earn_mode:'subtotal_amount',fixed_order_points:0,configured:false,balanceLoaded:false},loyaltyBalance=0,walletBalance=0,availableOffers=[],couponPreview=null,editingCouponId=null;
 // Session continuity: preserve the active page for an in-place background/foreground return
 // and for an explicit refresh, but start at Home on a fresh app launch.
 window.enjazAuthReady=false;
@@ -982,7 +982,7 @@ async function authUI(){if(enjazAuthUiPromise)return enjazAuthUiPromise;enjazAut
 async function authUIInternal(){if(!db)return;
 const previousUserId=user?.id||null;
 user=await getUser();
-if(previousUserId!==(user?.id||null)){couponPreview=null;
+if(previousUserId!==(user?.id||null)){couponPreview=null;loyaltyBalance=0;loyaltySettings.balanceLoaded=false;
 if($('checkoutCouponCode'))$('checkoutCouponCode').value='';
 if($('couponStatus'))$('couponStatus').textContent=''}restorePersistentCart();restoreMarketplaceCart();
 renderCart();
@@ -999,6 +999,7 @@ Promise.allSettled([recordEnjazSiteVisit(),submitPendingMerchantMetadata(),loadP
 if($('myTopups'))loadMyTopups();
 if($('myCustomPlaces'))loadMyCustomPlaces()}
  const signed=!!user,isAnonymous=!!user?.is_anonymous,roleModeKey=`enjaz_view_mode_${user?.id||''}`,roleViewMode=(profile?.role==='merchant'||profile?.role==='courier')?(localStorage.getItem(roleModeKey)||'dashboard'):'dashboard',isCustomerView=roleViewMode==='customer',isMerchant=profile?.role==='merchant'&&!isCustomerView,isCourier=profile?.role==='courier'&&!isCustomerView;
+ensureAccountMenuFeatures(isCustomerView);
 // Clear any legacy/static category placeholders before the database response arrives.
 renderCats();
 // Fetch the storefront's core data immediately instead of waiting for profile widgets.
@@ -1232,12 +1233,63 @@ const {data,error}=await db.rpc('w_admin_wallet_adjust',{p_user_id,p_amount,p_de
 if(error)return toast('تعذر تعديل المحفظة: '+error.message);
 toast('تم تحديث المحفظة. الرصيد الجديد: '+money(data));
 $('walletAdjustment').value=$('walletReason').value=''}
-async function loadLoyaltyInfo(){if(!db||!user||user.is_anonymous){if($('loyaltyInfo'))$('loyaltyInfo').textContent='نقاط الولاء متاحة بعد إنشاء حساب دائم.';return}
+function ensureAccountMenuFeatures(isCustomerView){
+ const menu=$('accountPage')?.querySelector('.account-menu');
+ if(!menu)return;
+ let loyaltyButton=menu.querySelector('[data-enjaz-loyalty-account]');
+ if(!loyaltyButton){
+  loyaltyButton=document.createElement('button');
+  loyaltyButton.type='button';loyaltyButton.className='secondary full';
+  loyaltyButton.dataset.enjazLoyaltyAccount='1';
+  loyaltyButton.textContent='⭐ نقاط الولاء';
+  loyaltyButton.addEventListener('click',()=>showPage('loyaltyAccountPage'));
+  const customPlaceButton=menu.querySelector('[data-account-page="customPlacePage"]');
+  menu.insertBefore(loyaltyButton,customPlaceButton||menu.querySelector('#logout')||null);
+ }
+ let loyaltyPage=$('loyaltyAccountPage');
+ if(!loyaltyPage){
+  loyaltyPage=document.createElement('section');
+  loyaltyPage.id='loyaltyAccountPage';loyaltyPage.className='page';loyaltyPage.hidden=true;
+  loyaltyPage.innerHTML='<section class="panel"><button class="secondary back-btn" type="button" data-enjaz-loyalty-back>← حسابي</button><h2>⭐ نقاط الولاء</h2><div id="enjazLoyaltyAccountDetails" aria-live="polite"><p class="hint">جارٍ تحميل بيانات نقاط الولاء...</p></div></section>';
+  const accountPage=$('accountPage');
+  accountPage?.parentNode?.insertBefore(loyaltyPage,accountPage.nextSibling);
+  loyaltyPage.querySelector('[data-enjaz-loyalty-back]')?.addEventListener('click',()=>showPage('accountPage'));
+ }
+ let switchButton=menu.querySelector('[data-enjaz-account-dashboard-switch]');
+ const canSwitch=!!(isCustomerView&&user&&['merchant','courier'].includes(profile?.role));
+ if(canSwitch&&!switchButton){
+  switchButton=document.createElement('button');switchButton.type='button';
+  switchButton.className='secondary full';switchButton.dataset.enjazAccountDashboardSwitch='1';
+  switchButton.addEventListener('click',()=>{if(!user||!['merchant','courier'].includes(profile?.role))return;localStorage.setItem(`enjaz_view_mode_${user.id}`,'dashboard');history.replaceState(history.state,'',location.pathname+location.search);location.reload()});
+  menu.insertBefore(switchButton,menu.querySelector('#logout')||null);
+ }
+ if(switchButton){switchButton.hidden=!canSwitch;switchButton.textContent=profile?.role==='courier'?'🔄 التبديل إلى وضع المندوب':'🔄 التبديل إلى وضع التاجر'}
+}
+function renderLoyaltyAccountDetails(){
+ const host=$('enjazLoyaltyAccountDetails');if(!host)return;
+ if(!user||user.is_anonymous){host.innerHTML='<p class="hint">نقاط الولاء متاحة بعد إنشاء حساب دائم وتسجيل الدخول.</p>';return}
+ if(!loyaltySettings.configured){host.innerHTML='<p class="hint">تعذر تحميل إعدادات نقاط الولاء حاليًا. حاول تحديث الصفحة لاحقًا.</p>';return}
+ if(!loyaltySettings.balanceLoaded){host.innerHTML='<p class="hint">تعذر تحميل رصيد نقاطك حاليًا. حاول تحديث الصفحة.</p>';return}
+ const balance=Math.max(0,Number(loyaltyBalance)||0);
+ const pointValue=Math.max(0,Number(loyaltySettings.point_value_egp)||0);
+ const cashValue=balance*pointValue;
+ let earnText='جمع النقاط غير مفعّل حاليًا.';
+ if(loyaltySettings.is_enabled!==false&&loyaltySettings.earn_enabled!==false){
+  if(loyaltySettings.earn_mode==='fixed_order')earnText=`تحصل على ${Math.max(0,Number(loyaltySettings.fixed_order_points)||0)} نقطة مع كل طلب مؤهل يتم إتمامه.`;
+  else if(Number(loyaltySettings.points_per_egp)>0)earnText=`تحصل على ${Number(loyaltySettings.points_per_egp).toLocaleString('ar-EG',{maximumFractionDigits:4})} نقطة مقابل كل جنيه من ${loyaltySettings.earn_mode==='total_amount'?'إجمالي الطلب':'قيمة المنتجات'} في الطلب المؤهل.`;
+  else earnText='سيتم احتساب النقاط وفق إعدادات الإدارة عند تفعيل الجمع.';
+ }
+ const redeemText=loyaltySettings.redeem_enabled===false?'استبدال النقاط غير متاح حاليًا.':`قيمة النقطة الواحدة ${money(pointValue)}، والحد الأدنى للاستبدال ${Math.max(0,Number(loyaltySettings.min_redeem_points)||0)} نقطة.`;
+ host.innerHTML=`<article class="order"><b>رصيدك الحالي</b><h2>${balance.toLocaleString('ar-EG')} نقطة</h2><p class="hint">القيمة التقريبية لرصيدك: <strong>${money(cashValue)}</strong></p></article><section class="panel"><h3>إزاي تجمع النقاط؟</h3><p>${earnText}</p></section><section class="panel"><h3>قيمة النقاط واستبدالها</h3><p>${redeemText}</p><p class="hint">كل القيم وطريقة الجمع والاستبدال بتتحدد تلقائيًا حسب إعدادات الإدارة.</p></section>`;
+}
+async function loadLoyaltyInfo(){if(!db||!user||user.is_anonymous){if($('loyaltyInfo'))$('loyaltyInfo').textContent='نقاط الولاء متاحة بعد إنشاء حساب دائم.';renderLoyaltyAccountDetails();return}
+loyaltySettings.balanceLoaded=false;loyaltySettings.configured=false;
 const [sr,br]=await Promise.all([db.from('w_loyalty_settings').select('earn_points,earn_amount_unit,point_value_egp,min_redeem_points,is_enabled,earn_enabled,redeem_enabled,earn_mode,fixed_order_points').eq('id',1).maybeSingle(),db.rpc('w_loyalty_balance')]);
-if(!sr.error&&sr.data)loyaltySettings={...loyaltySettings,points_per_egp:Number(sr.data.earn_amount_unit)>0?Number(sr.data.earn_points)/Number(sr.data.earn_amount_unit):0,point_value_egp:Number(sr.data.point_value_egp),min_redeem_points:Number(sr.data.min_redeem_points),is_enabled:!!sr.data.is_enabled,earn_enabled:!!sr.data.earn_enabled,redeem_enabled:!!sr.data.redeem_enabled,earn_mode:sr.data.earn_mode||'subtotal_amount',fixed_order_points:Number(sr.data.fixed_order_points)||0};
-if(!br.error)loyaltyBalance=Number(br.data)||0;
+if(!sr.error&&sr.data)loyaltySettings={...loyaltySettings,configured:true,points_per_egp:Number(sr.data.earn_amount_unit)>0?Number(sr.data.earn_points)/Number(sr.data.earn_amount_unit):0,point_value_egp:Number(sr.data.point_value_egp),min_redeem_points:Number(sr.data.min_redeem_points),is_enabled:!!sr.data.is_enabled,earn_enabled:!!sr.data.earn_enabled,redeem_enabled:!!sr.data.redeem_enabled,earn_mode:sr.data.earn_mode||'subtotal_amount',fixed_order_points:Number(sr.data.fixed_order_points)||0};
+if(!br.error){loyaltyBalance=Number(br.data)||0;loyaltySettings.balanceLoaded=true;}
 if($('loyaltyInfo'))$('loyaltyInfo').textContent=`رصيدك الحالي: ${loyaltyBalance} نقطة. الحد الأدنى للاستبدال: ${loyaltySettings.min_redeem_points} نقطة.`;
 if($('redeemPoints'))$('redeemPoints').max=String(loyaltyBalance);
+renderLoyaltyAccountDetails();
 renderCart()}
 async function loadLoyaltyAdmin(){if(!db||profile?.role!=='admin')return;
 const {data,error}=await db.from('w_loyalty_settings').select('earn_points,earn_amount_unit,point_value_egp,min_redeem_points,earn_mode,fixed_order_points,is_enabled,earn_enabled').eq('id',1).maybeSingle();
