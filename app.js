@@ -287,7 +287,7 @@ function restoreEnjazSessionState(){try{
  if(typeof v.activeCategory==='string')active=v.activeCategory;if(v.shopId)window.currentShopId=v.shopId;if(v.shopReturnPage)window.shopReturnPage=v.shopReturnPage;
  window.enjazRestoreMenuCategory=String(v.menuCategory||'');
  const hashPage=decodeURIComponent(String(location.hash||'').replace(/^#/,''));
- window.enjazRestorePage=isEnjazRestorablePage(hashPage)?hashPage:(v.page==='menuCategoryPage'?'shopPage':v.page);
+ window.enjazRestorePage=isEnjazRestorablePage(v.page)?(v.page==='menuCategoryPage'?'shopPage':v.page):(isEnjazRestorablePage(hashPage)?hashPage:'homePage');
  window.enjazRestoreScroll=Number.isFinite(Number(v.scrollY))?Math.max(0,Number(v.scrollY)):0;
  window.enjazRestoreAdminTab=typeof v.adminTab==='string'&&$(v.adminTab)?v.adminTab:'shopsTab'
  }catch(e){console.warn('Session state restore skipped',e);window.enjazRestorePage='homePage'}}
@@ -970,12 +970,30 @@ async function loadAdminUserStats(){
  const host=$('adminUserStats'),status=$('userStatsStatus'),updated=$('userStatsUpdated');
  if(status)status.textContent='جارٍ تحميل الإحصائيات...';
  const {data,error}=await db.rpc('w_admin_user_visit_stats');
- if(error){if(status)status.textContent='تعذر تحميل الإحصائيات: '+error.message;if(host)host.innerHTML='<p class="hint">تعذر تحميل البيانات. تأكد من تحديث قاعدة البيانات.</p>';return}
+ if(error){if(status)status.textContent='تعذر تحميل الإحصائيات: '+error.message;if(host)host.innerHTML='<p class="hint">تعذر تحميل الأرقام الإحصائية.</p>';await loadAdminRegisteredUsers();return}
  const row=Array.isArray(data)?data[0]:data;
- if(!row){if(status)status.textContent='لا توجد بيانات متاحة.';return}
+ if(!row){if(status)status.textContent='لا توجد بيانات إحصائية متاحة.';await loadAdminRegisteredUsers();return}
  if(host)host.innerHTML=`<div class="stat"><b>${Number(row.unique_visitors||0).toLocaleString('ar-EG')}</b><small>زوار فريدون</small></div><div class="stat"><b>${Number(row.total_visits||0).toLocaleString('ar-EG')}</b><small>مرات الدخول المسجلة</small></div><div class="stat"><b>${Number(row.registered_accounts||0).toLocaleString('ar-EG')}</b><small>حسابات مسجلة</small></div><div class="stat"><b>${Number(row.named_registered_accounts||0).toLocaleString('ar-EG')}</b><small>حسابات مسجلة باسم</small></div><div class="stat"><b>${Number(row.anonymous_accounts||0).toLocaleString('ar-EG')}</b><small>حسابات ضيوف</small></div>`;
  if(status)status.textContent='تم تحميل الإحصائيات بنجاح.';
  if(updated)updated.textContent='آخر تحديث: '+new Date().toLocaleTimeString('ar-EG');
+ await loadAdminRegisteredUsers();
+}
+let adminRegisteredUsers=[];
+async function loadAdminRegisteredUsers(){
+ if(!db||profile?.role!=='admin')return;
+ const host=$('adminRegisteredUsers');if(!host)return;
+ host.innerHTML='<p class="hint">جارٍ تحميل أسماء وأرقام الحسابات...</p>';
+ const {data,error}=await db.from('w_profiles').select('id,full_name,phone,role,created_at').order('created_at',{ascending:false}).limit(500);
+ if(error){host.innerHTML=`<p class="hint">تعذر تحميل بيانات المسجلين: ${esc(error.message)}</p>`;return}
+ adminRegisteredUsers=data||[];
+ renderAdminRegisteredUsers();
+}
+function renderAdminRegisteredUsers(){
+ const host=$('adminRegisteredUsers');if(!host)return;
+ const q=String($('adminRegisteredUsersSearch')?.value||'').trim().toLocaleLowerCase('ar');
+ const labels={customer:'عميل',merchant:'تاجر',courier:'مندوب نشط',courier_disabled:'مندوب موقوف',admin:'إدارة'};
+ const rows=adminRegisteredUsers.filter(x=>!q||[x.full_name,x.phone,labels[x.role]||x.role].some(v=>String(v||'').toLocaleLowerCase('ar').includes(q)));
+ host.innerHTML=`<p class="hint">عدد الحسابات المحمّلة: ${adminRegisteredUsers.length} · نتائج البحث: ${rows.length}</p>`+(rows.slice(0,150).map(x=>`<article class="admin-row registered-user-row"><div class="meta"><b>${esc(x.full_name||'اسم غير مسجل')}</b><small>${esc(labels[x.role]||x.role||'حساب مسجل')} · ${x.created_at?new Date(x.created_at).toLocaleDateString('ar-EG'):'تاريخ التسجيل غير متاح'}</small></div><a class="secondary registered-user-phone" href="tel:${esc(String(x.phone||'').replace(/[^+\d]/g,''))}">${esc(x.phone||'رقم الهاتف غير مسجل')}</a></article>`).join('')||'<p class="hint">لا توجد حسابات مطابقة للبحث.</p>')+(rows.length>150?'<p class="hint">يتم عرض أول 150 نتيجة. اكتب الاسم أو الرقم لتضييق البحث.</p>':'');
 }
 let enjazAuthUiPromise=null;
 async function authUI(){if(enjazAuthUiPromise)return enjazAuthUiPromise;enjazAuthUiPromise=authUIInternal();try{return await enjazAuthUiPromise}finally{enjazAuthUiPromise=null}}
@@ -1064,7 +1082,7 @@ deepParams.delete('shop');
 deepParams.delete('shop_id');
 history.replaceState({},'',location.pathname+(deepParams.toString()?'?'+deepParams.toString():'')+location.hash)}await loadFavoriteIds();
 await loadMyOrders();
-if(isCustomerView){const pendingCategory=localStorage.getItem(`enjaz_pending_category_${user.id}`);if(pendingCategory){localStorage.removeItem(`enjaz_pending_category_${user.id}`);active=pendingCategory;renderCategory();showPage('categoryPage')}}
+if(isCustomerView&&(!window.enjazAllowSessionResume||!window.enjazRestorePage||window.enjazRestorePage==='homePage')){const pendingCategory=localStorage.getItem(`enjaz_pending_category_${user.id}`);if(pendingCategory){localStorage.removeItem(`enjaz_pending_category_${user.id}`);active=pendingCategory;renderCategory();showPage('categoryPage')}}
 if(profile?.role==='admin'){await loadAdmin();
 await loadCampaigns()}}}else{if(homeCategoryChannel&&db){db.removeChannel(homeCategoryChannel);homeCategoryChannel=null}merchantShop=null;
 setAuthMode('login');
@@ -1415,16 +1433,17 @@ async function loadCourierApplications(){if(!db||profile?.role!=='admin')return;
 const {data,error}=await db.from('w_courier_applications').select('*').order('created_at',{ascending:false}).limit(100);
 if(error){$('courierApplicationsList').innerHTML=`<p class="hint">تعذر تحميل الطلبات: ${esc(error.message)} — تأكد من تشغيل V28.</p>`;
 return}const rows=data||[];
-$('courierApplicationsList').innerHTML=rows.map(a=>`<article class="order"><b>${esc(a.full_name||'اسم غير مكتمل')} — ${a.status==='pending'?'قيد المراجعة':a.status==='approved'?'مقبول':'مرفوض'}</b><p>الهاتف: ${esc(a.phone||'غير موجود')} · وسيلة التوصيل: ${esc(a.vehicle_type||'غير محددة')} · اللوحة: ${esc(a.vehicle_plate||'غير موجودة')}</p><small>الرخصة: ${a.license_image_url?`<a href="${esc(a.license_image_url)}" target="_blank" rel="noopener">عرض</a>`:'غير مرفوعة'}</small><p class="hint">${(a.missing_fields||[]).length?'البيانات الناقصة: '+esc(a.missing_fields.join('، ')):'لا توجد بيانات ناقصة حسب النموذج.'}</p>${a.notes?`<p>${esc(a.notes)}</p>`:''}${a.status==='pending'?`<div class="two"><button class="primary" data-courier-approve="${esc(a.id)}">موافقة</button><button class="danger" data-courier-reject="${esc(a.id)}">رفض</button></div>`:''}${a.rejection_reason?`<small>سبب الرفض: ${esc(a.rejection_reason)}</small>`:''}</article>`).join('')||'<p class="hint">لا توجد طلبات تسجيل حتى الآن.</p>';
+$('courierApplicationsList').innerHTML=rows.map(a=>`<article class="order"><b>${esc(a.full_name||'اسم غير مكتمل')} — ${a.status==='pending'?'قيد المراجعة':a.status==='approved'?'مقبول':'مرفوض'}</b><p>الهاتف: ${esc(a.phone||'غير موجود')} · وسيلة التوصيل: ${esc(a.vehicle_type||'غير محددة')} · اللوحة: ${esc(a.vehicle_plate||'غير موجودة')}</p><small>الرخصة: ${a.license_image_url?`<a href="${esc(a.license_image_url)}" target="_blank" rel="noopener">عرض</a>`:'غير مرفوعة'}</small><p class="hint">${(a.missing_fields||[]).length?'البيانات الناقصة: '+esc(a.missing_fields.join('، ')):'لا توجد بيانات ناقصة حسب النموذج.'}</p>${a.notes?`<p>${esc(a.notes)}</p>`:''}${a.status==='pending'?`<div class="two"><button class="primary" data-courier-approve="${esc(a.id)}">موافقة</button><button class="danger" data-courier-reject="${esc(a.id)}">رفض</button></div>`:''}${a.status==='approved'?`<button type="button" class="danger" data-courier-remove-approved="${esc(a.user_id)}">إزالة من المندوبين النشطين</button>`:''}${a.rejection_reason?`<small>سبب الرفض: ${esc(a.rejection_reason)}</small>`:''}</article>`).join('')||'<p class="hint">لا توجد طلبات تسجيل حتى الآن.</p>';
 document.querySelectorAll('[data-courier-approve]').forEach(b=>b.onclick=()=>reviewCourierApplication(b.dataset.courierApprove,'approved'));
-document.querySelectorAll('[data-courier-reject]').forEach(b=>b.onclick=()=>reviewCourierApplication(b.dataset.courierReject,'rejected'))}
+document.querySelectorAll('[data-courier-reject]').forEach(b=>b.onclick=()=>reviewCourierApplication(b.dataset.courierReject,'rejected'));
+document.querySelectorAll('[data-courier-remove-approved]').forEach(b=>b.onclick=async()=>{const courierId=b.dataset.courierRemoveApproved;if(!courierId)return toast('حساب المندوب غير معروف.');if(!confirm('إزالة هذا المندوب من قائمة المندوبين النشطين؟ ستظل طلباته وسجلاته المالية محفوظة، ولن يمكن إيقافه إذا كان لديه طلبات جارية.'))return;b.disabled=true;const {error}=await db.rpc('w_admin_set_courier_active',{p_courier_id:courierId,p_active:false});b.disabled=false;if(error)return toast('تعذر إزالة المندوب: '+error.message);toast('تمت إزالة المندوب من النشطين مع الاحتفاظ بسجلاته.');await Promise.all([loadCourierApplications(),loadAdminCourierDirectory()])})}
 
 async function loadAdminCourierDirectory(){if(!db||profile?.role!=='admin'||!$('adminCourierDirectory'))return;
 const {data,error}=await db.from('w_profiles').select('id,full_name,phone,role,created_at').in('role',['courier','courier_disabled']).order('full_name').limit(300);
 if(error){$('adminCourierDirectory').innerHTML=`<p class="hint">تعذر تحميل قائمة المندوبين: ${esc(error.message)}</p>`;return}
 const rows=data||[];
-$('adminCourierDirectory').innerHTML=rows.map(c=>`<article class="order"><b>${esc(c.full_name||'مندوب بدون اسم')}</b><p>الهاتف: ${esc(c.phone||'غير مسجل')}</p><p class="hint">الحالة: ${c.role==='courier'?'نشط':'موقوف'}</p><button type="button" class="${c.role==='courier'?'danger':'primary'}" data-courier-toggle="${esc(c.id)}" data-active="${c.role==='courier'?'false':'true'}">${c.role==='courier'?'إيقاف المندوب وإزالته من القائمة':'إعادة تفعيل المندوب'}</button></article>`).join('')||'<p class="hint">لا يوجد مندوبون مسجلون حاليًا.</p>';
-document.querySelectorAll('[data-courier-toggle]').forEach(b=>b.onclick=async()=>{const active=b.dataset.active==='true';const msg=active?'إعادة تفعيل هذا المندوب؟':'إيقاف هذا المندوب؟ لن يُسمح له باستقبال طلبات جديدة، وستظل طلباته وسجلاته المالية محفوظة.';if(!confirm(msg))return;b.disabled=true;const {data,error}=await db.rpc('w_admin_set_courier_active',{p_courier_id:b.dataset.courierToggle,p_active:active});b.disabled=false;if(error)return toast('تعذر تحديث المندوب: '+error.message);toast(active?'تمت إعادة تفعيل المندوب.':'تم إيقاف المندوب وإزالته من قائمة النشطين.');await loadAdminCourierDirectory()})}
+$('adminCourierDirectory').innerHTML=rows.map(c=>`<article class="order"><b>${esc(c.full_name||'مندوب بدون اسم')}</b><p>الهاتف: ${esc(c.phone||'غير مسجل')}</p><p class="hint">الحالة: ${c.role==='courier'?'نشط':'موقوف'}</p><button type="button" class="${c.role==='courier'?'danger':'primary'}" data-courier-toggle="${esc(c.id)}" data-active="${c.role==='courier'?'false':'true'}">${c.role==='courier'?'إزالة المندوب من النشطين':'إعادة تفعيل المندوب'}</button></article>`).join('')||'<p class="hint">لا يوجد مندوبون مسجلون حاليًا.</p>';
+document.querySelectorAll('[data-courier-toggle]').forEach(b=>b.onclick=async()=>{const active=b.dataset.active==='true';const msg=active?'إعادة تفعيل هذا المندوب؟':'إيقاف هذا المندوب؟ لن يُسمح له باستقبال طلبات جديدة، وستظل طلباته وسجلاته المالية محفوظة.';if(!confirm(msg))return;b.disabled=true;const {data,error}=await db.rpc('w_admin_set_courier_active',{p_courier_id:b.dataset.courierToggle,p_active:active});b.disabled=false;if(error)return toast('تعذر تحديث المندوب: '+error.message);toast(active?'تمت إعادة تفعيل المندوب.':'تمت إزالة المندوب من النشطين مع الاحتفاظ بسجلاته.');await loadAdminCourierDirectory()})}
 
 async function reviewCourierApplication(id,decision){const reason=decision==='rejected'?prompt('اكتب سبب الرفض ليصل للمندوب:'):null;
 if(decision==='rejected'&&!String(reason||'').trim())return toast('لازم تكتب سبب الرفض.');
@@ -2531,13 +2550,23 @@ async function restoreAdminOrder(id){
  if(error)return toast('تعذر استرجاع الطلب: '+error.message);
  toast(`تم استرجاع ${Number(data)||1} طلب.`);await loadAdmin();
 }
+async function deleteArchivedAdminOrder(id){
+ const order=(window._adminOrders||[]).find(x=>String(x.id)===String(id));
+ if(!order?.archived_at)return toast('الحذف متاح للطلبات المؤرشفة فقط.');
+ if(!['delivered','cancelled'].includes(order.status))return toast('لا يمكن حذف طلب غير مكتمل أو غير ملغى.');
+ if(!confirm(`حذف الطلب #${orderCode(order.id)} نهائيًا؟ لا يمكن التراجع عن الحذف.`))return;
+ const {data,error}=await db.rpc('w_admin_delete_archived_order',{p_order_id:order.id});
+ if(error)return toast('تعذر حذف الطلب: '+error.message);
+ if(data!==true)return toast('لم يتم حذف الطلب؛ راجع حالة الطلب.');
+ toast('تم حذف الطلب نهائيًا مع الاحتفاظ بالسجلات المالية المرتبطة.');await loadAdmin();
+}
 function renderAdminOrders(){loadManualPaymentReviews();
 const filter=$('orderFilter')?.value||'all';
 const all=window._adminOrders||[];
 const rows=all.filter(x=>filter==='archived'?!!x.archived_at:!x.archived_at&&(filter==='all'||x.status===filter));
 const oldCount=all.filter(orderArchiveEligible).length;
 if($('orderArchiveHint'))$('orderArchiveHint').textContent=`المدة الحالية: ${window._orderArchiveDays||30} يومًا · طلبات مستوفية لشروط الأرشفة: ${oldCount} · الطلبات المؤرشفة: ${all.filter(x=>x.archived_at).length}`;
-$('adminOrders').innerHTML=rows.map(o=>{const archived=!!o.archived_at,eligible=orderArchiveEligible(o);return `<article class="order" data-admin-order-card="${esc(o.id)}"><b>طلب #${orderCode(o.id)} — ${money(o.total)}</b><p>${esc(o.delivery_address)}</p><small>${(o.w_order_items||[]).map(i=>`${esc(i.product_name)}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${i.quantity} (${money(i.line_total)})${i.customer_note?` — ملاحظة العميل: ${esc(i.customer_note)}`:''}`).join('، ')}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد مجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز كل المتاجر: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — الاكتمال المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:`<p class="hint">مدة التجهيز غير محددة لبعض المنتجات</p>`}${!archived&&eligible?`<label class="checkline"><input type="checkbox" data-order-select value="${esc(o.id)}"> تحديد للأرشفة الجماعية</label>`:''}<div class="order-meta">${new Date(o.created_at).toLocaleString('ar-EG')} · ${statusAr(o.status)} · الدفع: ${paymentMethodLabel(o.payment_method)}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?' — '+(o.payment_status==='paid'?'تم التأكيد':o.payment_status==='failed'?'مرفوض':'بانتظار المراجعة'):''}${archived?' · مؤرشف':''}</div>${archived?`<button type="button" class="secondary" data-order-restore="${esc(o.id)}">استرجاع الطلب</button>`:`<button type="button" class="secondary" data-order-history="${esc(o.id)}">سجل حركة الطلب</button><button type="button" class="secondary" data-admin-whatsapp="${esc(o.id)}">فتح واتساب الإدارة برسالة الطلب</button><div class="order-history" id="orderHistory_${esc(o.id)}" hidden></div>${eligible?`<button type="button" class="danger" data-order-archive="${esc(o.id)}">أرشفة الطلب</button>`:''}<select data-order-status="${esc(o.id)}">${Object.entries(STATUS).map(([v,t])=>`<option value="${v}" ${o.status===v?'selected':''}>${t}</option>`).join('')}</select><div class="two"><select data-assign-courier="${esc(o.id)}"><option value="">${o.assigned_courier_id?'تغيير المندوب':'اختيار مندوب'}</option>${(window._couriers||[]).map(c=>`<option value="${esc(c.id)}" ${o.assigned_courier_id===c.id?'selected':''}>${esc(c.full_name||c.phone||c.id.slice(0,8))}</option>`).join('')}</select><button class="secondary" data-assign-manual="${esc(o.id)}">تعيين وإرسال واتساب</button><button class="secondary" data-assign-nearest="${esc(o.id)}">أقرب مندوب وإرسال واتساب</button>${o.assigned_courier_id?`<button type="button" class="secondary" data-courier-whatsapp="${esc(o.id)}" data-courier-id="${esc(o.assigned_courier_id)}">إعادة إرسال تفاصيل الطلب واتساب</button>`:''}</div>`}</article>`}).join('')||'<p class="muted">لا توجد طلبات في هذا التصنيف.</p>';
+$('adminOrders').innerHTML=rows.map(o=>{const archived=!!o.archived_at,eligible=orderArchiveEligible(o);return `<article class="order" data-admin-order-card="${esc(o.id)}"><b>طلب #${orderCode(o.id)} — ${money(o.total)}</b><p>${esc(o.delivery_address)}</p><small>${(o.w_order_items||[]).map(i=>`${esc(i.product_name)}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${i.quantity} (${money(i.line_total)})${i.customer_note?` — ملاحظة العميل: ${esc(i.customer_note)}`:''}`).join('، ')}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد مجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز كل المتاجر: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — الاكتمال المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:`<p class="hint">مدة التجهيز غير محددة لبعض المنتجات</p>`}${!archived&&eligible?`<label class="checkline"><input type="checkbox" data-order-select value="${esc(o.id)}"> تحديد للأرشفة الجماعية</label>`:''}<div class="order-meta">${new Date(o.created_at).toLocaleString('ar-EG')} · ${statusAr(o.status)} · الدفع: ${paymentMethodLabel(o.payment_method)}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?' — '+(o.payment_status==='paid'?'تم التأكيد':o.payment_status==='failed'?'مرفوض':'بانتظار المراجعة'):''}${archived?' · مؤرشف':''}</div>${archived?`<button type="button" class="secondary" data-order-restore="${esc(o.id)}">استرجاع الطلب</button><button type="button" class="danger" data-order-delete-archived="${esc(o.id)}">حذف نهائي</button>`:`<button type="button" class="secondary" data-order-history="${esc(o.id)}">سجل حركة الطلب</button><button type="button" class="secondary" data-admin-whatsapp="${esc(o.id)}">فتح واتساب الإدارة برسالة الطلب</button><div class="order-history" id="orderHistory_${esc(o.id)}" hidden></div>${eligible?`<button type="button" class="danger" data-order-archive="${esc(o.id)}">أرشفة الطلب</button>`:''}<select data-order-status="${esc(o.id)}">${Object.entries(STATUS).map(([v,t])=>`<option value="${v}" ${o.status===v?'selected':''}>${t}</option>`).join('')}</select><div class="two"><select data-assign-courier="${esc(o.id)}"><option value="">${o.assigned_courier_id?'تغيير المندوب':'اختيار مندوب'}</option>${(window._couriers||[]).map(c=>`<option value="${esc(c.id)}" ${o.assigned_courier_id===c.id?'selected':''}>${esc(c.full_name||c.phone||c.id.slice(0,8))}</option>`).join('')}</select><button class="secondary" data-assign-manual="${esc(o.id)}">تعيين وإرسال واتساب</button><button class="secondary" data-assign-nearest="${esc(o.id)}">أقرب مندوب وإرسال واتساب</button>${o.assigned_courier_id?`<button type="button" class="secondary" data-courier-whatsapp="${esc(o.id)}" data-courier-id="${esc(o.assigned_courier_id)}">إعادة إرسال تفاصيل الطلب واتساب</button>`:''}</div>`}</article>`}).join('')||'<p class="muted">لا توجد طلبات في هذا التصنيف.</p>';
 document.querySelectorAll('[data-order-history]').forEach(b=>b.onclick=async()=>{const box=$('orderHistory_'+b.dataset.orderHistory);if(!box)return;box.hidden=!box.hidden;if(box.dataset.loaded==='1')return;const {data,error}=await db.from('w_order_status_events').select('new_status,actor_role,created_at').eq('order_id',b.dataset.orderHistory).order('created_at',{ascending:true});box.innerHTML=error?`<p class="hint">تعذر تحميل السجل: ${esc(error.message)}</p>`:(data||[]).map(e=>`<p><b>${esc(statusAr(e.new_status))}</b> · ${esc(e.actor_role||'النظام')} · ${new Date(e.created_at).toLocaleString('ar-EG')}</p>`).join('')||'<p class="hint">لا توجد أحداث مسجلة.</p>';box.dataset.loaded='1'});
 document.querySelectorAll('[data-admin-whatsapp]').forEach(b=>b.onclick=()=>{const popup=window.open('about:blank','_blank');openAdminWhatsAppForOrder(b.dataset.adminWhatsapp,popup)});
 document.querySelectorAll('[data-order-status]').forEach(s=>s.onchange=()=>setStatus(s.dataset.orderStatus,s.value));
@@ -2547,6 +2576,7 @@ document.querySelectorAll('[data-courier-whatsapp]').forEach(b=>b.onclick=()=>{c
 document.querySelectorAll('[data-order-archive]').forEach(b=>b.onclick=()=>archiveAdminOrders([b.dataset.orderArchive]));
 if($('archiveSelectedOrders'))$('archiveSelectedOrders').onclick=archiveSelectedAdminOrders;
 document.querySelectorAll('[data-order-restore]').forEach(b=>b.onclick=()=>restoreAdminOrder(b.dataset.orderRestore));
+document.querySelectorAll('[data-order-delete-archived]').forEach(b=>b.onclick=()=>deleteArchivedAdminOrder(b.dataset.orderDeleteArchived));
 }
 
 async function toggleProduct(id,available){const {error}=await db.from('w_products').update({is_available:available}).eq('id',id);
@@ -3490,6 +3520,7 @@ if($('transferReferenceWrap'))$('transferReferenceWrap').hidden=!needs;
 if($('paymentProofWrap'))$('paymentProofWrap').hidden=!needs;
 renderPaymentInstructions()});
 $('refreshUserStats')?.addEventListener('click',loadAdminUserStats);
+$('adminRegisteredUsersSearch')?.addEventListener('input',renderAdminRegisteredUsers);
 $('savePaymentSettings')?.addEventListener('click',savePaymentSettings);
 $('saveAdminWhatsAppPhone')?.addEventListener('click',saveAdminWhatsAppSettings);
 $('saveHomeServiceSettings')?.addEventListener('click',saveHomeServiceSettings);

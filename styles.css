@@ -1213,3 +1213,10 @@ html[data-theme='dark'] #shopPage .menu-all-group-title{background:transparent!i
 }
 #shopPage #menuSubcategoryTiles.subcategory-strip[hidden],
 #shopPage #menuSubcategoryTiles.subcategory-strip[aria-hidden="true"]{display:none!important}
+
+
+/* ENJAZ 108.97.51 — compact customer contact box in courier dashboard only */
+#courierPanel .order-courier-contact{gap:6px;margin:8px 0;padding:9px 11px;border-radius:12px}
+#courierPanel .order-courier-contact>b{font-size:13px;line-height:1.35}
+#courierPanel .order-courier-contact>p{margin:0;font-size:13px;line-height:1.4}
+#courierPanel .order-courier-actions a{min-height:36px;padding:6px 10px;font-size:13px}
