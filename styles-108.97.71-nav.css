@@ -1,0 +1,34 @@
+/* ENJAZ 108.97.71 — simplified customer bottom navigation */
+#bottomNav.enjaz-bottom-nav-v71{
+  direction:rtl!important; display:flex!important; flex-direction:row!important;
+  align-items:stretch!important; justify-content:space-between!important; gap:4px!important;
+  left:12px!important; right:12px!important; bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  width:auto!important; max-width:520px!important; min-height:72px!important;
+  padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;
+  border:1px solid #f0e2d9!important; border-radius:22px!important;
+  background:rgba(255,255,255,.98)!important;
+  box-shadow:0 8px 28px rgba(55,35,22,.16)!important;
+  backdrop-filter:blur(18px)!important; -webkit-backdrop-filter:blur(18px)!important;
+}
+#bottomNav.enjaz-bottom-nav-v71[hidden]{display:none!important}
+#bottomNav.enjaz-bottom-nav-v71>button{
+  position:relative!important; display:flex!important; flex:1 1 25%!important; min-width:0!important;
+  min-height:56px!important; padding:5px 2px!important; margin:0!important;
+  flex-direction:column!important; align-items:center!important; justify-content:center!important;
+  gap:3px!important; border:0!important; border-radius:15px!important;
+  background:transparent!important; color:#6f6a66!important; box-shadow:none!important;
+  font-size:12px!important; line-height:1.15!important; font-weight:700!important;
+  white-space:nowrap!important; -webkit-tap-highlight-color:transparent!important;
+}
+#bottomNav.enjaz-bottom-nav-v71>button svg{width:23px!important;height:23px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important;flex:0 0 auto!important}
+#bottomNav.enjaz-bottom-nav-v71>button[data-page="homePage"] svg{fill:currentColor!important;stroke:currentColor!important}
+#bottomNav.enjaz-bottom-nav-v71>button small{display:block!important;font-size:11px!important;font-weight:800!important;line-height:1.2!important;color:inherit!important}
+#bottomNav.enjaz-bottom-nav-v71>button.active{background:#fff0e6!important;color:#e85b1b!important;box-shadow:inset 0 0 0 1px #ffd3bb!important}
+#bottomNav.enjaz-bottom-nav-v71>button:active{transform:scale(.97)!important}
+#bottomNav.enjaz-bottom-nav-v71>button i#cartCount{position:absolute!important;top:2px!important;right:calc(50% - 21px)!important;min-width:17px!important;height:17px!important;padding:0 4px!important;display:flex!important;align-items:center!important;justify-content:center!important;border-radius:20px!important;background:#e95719!important;color:#fff!important;font-size:10px!important;font-style:normal!important;font-weight:800!important;line-height:1!important}
+#appMain{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+@media(min-width:900px){#bottomNav.enjaz-bottom-nav-v71{bottom:16px!important}}
+@media(max-width:380px){#bottomNav.enjaz-bottom-nav-v71{left:8px!important;right:8px!important;min-height:68px!important;padding-inline:5px!important}#bottomNav.enjaz-bottom-nav-v71>button svg{width:21px!important;height:21px!important}#bottomNav.enjaz-bottom-nav-v71>button small{font-size:10px!important}}
+html[data-theme='dark'] #bottomNav.enjaz-bottom-nav-v71{background:rgba(31,35,39,.97)!important;border-color:#48413a!important}
+html[data-theme='dark'] #bottomNav.enjaz-bottom-nav-v71>button{color:#c7bdb5!important}
+html[data-theme='dark'] #bottomNav.enjaz-bottom-nav-v71>button.active{background:#4b2c1e!important;color:#ffb17e!important;box-shadow:inset 0 0 0 1px #754323!important}
