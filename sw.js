@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-97-54-navigation-inner-pages';
+const VERSION = 'enjaz-v108-97-55-navigation-final';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);

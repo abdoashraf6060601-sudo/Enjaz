@@ -325,7 +325,7 @@ if(id==='customPlacePage'){setCustomServiceType(window.pendingEnjazServiceType||
 if(id==='savedAddressesPage')loadSavedCustomerAddresses();
 if(id==='checkoutPage'&&user){loadSavedCustomerAddresses();
 loadOrderScheduleSettings()};
-const outgoing=document.querySelector('.page.active');if(outgoing&&outgoing.id!==id){outgoing.hidden=true;outgoing.classList.remove('active')}const incoming=$(id);if(incoming){incoming.hidden=false;incoming.classList.add('active')}
+const incoming=$(id);document.querySelectorAll('.page').forEach(page=>{const active=page===incoming||page.id===id;page.hidden=!active;page.classList.toggle('active',active);page.style.display=active?'':'none'});
 document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
 $('appHeader').hidden=id!=='homePage';
 if($('adminPanel'))$('adminPanel').hidden=profile?.role!=='admin'||id!=='homePage';
