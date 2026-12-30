@@ -2100,13 +2100,13 @@ async function initMaps(){if(customerMap)return;try{await enjazLoadGoogleMaps();
 async function initGoogleCustomerMap(){await enjazLoadGoogleMaps();customerMapEngine='google';
 const host=$('customerMap');if(!host)return;
 customerMap=new google.maps.Map(host,{center:{lat:30.9706,lng:31.1669},zoom:13,mapTypeId:'roadmap',mapTypeControl:true,streetViewControl:true,fullscreenControl:true,gestureHandling:'greedy',zoomControl:true});
-customerMarker=new google.maps.Marker({map:customerMap,draggable:true,title:'موقع التوصيل'});
-customerMap.addListener('click',e=>setGooglePoint(e.latLng));customerMarker.addListener('dragend',e=>setGooglePoint(e.latLng));
-customerMap.addListener('idle',()=>{if(customerMapEngine==='google')renderZones()});
+customerMarker=null;
+customerMap.addListener('click',e=>{if(e?.latLng)customerMap.panTo(e.latLng)});
+customerMap.addListener('idle',()=>{if(customerMapEngine==='google'){selectedPoint=enjazGoogleLatLng(customerMap.getCenter());updateSelectedZone();renderZones()}});
 if(selectedPoint){customerMap.setCenter(selectedPoint);customerMap.setZoom(16);setGooglePoint(selectedPoint)}
 renderZones();customerMap.__enjazPlaceMarkers=await addEnjazPlacesToMap(customerMap,'google',{fit:!selectedPoint,selectedPoint:!!selectedPoint});
 setTimeout(()=>google.maps.event.trigger(customerMap,'resize'),180)}
-function setGooglePoint(latLng){selectedPoint=enjazGoogleLatLng(latLng);if(customerMarker){customerMarker.setPosition(latLng);customerMarker.setMap(customerMap)}updateSelectedZone()}
+function setGooglePoint(latLng){const point=enjazGoogleLatLng(latLng);if(customerMap?.setCenter)customerMap.setCenter(point);selectedPoint=point;updateSelectedZone()}
 function initMapLibreCustomerMap(){if(!window.maplibregl||customerMap)return;
 const el=$('customerMap');
 if(!el)return;
@@ -2120,7 +2120,7 @@ customerMap.addLayer({id:'enjaz-zones-fill',type:'fill',source:'enjaz-delivery-z
 customerMap.addLayer({id:'enjaz-zones-line',type:'line',source:'enjaz-delivery-zones',paint:{'line-color':'#f36b25','line-width':2}});
 if(selectedPoint)setMapLibrePoint(selectedPoint.lng,selectedPoint.lat,false);
 renderZones();addEnjazPlacesToMap(customerMap,'maplibre',{fit:true,selectedPoint:!!selectedPoint}).then(markers=>{customerMap.__enjazPlaceMarkers=markers});});
-customerMap.on('click',e=>setMapLibrePoint(e.lngLat.lng,e.lngLat.lat,true));customerMap.on('moveend',()=>{const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng};if(customerMarker)customerMarker.setLngLat([c.lng,c.lat]);updateSelectedZone()});
+customerMap.on('click',e=>{if(e?.lngLat)customerMap.easeTo({center:[e.lngLat.lng,e.lngLat.lat],duration:250})});customerMap.on('moveend',()=>{const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng};updateSelectedZone()});
 customerMap.on('error',e=>console.warn('OpenFreeMap tile/style error:',e?.error||e));
 const mapInstance=customerMap;
 setTimeout(async()=>{if(customerMap===mapInstance&&!mapInstance.isStyleLoaded()){console.warn('OpenFreeMap style did not load; falling back to Leaflet');
@@ -2135,29 +2135,13 @@ function initLeafletCustomerMap(){if(!window.L||customerMap)return;
 customerMap=L.map('customerMap',{zoomControl:true,scrollWheelZoom:true}).setView([30.9706,31.1669],13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:'abcd',minZoom:3,maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:4,crossOrigin:true}).addTo(customerMap);
 customerZonesLayer=L.layerGroup().addTo(customerMap);
-customerMap.on('click',e=>setLeafletPoint(e.latlng,true));customerMap.on('moveend',()=>{const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng};if(customerMarker)customerMarker.setLatLng(c);updateSelectedZone()});
+customerMap.on('click',e=>{if(e?.latlng)customerMap.panTo(e.latlng)});customerMap.on('moveend',()=>{const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng};updateSelectedZone()});
 addEnjazPlacesToMap(customerMap,'leaflet',{fit:true,selectedPoint:!!selectedPoint});
 if(selectedPoint){const ll=L.latLng(selectedPoint.lat,selectedPoint.lng);
 customerMap.setView(ll,16);
 setLeafletPoint(ll,false)}setTimeout(()=>customerMap.invalidateSize(),250)}
-function setMapLibrePoint(lng,lat,pan=true){selectedPoint={lat:Number(lat),lng:Number(lng)};
-if(pan&&customerMap)customerMap.easeTo({center:[selectedPoint.lng,selectedPoint.lat],duration:350});
-if(!customerMapMarkerElement){customerMapMarkerElement=document.createElement('div');
-customerMapMarkerElement.className='enjaz-map-pin';
-customerMapMarkerElement.setAttribute('aria-label','موقع التوصيل');
-customerMapMarkerElement.innerHTML='<span>📍</span>';
-customerMarker=new maplibregl.Marker({element:customerMapMarkerElement,draggable:true,anchor:'bottom'}).setLngLat([selectedPoint.lng,selectedPoint.lat]).addTo(customerMap);
-customerMarker.on('dragend',()=>{const ll=customerMarker.getLngLat();
-selectedPoint={lat:ll.lat,lng:ll.lng};
-updateSelectedZone()})}else customerMarker.setLngLat([selectedPoint.lng,selectedPoint.lat]);
-updateSelectedZone()}
-function setLeafletPoint(latlng,pan){selectedPoint=latlng;
-if(pan)customerMap.panTo(latlng);
-if(customerMarker)customerMarker.setLatLng(latlng);
-else customerMarker=L.marker(latlng,{draggable:true}).addTo(customerMap).bindPopup('موقع التوصيل');
-if(!customerMarker.__enjazDrag){customerMarker.on('dragend',ev=>{selectedPoint=ev.target.getLatLng();
-updateSelectedZone()});
-customerMarker.__enjazDrag=true}updateSelectedZone()}
+function setMapLibrePoint(lng,lat,pan=true){selectedPoint={lat:Number(lat),lng:Number(lng)};if(pan&&customerMap)customerMap.easeTo({center:[selectedPoint.lng,selectedPoint.lat],duration:350});updateSelectedZone()}
+function setLeafletPoint(latlng,pan){selectedPoint={lat:Number(latlng.lat),lng:Number(latlng.lng)};if(pan&&customerMap)customerMap.panTo(latlng);updateSelectedZone()}
 function renderZones(){if(customerMapEngine==='google'&&customerMap){(customerMap.__enjazZonePolygons||[]).forEach(p=>p.setMap(null));customerMap.__enjazZonePolygons=(zones||[]).filter(z=>z.geojson).map(z=>{const g=z.geojson.geometry||z.geojson;if(g.type!=='Polygon'&&g.type!=='MultiPolygon')return null;const polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polygons.map(poly=>new google.maps.Polygon({map:customerMap,paths:poly[0].map(c=>({lat:Number(c[1]),lng:Number(c[0])})),strokeColor:'#f36b25',strokeOpacity:.9,strokeWeight:2,fillColor:'#f36b25',fillOpacity:.10,clickable:false}))}).flat().filter(Boolean)}if(customerMapEngine==='maplibre'&&customerMap?.getSource('enjaz-delivery-zones')){const features=(zones||[]).filter(z=>z.geojson).map(z=>({type:'Feature',properties:{name:z.name||''},geometry:z.geojson.geometry||z.geojson}));
 customerMap.getSource('enjaz-delivery-zones').setData({type:'FeatureCollection',features})}if(customerZonesLayer){customerZonesLayer.clearLayers();
 zones.forEach(z=>{if(z.geojson)L.geoJSON(z.geojson,{style:{color:'#f36b25',weight:2,fillOpacity:.08}}).addTo(customerZonesLayer)})}if(adminMap)drawAdminZones()}
@@ -3375,7 +3359,7 @@ async function searchCheckoutMapLocation(){const q=$('checkoutMapSearch')?.value
 
 $('checkoutMapSearchButton')?.addEventListener('click',searchCheckoutMapLocation);$('checkoutMapSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchCheckoutMapLocation()}});
 $('checkoutMapGps')?.addEventListener('click',()=>locateMe());
-$('checkoutMapConfirm')?.addEventListener('click',async()=>{if(!selectedPoint||!Number.isFinite(Number(selectedPoint.lat))||!Number.isFinite(Number(selectedPoint.lng)))return toast('حدد موقعك على الخريطة أو استخدم موقعي الحالي أولًا.');updateSelectedZone();saveEnjazSessionState();let address='';try{await enjazLoadGoogleMaps();address=await enjazGoogleReverseGeocode(selectedPoint)}catch(_){}if(address&&$('address')&&!$('address').value.trim())$('address').value=address;if($('checkoutMapStatus'))$('checkoutMapStatus').textContent=`تم تأكيد الموقع: ${selectedPoint.lat.toFixed(6)}, ${selectedPoint.lng.toFixed(6)}. سيتم إرفاق الإحداثيات بالطلب عند التأكيد.`;toast('تم تأكيد موقع التوصيل.');});
+$('checkoutMapConfirm')?.addEventListener('click',async()=>{if(customerMapEngine==='google'&&customerMap?.getCenter)selectedPoint=enjazGoogleLatLng(customerMap.getCenter());else if(customerMapEngine==='maplibre'&&customerMap?.getCenter){const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng}}else if(customerMapEngine==='leaflet'&&customerMap?.getCenter){const c=customerMap.getCenter();selectedPoint={lat:c.lat,lng:c.lng}}if(!selectedPoint||!Number.isFinite(Number(selectedPoint.lat))||!Number.isFinite(Number(selectedPoint.lng)))return toast('حدد موقعك على الخريطة أو استخدم موقعي الحالي أولًا.');updateSelectedZone();saveEnjazSessionState();let address='';try{await enjazLoadGoogleMaps();address=await enjazGoogleReverseGeocode(selectedPoint)}catch(_){}if(address&&$('address')&&!$('address').value.trim())$('address').value=address;if($('checkoutMapStatus'))$('checkoutMapStatus').textContent=`تم تأكيد الموقع: ${selectedPoint.lat.toFixed(6)}, ${selectedPoint.lng.toFixed(6)}. سيتم إرفاق الإحداثيات بالطلب عند التأكيد.`;toast('تم تأكيد موقع التوصيل.');});
 
 $('checkoutZoneSelect')?.addEventListener('change',e=>selectCheckoutZone(e.target.value));
 $('saveAccountName').onclick=saveAccountName;
