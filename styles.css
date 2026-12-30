@@ -1441,3 +1441,13 @@ html[data-theme='dark'] #categoryPage #categoryTitle,html[data-theme='dark'] #sh
 #homePage>#categories{margin-bottom:18px!important}
 #homePage>#homeOffersWrap{margin-top:4px!important}
 #homePage>.custom-order-cta{margin-top:3px!important}
+
+
+/* Checkout conditional fields: hidden means truly hidden even under card layout rules */
+#checkoutPage [hidden],#checkoutPage .guest-checkout-details[hidden],#checkoutPage #transferReferenceWrap[hidden],#checkoutPage #paymentProofWrap[hidden]{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}
+#checkoutPage .guest-checkout-details:not([hidden]),#checkoutPage #transferReferenceWrap:not([hidden]),#checkoutPage #paymentProofWrap:not([hidden]){display:block!important;visibility:visible!important;height:auto!important}
+/* Keep the real restaurant-offer carousel full width, swipeable and touch friendly */
+#homeOffersWrap:not([hidden]){display:block!important;width:100%!important;overflow:hidden!important}
+#homeOffers{touch-action:pan-x pan-y pinch-zoom!important;overscroll-behavior-x:contain!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important}
+#homeOffers::-webkit-scrollbar{display:none!important}
+#homeOffers>.home-offer-card{scroll-snap-align:start!important}
