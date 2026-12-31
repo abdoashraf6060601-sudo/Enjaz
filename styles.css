@@ -2858,3 +2858,65 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
   #checkoutPage .discount-card .coupon-checkout .two{grid-template-columns:minmax(0,1fr)!important}
   #checkoutPage .discount-card .coupon-checkout .two>button{width:100%!important}
 }
+
+/* 108.98.97 — Simplified merchant and courier dashboards (visual-only; IDs and workflows unchanged) */
+#merchantPanel,#courierPanel{
+  --role-accent:#ed6b32;
+  max-width:980px!important;
+  padding:clamp(12px,2.5vw,22px)!important;
+  border-radius:20px!important;
+  box-shadow:0 8px 28px rgba(35,30,25,.06)!important;
+}
+#merchantPanel>h2,#courierPanel>h2{
+  display:flex;align-items:center;gap:9px;
+  margin:0 0 5px!important;padding:0 0 10px!important;
+  border:0!important;font-size:21px!important;font-weight:900!important;
+}
+#merchantShopTitle,#courierWelcome{margin:0 0 13px!important;font-size:13px!important;line-height:1.6!important}
+#merchantPanel>.two:first-of-type{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:10px 0!important}
+#merchantPanel>.admin-tools,#courierPanel>.admin-tools{
+  display:flex!important;flex-wrap:wrap!important;gap:7px!important;
+  margin:12px 0 17px!important;padding:10px!important;
+  border:1px solid var(--ui-line,#ece7e1)!important;border-radius:14px!important;
+  background:var(--ui-soft,#faf8f5)!important;
+}
+#merchantPanel>.admin-tools button,#courierPanel>.admin-tools button{
+  flex:1 1 145px!important;min-height:39px!important;margin:0!important;
+  padding:8px 11px!important;border-radius:11px!important;font-size:12px!important;
+}
+#merchantPanel>h3,#courierPanel>h3,#courierPanel section>h3,#merchantPanel section>h3{
+  margin:17px 0 9px!important;font-size:15px!important;font-weight:850!important;
+}
+#merchantPanel>label,#merchantPanel>.two,#merchantPanel>input,
+#merchantPanel>button{margin-top:7px!important;margin-bottom:7px!important}
+#merchantPanel .merchant-offers,#merchantPanel .merchant-custom-requests,
+#merchantPanel .menu-section-manager,#courierPanel>section{
+  margin:12px 0!important;padding:13px!important;
+  border:1px solid var(--ui-line,#ece7e1)!important;border-radius:15px!important;
+  background:var(--ui-soft,#faf8f5)!important;box-shadow:none!important;
+}
+#merchantPanel .merchant-offers>p,#merchantPanel .merchant-custom-requests>p,
+#courierPanel>section>p{font-size:12px!important;line-height:1.6!important}
+#merchantPanel .menu-list-tools{grid-template-columns:minmax(0,1fr) minmax(115px,155px)!important;gap:7px!important}
+#merchantPanel #merchantProducts,#merchantPanel #merchantOrders,#courierPanel #courierOrders,
+#courierPanel #courierTripGroups{display:grid;gap:9px}
+#merchantPanel .order,#courierPanel .order,#merchantPanel .custom-request-card{
+  margin:0!important;padding:12px!important;border-radius:13px!important;
+  box-shadow:none!important;
+}
+#courierPanel>section>label{margin:8px 0!important}
+#courierPanel>section .two{gap:8px!important}
+#merchantPanel input:not([type=checkbox]):not([type=file]),
+#merchantPanel select,#merchantPanel textarea,
+#courierPanel input:not([type=checkbox]):not([type=file]),
+#courierPanel select,#courierPanel textarea{min-height:40px!important;border-radius:10px!important}
+#merchantPanel button,#courierPanel button{border-radius:11px!important}
+#merchantPanel .hint,#courierPanel .hint{line-height:1.6!important}
+@media(max-width:560px){
+  #merchantPanel,#courierPanel{padding:11px!important;margin:9px auto!important;border-radius:16px!important}
+  #merchantPanel>.two:first-of-type{grid-template-columns:1fr 1fr!important}
+  #merchantPanel>.admin-tools button,#courierPanel>.admin-tools button{flex:1 1 calc(50% - 7px)!important;min-width:0!important}
+  #merchantPanel .menu-list-tools{grid-template-columns:minmax(0,1fr)!important}
+  #merchantPanel .merchant-offers,#merchantPanel .merchant-custom-requests,
+  #merchantPanel .menu-section-manager,#courierPanel>section{padding:11px!important;margin:9px 0!important}
+}
