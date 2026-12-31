@@ -2308,3 +2308,42 @@ html[data-theme="dark"] #homePage{
   background-repeat:no-repeat!important;
   background-size:100% 370px!important;
 }
+
+/* ENJAZ 108.98.73 — light-mode homepage gradient only.
+   Dark mode is intentionally left exactly as it was in 108.98.72. */
+html:not([data-theme="dark"]) body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,
+    #24100a 0%,
+    #35170c 38%,
+    #54230e 76%,
+    #71300f 100%)!important;
+  background-image:linear-gradient(180deg,
+    #24100a 0%,
+    #35170c 38%,
+    #54230e 76%,
+    #71300f 100%)!important;
+}
+html:not([data-theme="dark"]) #appMain{
+  background:var(--paper,#faf8f6)!important;
+  background-color:var(--paper,#faf8f6)!important;
+}
+html:not([data-theme="dark"]) #appMain>.page:not(#homePage){
+  background:var(--paper,#faf8f6)!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) #homePage{
+  background-color:#faf8f6!important;
+  background-image:linear-gradient(180deg,
+    #71300f 0px,
+    #853812 38px,
+    #a4481b 82px,
+    #bd5928 132px,
+    #d87949 184px,
+    #eaa987 232px,
+    #f4d9ca 272px,
+    #faf0eb 304px,
+    #faf8f6 326px
+  )!important;
+  background-repeat:no-repeat!important;
+  background-size:100% 326px!important;
+}
