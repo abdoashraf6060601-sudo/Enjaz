@@ -2749,113 +2749,59 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
   line-height:1.25!important;border-radius:10px!important;
 }
 
-/* 108.98.93: checkout + order tracking refinements rebased on 108.98.90 */
-#checkoutPage > .panel {
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-#checkoutPage > .panel > h2 { margin:0 0 3px; }
-#checkoutPage > .panel > label,
-#checkoutPage > .panel > #guestCheckoutDetails,
-#checkoutPage > .panel > .loyalty-box,
-#checkoutPage > .panel > .coupon-checkout,
-#checkoutPage > .panel > .panel {
-  min-width:0;
-  margin:0 !important;
-  padding:11px 12px !important;
-  border:1px solid var(--line,#eadfd7) !important;
-  border-radius:14px !important;
-  background:var(--panel,#fff) !important;
-}
-#checkoutPage > .panel > label {
-  display:block;
-  font-size:13px;
-  font-weight:750;
-  line-height:1.45;
-}
-#checkoutPage > .panel > label input,
-#checkoutPage > .panel > label select { margin-top:6px; }
-#checkoutPage > .panel > .two { gap:8px; margin:0; align-items:end; }
-#checkoutPage > .panel > .hint { margin:0 2px; font-size:11px; line-height:1.5; }
-#checkoutPage > .panel > .panel > h3,
-#checkoutPage .coupon-checkout > h3 { margin:0 0 8px; font-size:14px; }
-#checkoutPage #checkoutTotals { margin:0; padding:11px 12px; border-radius:13px; }
-#checkoutPage .coupon-checkout .two { align-items:center; }
-#checkoutPage #clearCheckoutCoupon { margin-top:5px; padding:6px 10px; font-size:11px; }
-#checkoutPage > .panel > .loyalty-box {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:7px 10px;
-}
-#checkoutPage > .panel > .loyalty-box > p { min-width:0; margin:0; font-size:12px; }
-#checkoutPage > .panel > .loyalty-box > .checkline,
-#checkoutPage > .panel > .loyalty-box > label:not(.checkline) { grid-column:1/-1; margin:0; }
-#checkoutPage #customerMapWrap:not([hidden]) { padding:9px; border:1px solid var(--line,#eadfd7); border-radius:13px; }
-#checkoutPage #placeOrder { margin-top:2px; min-height:46px; }
-html[data-theme='dark'] #checkoutPage > .panel > label,
-html[data-theme='dark'] #checkoutPage > .panel > #guestCheckoutDetails,
-html[data-theme='dark'] #checkoutPage > .panel > .loyalty-box,
-html[data-theme='dark'] #checkoutPage > .panel > .coupon-checkout,
-html[data-theme='dark'] #checkoutPage > .panel > .panel {
-  background:#2d2925 !important;
-  border-color:#51443a !important;
-}
 
-#ordersPage #orders > .order .order-progress {
-  overflow:hidden;
-  padding:11px !important;
-}
-#ordersPage #orders > .order .order-progress ol {
-  display:grid !important;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  align-items:start;
-  gap:3px;
-  margin:0;
-  padding:0;
-  overflow:visible;
-}
-#ordersPage #orders > .order .order-progress li {
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:flex-start;
-  gap:5px;
-  min-width:0;
-  min-height:0;
-  padding:0 1px;
-  text-align:center;
-  font-size:10px;
-  line-height:1.35;
-}
-#ordersPage #orders > .order .order-progress li:not(:last-child)::after {
-  right:auto;
-  left:calc(-50% + 15px);
-  top:14px;
-  width:calc(100% - 26px);
-  height:2px;
-}
-#ordersPage #orders > .order .order-progress .order-progress-mark {
-  width:29px;
-  height:29px;
-  flex:0 0 29px;
-  font-size:12px;
-}
-#ordersPage #orders > .order .order-progress li small {
-  margin:0;
-  font-size:9px;
-  line-height:1.2;
-  white-space:normal;
-}
-#ordersPage #orders > .order .order-progress-waiting,
-#ordersPage #orders > .order .order-progress-cancelled { margin:0 0 7px; text-align:center; }
-@media (max-width:420px) {
-  #checkoutPage > .panel > .two { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #checkoutPage > .panel > .loyalty-box { grid-template-columns:minmax(0,1fr); }
-  #checkoutPage > .panel > .loyalty-box > * { grid-column:1 !important; }
-  #ordersPage #orders > .order .order-progress { padding:9px !important; }
-  #ordersPage #orders > .order .order-progress li { font-size:9px; }
-  #ordersPage #orders > .order .order-progress .order-progress-mark { width:26px; height:26px; flex-basis:26px; }
-  #ordersPage #orders > .order .order-progress li:not(:last-child)::after { top:12px; left:calc(-50% + 13px); width:calc(100% - 22px); }
-}
+/* 108.98.94 — checkout structure and visual simplification */
+#checkoutPage>.checkout-shell{max-width:760px!important;margin:12px auto!important;padding:clamp(12px,2.5vw,22px)!important;background:var(--ui-surface,#fff)!important;border:1px solid var(--ui-line,#e8e8e8)!important;border-radius:22px!important;box-shadow:0 10px 30px rgba(30,35,40,.07)!important}
+#checkoutPage>.checkout-shell>h2{margin:0 0 16px!important;padding:0 0 14px!important;border-bottom:1px solid var(--ui-line,#e8e8e8)!important;font-size:22px!important;font-weight:900!important}
+#checkoutPage .checkout-card{display:block!important;min-width:0!important;margin:12px 0!important;padding:15px!important;border:1px solid var(--ui-line,#e8e8e8)!important;border-radius:17px!important;background:var(--ui-card,#fff)!important;box-shadow:0 3px 12px rgba(30,35,40,.035)!important}
+#checkoutPage .checkout-card-head{display:flex!important;align-items:center!important;gap:11px!important;margin:0 0 14px!important;padding:0 0 11px!important;border-bottom:1px solid var(--ui-line,#e8e8e8)!important}
+#checkoutPage .checkout-step{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;border-radius:11px!important;background:rgba(243,107,43,.12)!important;color:var(--ui-brand-dark,#c84d19)!important;font-size:12px!important;font-weight:900!important}
+#checkoutPage .checkout-card-head h3{margin:0!important;font-size:15px!important;font-weight:900!important;color:var(--ui-text,#222)!important}
+#checkoutPage .checkout-card-head p{margin:3px 0 0!important;font-size:11px!important;line-height:1.55!important;color:var(--ui-muted,#777)!important}
+#checkoutPage .checkout-card>label,#checkoutPage .checkout-card>.two,#checkoutPage .checkout-card>.hint,#checkoutPage .checkout-card>.guest-checkout-details{margin-top:10px!important}
+#checkoutPage .checkout-card label{display:block!important;font-size:12px!important;font-weight:750!important;line-height:1.6!important;color:var(--ui-text,#333)!important}
+#checkoutPage .checkout-card input:not([type=checkbox]):not([type=radio]):not([type=file]),#checkoutPage .checkout-card select,#checkoutPage .checkout-card textarea{min-height:43px!important;margin-top:5px!important;border-radius:11px!important;padding:9px 11px!important;font-size:13px!important}
+#checkoutPage .checkout-card .two{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:9px!important;align-items:end!important}
+#checkoutPage .checkout-card .two button{min-height:42px!important;border-radius:11px!important;font-size:12px!important}
+#checkoutPage .address-card .hint{font-size:11px!important;line-height:1.65!important}
+#checkoutPage .address-card #customerMapWrap{margin-top:12px!important;padding:10px!important;border-radius:13px!important;background:rgba(127,127,127,.045)!important}
+#checkoutPage .schedule-card>.panel{margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#checkoutPage .schedule-card #checkoutScheduledForWrap{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important;margin-top:10px!important}
+#checkoutPage .summary-card #checkoutTotals{margin:0!important;padding:13px!important;border-radius:13px!important}
+#checkoutPage .summary-card #checkoutTotals .total-final{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;padding-top:9px!important;margin-top:9px!important;border-top:1px dashed rgba(190,100,55,.35)!important;font-size:18px!important}
+#checkoutPage .discount-card .coupon-checkout{margin:12px 0 0!important;padding:12px!important;border-radius:13px!important;background:rgba(127,127,127,.045)!important}
+#checkoutPage .discount-card .coupon-checkout h3{margin:0 0 9px!important;font-size:13px!important}
+#checkoutPage .discount-card #clearCheckoutCoupon{margin-top:7px!important;min-height:34px!important;font-size:11px!important}
+#checkoutPage .rewards-card .loyalty-box{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+#checkoutPage .rewards-card .checkline{display:flex!important;align-items:center!important;gap:8px!important;padding:10px!important;border-radius:11px!important;background:rgba(127,127,127,.05)!important}
+#checkoutPage .payment-card #payment{font-weight:800!important}
+#checkoutPage .payment-card #paymentInstructions{margin-top:10px!important;padding:12px!important;border-radius:12px!important;background:rgba(243,107,43,.07)!important}
+#checkoutPage .payment-card #placeOrder{position:static!important;width:100%!important;min-height:49px!important;margin-top:14px!important;border-radius:13px!important;font-size:15px!important;font-weight:900!important;box-shadow:0 7px 18px rgba(243,107,43,.2)!important}
+#checkoutPage .guest-checkout-details{padding:12px!important;border-radius:13px!important}
+@media(max-width:560px){#checkoutPage>.checkout-shell{margin:7px auto!important;padding:11px!important;border-radius:17px!important}#checkoutPage .checkout-card{padding:12px!important;margin:10px 0!important;border-radius:14px!important}#checkoutPage .checkout-card .two{grid-template-columns:1fr 1fr!important;gap:7px!important}#checkoutPage .schedule-card #checkoutScheduledForWrap{grid-template-columns:1fr!important}#checkoutPage .checkout-card-head{margin-bottom:11px!important}#checkoutPage>.checkout-shell>h2{font-size:19px!important}}
+
+/* Order progress stays scoped to the orders page */
+#ordersPage #orders>.order .order-progress{padding:10px 9px!important;overflow:hidden!important}
+#ordersPage #orders>.order .order-progress ol{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;align-items:start!important;position:relative!important;padding:0!important;margin:0!important;list-style:none!important}
+#ordersPage #orders>.order .order-progress ol:before{content:""!important;position:absolute!important;top:11px!important;right:12.5%!important;left:12.5%!important;height:2px!important;background:var(--ui-line,#ddd)!important}
+#ordersPage #orders>.order .order-progress li{position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:5px!important;min-width:0!important;text-align:center!important;padding:0 2px!important;font-size:10px!important;line-height:1.35!important}
+#ordersPage #orders>.order .order-progress li:before{content:""!important;z-index:1!important;width:22px!important;height:22px!important;border-radius:50%!important;border:2px solid var(--ui-line,#ddd)!important;background:var(--ui-surface,#fff)!important}
+#ordersPage #orders>.order .order-progress li.done:before,#ordersPage #orders>.order .order-progress li.current:before{border-color:var(--ui-brand,#f36b2b)!important;background:var(--ui-brand,#f36b2b)!important}
+@media(max-width:420px){#ordersPage #orders>.order .order-progress li{font-size:9px!important}}
+
+/* Compact offers and loyalty: simple rows, no nested heavy panels */
+#checkoutPage .discount-card,#checkoutPage .rewards-card{padding:12px!important}
+#checkoutPage .discount-card .checkout-card-head,#checkoutPage .rewards-card .checkout-card-head{margin-bottom:8px!important;padding-bottom:8px!important}
+#checkoutPage .discount-card .checkout-card-head p,#checkoutPage .rewards-card .checkout-card-head p{display:none!important}
+#checkoutPage .discount-card>label{margin:5px 0!important}
+#checkoutPage .discount-card #checkoutOffer{width:100%!important}
+#checkoutPage .discount-card #checkoutOffersVisual{margin:7px 0!important;padding:0!important;border:0!important;background:transparent!important}
+#checkoutPage .discount-card .coupon-checkout{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important;gap:7px!important;margin:8px 0 0!important;padding:9px!important;border:1px solid var(--ui-line,#e8e8e8)!important;background:transparent!important}
+#checkoutPage .discount-card .coupon-checkout h3{grid-column:1/-1!important;margin:0!important;font-size:12px!important}
+#checkoutPage .discount-card .coupon-checkout input{min-width:0!important;margin:0!important}
+#checkoutPage .discount-card .coupon-checkout button{min-height:40px!important;padding:0 12px!important;margin:0!important}
+#checkoutPage .rewards-card .loyalty-box{display:grid!important;gap:8px!important}
+#checkoutPage .rewards-card .loyalty-box>p,#checkoutPage .rewards-card .loyalty-box>.hint{margin:0!important;font-size:11px!important}
+#checkoutPage .rewards-card .loyalty-box .checkline{margin:0!important;padding:9px 10px!important;border:1px solid var(--ui-line,#e8e8e8)!important;background:transparent!important}
+#checkoutPage .rewards-card .loyalty-box input[type=number]{max-width:115px!important}
+@media(max-width:420px){#checkoutPage .discount-card .coupon-checkout{grid-template-columns:minmax(0,1fr) auto!important}}
