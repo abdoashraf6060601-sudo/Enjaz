@@ -1142,25 +1142,41 @@ $('showLogin').classList.toggle('primary',!signupMode);
 $('showLogin').classList.toggle('secondary',signupMode);
 if(signupMode)$('password').autocomplete='new-password';
 hideVerify()}
+function refreshMerchantEmailMode(){
+ const email=$('merchantApplyEmail')?.value.trim().toLowerCase()||'',password=$('merchantApplyPassword'),status=$('merchantApplicationStatus');
+ const sameSignedInEmail=!!user&&!!user.email&&user.email.toLowerCase()===email;
+ const passwordLabel=password?.closest('label');
+ if(passwordLabel)passwordLabel.hidden=sameSignedInEmail;
+ if(status&&sameSignedInEmail)status.textContent='هذا هو بريد حساب العميل الحالي؛ سيتم استخدام الحساب نفسه دون إرسال تأكيد بريد جديد.';
+ else if(status)status.textContent='لو البريد جديد، أدخل كلمة مرور لإنشاء حساب تاجر وتأكيد البريد. لو هو بريد حساب عميل موجود، سجّل الدخول بهذا الحساب أولًا ثم استخدم نفس البريد.';
+}
 async function submitMerchantApplication(){
  if(!db)return toast('إعداد قاعدة البيانات غير مكتمل.');
  const owner_name=$('merchantApplyOwner').value.trim(),phone=normalizeEgyptPhone($('merchantApplyPhone').value),shop_name=$('merchantApplyShopName').value.trim(),shop_category=$('merchantApplyCategory').value,shop_address=$('merchantApplyAddress').value.trim(),service_area=$('merchantApplyArea').value.trim(),commercial_record=$('merchantApplyCR').value.trim(),tax_card=$('merchantApplyTax').value.trim(),shop_image=$('merchantApplyImage').value.trim(),notes=$('merchantApplyNotes').value.trim(),email=$('merchantApplyEmail').value.trim().toLowerCase(),password=$('merchantApplyPassword').value;
  if(!owner_name||!phone||!shop_name||!shop_address||!service_area)return toast('اكتب اسم صاحب المحل ورقم الموبايل واسم المحل والعنوان ومنطقة الخدمة.');
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<8)return toast('اكتب بريدًا إلكترونيًا صحيحًا وكلمة مرور 8 أحرف على الأقل.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('اكتب بريدًا إلكترونيًا صحيحًا.');
  const merchant_registration={owner_name,phone,shop_name,shop_category,shop_address,service_area,commercial_record,tax_card,shop_image,notes};
-setBusy('submitMerchantApplication',true);
- try{const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),data:{full_name:owner_name,phone,account_type:'merchant_applicant',merchant_registration}}});
-if(error)throw error;
+ setBusy('submitMerchantApplication',true);
+ try{
+  const currentUser=await getUser();
+  const isSameSignedInEmail=!!currentUser?.email&&currentUser.email.toLowerCase()===email;
+  if(isSameSignedInEmail){
+   if(!currentUser.email_confirmed_at&&!currentUser.confirmed_at)return toast('أكد بريد حساب العميل أولًا ثم أرسل طلب التاجر بنفس البريد.');
+   user=currentUser;
+   const {error:appError}=await db.rpc('w_submit_merchant_application',{p_owner_name:owner_name,p_phone:phone,p_shop_name:shop_name,p_shop_category:shop_category,p_shop_address:shop_address,p_service_area:service_area,p_commercial_record:commercial_record||null,p_tax_card:tax_card||null,p_shop_image:shop_image||null,p_notes:notes||null});
+   if(appError)throw appError;
+   toast('تم استخدام حساب العميل نفسه وإرسال طلب التاجر للمراجعة دون تأكيد بريد جديد.');
+   await authUI();showPage('accountPage');return;
+  }
+  if(password.length<8)return toast('لإنشاء حساب ببريد جديد، كلمة المرور لازم تكون 8 أحرف على الأقل.');
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),data:{full_name:owner_name,phone,account_type:'merchant_applicant',merchant_registration}}});
+  if(error)throw error;
   if(data.session){user=data.user;
-const {error:appError}=await db.rpc('w_submit_merchant_application',{p_owner_name:owner_name,p_phone:phone,p_shop_name:shop_name,p_shop_category:shop_category,p_shop_address:shop_address,p_service_area:service_area,p_commercial_record:commercial_record||null,p_tax_card:tax_card||null,p_shop_image:shop_image||null,p_notes:notes||null});
-if(appError)throw appError;
-await db.auth.updateUser({data:{merchant_registration:null}});
-toast('تم إنشاء حساب التاجر وإرسال طلب المحل للمراجعة.');
-await authUI();
-showPage('accountPage');
-  }else{showVerify('تم إنشاء حساب التاجر. افتح رسالة التأكيد المرسلة إلى '+email+'. بعد تأكيد البريد وتسجيل الدخول سيتم إرسال طلب المحل للمراجعة.');
-toast('راجع بريد التاجر لتأكيد الحساب.');
-}
+   const {error:appError}=await db.rpc('w_submit_merchant_application',{p_owner_name:owner_name,p_phone:phone,p_shop_name:shop_name,p_shop_category:shop_category,p_shop_address:shop_address,p_service_area:service_area,p_commercial_record:commercial_record||null,p_tax_card:tax_card||null,p_shop_image:shop_image||null,p_notes:notes||null});
+   if(appError)throw appError;
+   await db.auth.updateUser({data:{merchant_registration:null}});
+   toast('تم إنشاء حساب التاجر وإرسال طلب المحل للمراجعة.');await authUI();showPage('accountPage');
+  }else{showVerify('تم إنشاء حساب التاجر. افتح رسالة التأكيد المرسلة إلى '+email+'. بعد تأكيد البريد وتسجيل الدخول سيتم إرسال طلب المحل للمراجعة.');toast('راجع بريد التاجر لتأكيد الحساب.');}
  }catch(e){toast('تعذر إنشاء حساب التاجر: '+authErrorMessage(e))}finally{setBusy('submitMerchantApplication',false)}
 }
 async function submitPendingMerchantMetadata(){if(!db||!user)return;
@@ -3515,6 +3531,7 @@ $('saveMarketingPreference').onclick=saveMarketingPreference;
 $('saveCampaign').onclick=saveCampaign;
 $('submitCourierApplication').onclick=submitCourierApplication;
 $('submitMerchantApplication').onclick=submitMerchantApplication;
+$('merchantApplyEmail')?.addEventListener('input',refreshMerchantEmailMode);refreshMerchantEmailMode();
 $('supportSend').onclick=sendSupportMessage;
 $('supportRefresh').onclick=loadSupportChat;
 $('supportAdminSend').onclick=sendSupportAdminReply;
