@@ -2347,3 +2347,36 @@ html:not([data-theme="dark"]) #homePage{
   background-repeat:no-repeat!important;
   background-size:100% 326px!important;
 }
+
+
+/* ENJAZ 108.98.74 — refined LIGHT homepage wash only.
+   Keep the existing dark theme and all non-home pages unchanged. */
+html:not([data-theme="dark"]) body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,#21100a 0%,#35190f 42%,#512711 78%,#71300f 100%)!important;
+  background-image:linear-gradient(180deg,#21100a 0%,#35190f 42%,#512711 78%,#71300f 100%)!important;
+  border:0!important;box-shadow:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #homePage{
+  background-color:#faf8f6!important;
+  background-image:linear-gradient(180deg,
+    #71300f 0%,
+    #87401c 9%,
+    #a6532b 20%,
+    #c5744e 34%,
+    #dda080 49%,
+    #ebc3ad 64%,
+    #f3d9cc 78%,
+    #f8eee8 91%,
+    #faf8f6 100%
+  )!important;
+  background-repeat:no-repeat!important;
+  background-size:100% 540px!important;
+}
+html:not([data-theme="dark"]) #appMain{
+  background:#faf8f6!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) #appMain>.page:not(#homePage){
+  background:#faf8f6!important;
+  background-image:none!important;
+}
