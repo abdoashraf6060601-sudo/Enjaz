@@ -2805,3 +2805,9 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
 #checkoutPage .rewards-card .loyalty-box .checkline{margin:0!important;padding:9px 10px!important;border:1px solid var(--ui-line,#e8e8e8)!important;background:transparent!important}
 #checkoutPage .rewards-card .loyalty-box input[type=number]{max-width:115px!important}
 @media(max-width:420px){#checkoutPage .discount-card .coupon-checkout{grid-template-columns:minmax(0,1fr) auto!important}}
+
+
+/* 108.98.95: checkout discount card displays coupon entry only. Keep offer controls in DOM for existing JS compatibility. */
+#checkoutPage .discount-card > label:has(#checkoutOffer),
+#checkoutPage .discount-card > #checkoutOffersVisual{display:none!important;}
+#checkoutPage .discount-card .coupon-checkout{margin-top:0!important;}
