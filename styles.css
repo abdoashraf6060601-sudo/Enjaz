@@ -2236,3 +2236,75 @@ html[data-theme="dark"] #appMain>.page:not(#homePage){background:#171513!importa
   #appHeader #langToggle.home-language-toggle{right:44px!important;left:auto!important;}
   #appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;}
 }
+
+
+/* ENJAZ 108.98.72 — homepage-only gradient, ending halfway through category cards */
+/* All app pages use their normal theme surface. The warm wash belongs to the home page only. */
+#appMain{
+  background:var(--paper,#faf8f6)!important;
+  background-color:var(--paper,#faf8f6)!important;
+  color:var(--ink,#211c18)!important;
+}
+html[data-theme="dark"] #appMain{
+  background:#171513!important;
+  background-color:#171513!important;
+  color:#f6eee8!important;
+}
+#appMain>.page:not(#homePage){
+  background:var(--paper,#faf8f6)!important;
+  background-image:none!important;
+}
+html[data-theme="dark"] #appMain>.page:not(#homePage){
+  background:#171513!important;
+  background-image:none!important;
+}
+/* The header only carries the gradient while the home page is active. */
+#appHeader{
+  background:#54230e!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] #appHeader{
+  background:#2a160e!important;
+  background-image:none!important;
+}
+body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
+  background-image:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
+}
+html[data-theme="dark"] body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,#100b09 0%,#1b100c 42%,#2a160e 100%)!important;
+  background-image:linear-gradient(180deg,#100b09 0%,#1b100c 42%,#2a160e 100%)!important;
+}
+#appHeader::before,#appHeader::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important;}
+#homePage{
+  background-color:#faf8f6!important;
+  background-image:linear-gradient(180deg,
+    #71300f 0px,
+    #843812 48px,
+    #a8491c 112px,
+    #c96332 174px,
+    #e18a5b 228px,
+    #f0c4aa 278px,
+    #f8eee8 326px,
+    #faf8f6 370px
+  )!important;
+  background-repeat:no-repeat!important;
+  background-size:100% 370px!important;
+}
+html[data-theme="dark"] #homePage{
+  background-color:#171513!important;
+  background-image:linear-gradient(180deg,
+    #2a160e 0px,
+    #32190f 48px,
+    #392016 108px,
+    #332019 166px,
+    #2a201b 220px,
+    #211c18 270px,
+    #191715 322px,
+    #171513 370px
+  )!important;
+  background-repeat:no-repeat!important;
+  background-size:100% 370px!important;
+}
