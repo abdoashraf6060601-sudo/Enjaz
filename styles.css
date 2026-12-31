@@ -2140,3 +2140,99 @@ html[data-theme="dark"] #appHeader{background:linear-gradient(180deg,#100b09 0%,
  #appHeader .brand-lockup{width:clamp(116px,34vw,130px)!important;height:54px!important;max-height:54px!important;}
  #appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}
 }
+
+/* ENJAZ 108.98.69 — restore the continuous homepage colour wash and remove the language tile */
+/* Keep the warm gradient flowing from the header into the home content in light mode. */
+#appMain{background:linear-gradient(180deg,#71300f 0%,#984016 48px,#c45a25 112px,#e9824c 185px,#f5d8c8 285px,#faf8f6 430px)!important;}
+#homePage{background:transparent!important;}
+html[data-theme="dark"] #appMain{background:linear-gradient(180deg,#21100a 0%,#32170d 58px,#3d2115 145px,#2b211b 255px,#1b1917 430px)!important;}
+html[data-theme="dark"] #homePage{background:transparent!important;}
+/* Non-home screens retain their normal solid theme surface. */
+#appMain>.page:not(#homePage){background:var(--paper,#faf8f6)!important;}
+html[data-theme="dark"] #appMain>.page:not(#homePage){background:#171513!important;}
+
+/* Globe control: icon-only circle, never the old white rectangular language button. */
+#appHeader #langToggle.home-language-toggle{
+ position:absolute!important;top:16px!important;right:48px!important;left:auto!important;
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ width:40px!important;min-width:40px!important;max-width:40px!important;
+ height:40px!important;min-height:40px!important;max-height:40px!important;
+ padding:0!important;margin:0!important;gap:0!important;
+ appearance:none!important;-webkit-appearance:none!important;
+ border:1px solid rgba(255,255,255,.34)!important;border-radius:50%!important;
+ background:rgba(255,255,255,.10)!important;background-color:rgba(255,255,255,.10)!important;
+ box-shadow:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ font-size:0!important;line-height:0!important;text-indent:0!important;
+ overflow:hidden!important;z-index:12!important;
+}
+#appHeader #langToggle.home-language-toggle::before,
+#appHeader #langToggle.home-language-toggle::after{content:none!important;display:none!important;}
+#appHeader #langToggle.home-language-toggle svg{display:block!important;position:relative!important;width:21px!important;height:21px!important;margin:0!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;}
+#appHeader #themeToggle{right:0!important;left:auto!important;z-index:12!important;}
+@media(max-width:390px){
+ #appHeader #langToggle.home-language-toggle{top:14px!important;right:45px!important;left:auto!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;}
+ #appHeader #themeToggle{right:0!important;}
+}
+
+/* V108.98.70: keep language and appearance controls together at the far right */
+#appHeader .top{position:relative!important;}
+#appHeader #themeToggle{position:absolute!important;top:16px!important;right:0!important;left:auto!important;z-index:12!important;}
+#appHeader #langToggle.home-language-toggle{position:absolute!important;top:16px!important;right:46px!important;left:auto!important;z-index:12!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:50%!important;background:rgba(255,255,255,.09)!important;box-shadow:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;overflow:hidden!important;display:grid!important;place-items:center!important;}
+#appHeader #langToggle.home-language-toggle svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;}
+@media(max-width:390px){#appHeader #themeToggle{top:14px!important;right:0!important;}#appHeader #langToggle.home-language-toggle{top:14px!important;right:44px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;}}
+
+
+/* ENJAZ 108.98.71 — final seamless gradient refinement */
+/* No decorative radial overlays, circles, seams, or isolated colour patches. */
+#appHeader,
+html[data-theme="dark"] #appHeader{
+  position:relative!important;
+  background:linear-gradient(180deg,#24100a 0%,#35170c 42%,#54230e 100%)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+#appHeader::before,#appHeader::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important;}
+#appMain{
+  background:linear-gradient(180deg,
+    #54230e 0%,
+    #71300f 8%,
+    #8f3b16 19%,
+    #ad4b1d 32%,
+    #c96332 46%,
+    #e18a5b 61%,
+    #f0c4aa 77%,
+    #f8eee8 91%,
+    #faf8f6 100%)!important;
+  background-color:#faf8f6!important;
+}
+#homePage{background:transparent!important;}
+html[data-theme="dark"] #appHeader{
+  background:linear-gradient(180deg,#100b09 0%,#1b100c 44%,#2a160e 100%)!important;
+}
+html[data-theme="dark"] #appMain{
+  background:linear-gradient(180deg,
+    #2a160e 0%,
+    #32190f 12%,
+    #392016 27%,
+    #332019 43%,
+    #2a201b 60%,
+    #211c18 78%,
+    #191715 92%,
+    #171513 100%)!important;
+  background-color:#171513!important;
+}
+html[data-theme="dark"] #homePage{background:transparent!important;}
+#appMain>.page:not(#homePage){background:var(--paper,#faf8f6)!important;}
+html[data-theme="dark"] #appMain>.page:not(#homePage){background:#171513!important;}
+/* Keep the agreed RTL header positions: theme at the far right, globe beside it,
+   centred brand, notifications at the far left. */
+#appHeader .top{direction:ltr!important;position:relative!important;}
+#appHeader #themeToggle{right:0!important;left:auto!important;}
+#appHeader #langToggle.home-language-toggle{right:46px!important;left:auto!important;}
+#appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;}
+@media(max-width:390px){
+  #appHeader #themeToggle{right:0!important;left:auto!important;}
+  #appHeader #langToggle.home-language-toggle{right:44px!important;left:auto!important;}
+  #appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;}
+}
