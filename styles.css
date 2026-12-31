@@ -2682,3 +2682,19 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
 #adminPanel .admin-product-shop-picker{display:block!important;margin:10px 0!important;padding:10px!important;border:1px solid var(--ui-line,#eaded5)!important;border-radius:12px!important;background:var(--ui-surface,#fff)!important}
 #adminPanel .admin-product-shop-picker select{margin-top:7px!important}
 @media(max-width:480px){#shopPage #menuCategoryProducts .shop-menu-product{grid-template-columns:64px minmax(0,1fr)!important;gap:7px 9px!important}#shopPage #menuCategoryProducts .shop-menu-product-image{width:64px!important;height:64px!important}#adminPanel #adminShops .admin-shop-card{grid-template-columns:repeat(2,minmax(0,1fr))!important}#adminPanel #adminShops .admin-shop-card>.meta,#adminPanel #adminShops .admin-shop-card>.checkline,#adminPanel #adminShops .admin-shop-card>[data-shop-suggested-panel]{grid-column:1/-1!important}}
+
+/* Explicit visibility and layout for customer shop-card action */
+.shop .shop-card-actions{display:flex!important;visibility:visible!important;opacity:1!important;width:100%!important;margin:10px 0 0!important;position:relative!important;z-index:2!important}
+.shop .shop-card-actions .shop-card-open{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:38px!important;padding:8px 10px!important;border-radius:10px!important;font-size:12px!important;font-weight:800!important;line-height:1.25!important}
+.admin-order-preview-tools{margin:12px 0!important;padding:13px!important;border:1px solid var(--ui-line,#eaded5)!important;border-radius:15px!important}
+.admin-order-preview-tools>b{display:block;font-size:15px!important}
+.admin-order-preview-tools .two{align-items:end!important}
+.admin-order-preview-tools button{min-height:42px!important;padding:9px 12px!important;font-size:13px!important}
+@media(max-width:480px){.admin-order-preview-tools .two{grid-template-columns:1fr!important}.shop .shop-card-actions .shop-card-open{min-height:36px!important}}
+
+/* Shared product image administration */
+.admin-shared-product-image-tools{margin:14px 0;padding:14px;border:1px solid var(--line,#e5d8cf);border-radius:14px;background:var(--card,#fff)}
+.admin-shared-product-image-tools>b{display:block;font-size:16px;margin-bottom:5px}
+.admin-shared-product-image-tools>label{display:block;margin:10px 0;font-weight:700}
+.admin-shared-product-image-tools select,.admin-shared-product-image-tools input[type=file]{display:block;width:100%;max-width:100%;margin-top:6px;box-sizing:border-box}
+.admin-shared-product-image-tools button{margin-top:8px}
