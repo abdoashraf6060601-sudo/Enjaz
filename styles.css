@@ -2858,3 +2858,56 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
   #checkoutPage .discount-card .coupon-checkout .two{grid-template-columns:minmax(0,1fr)!important}
   #checkoutPage .discount-card .coupon-checkout .two>button{width:100%!important}
 }
+
+
+/* ENJAZ install card — account page */
+.enjaz-install-card{margin:16px 0 18px;padding:14px;border:1px solid var(--line,#e7e1dc);border-radius:18px;background:var(--card,#fff);box-shadow:0 8px 24px rgba(35,24,16,.06);display:grid;gap:12px}
+.enjaz-install-card-head{display:flex;align-items:center;gap:12px;direction:rtl}
+.enjaz-install-icon{width:50px;height:50px;flex:0 0 50px;border-radius:14px;overflow:hidden;box-shadow:0 5px 13px rgba(215,82,20,.18)}
+.enjaz-install-icon img{width:100%;height:100%;display:block;object-fit:cover}
+.enjaz-install-copy{min-width:0;flex:1;text-align:right}
+.enjaz-install-copy strong{display:block;font-size:15px;font-weight:850;color:var(--text,#28221e);margin-bottom:3px}
+.enjaz-install-copy p{font-size:12px;line-height:1.65;color:var(--muted,#71665e);margin:0}
+.enjaz-install-action{width:100%;min-height:46px;border:0!important;border-radius:12px!important;background:#2865d9!important;color:#fff!important;font-size:14px!important;font-weight:800!important;box-shadow:0 5px 13px rgba(40,101,217,.18)!important}
+.enjaz-install-action.is-installed{background:#188653!important;box-shadow:0 5px 13px rgba(24,134,83,.16)!important}
+.enjaz-install-note{display:block;text-align:center;font-size:11px;color:var(--muted,#71665e)}
+html[dir=ltr] .enjaz-install-card-head{direction:ltr}
+html[dir=ltr] .enjaz-install-copy{text-align:left}
+/* The launch screen uses the motorcycle-only app mark; no courier bag artwork. */
+.splash-art{display:none!important}
+.splash-logo{width:112px;height:112px;padding:0;overflow:hidden;border-radius:30px}
+.splash-logo img{width:100%;height:100%;object-fit:cover;display:block}
+
+
+/* ENJAZ 108.98.97 — redesigned launch splash, replacing the legacy screen */
+#appSplash.splash{
+  position:fixed;inset:0;z-index:5000;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+  color:#3b1d10;
+  background:radial-gradient(ellipse at 50% 43%,#fffaf5 0%,#fff4e9 48%,#f9dfcc 100%);
+  transition:opacity .38s ease,visibility .38s ease;
+}
+#appSplash.splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+#appSplash .splash-inner{position:relative;z-index:2;width:min(100%,520px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px 10px 30px}
+#appSplash .splash-brand-lockup{position:relative;display:flex;align-items:center;justify-content:center;direction:rtl;min-height:154px;margin:0 auto 2px;filter:drop-shadow(0 10px 18px rgba(91,39,13,.12))}
+#appSplash .splash-brand-word{position:relative;z-index:2;font-size:clamp(58px,15vw,86px);line-height:1.15;font-weight:950;letter-spacing:-4px;color:#3b1d10;text-shadow:2px 3px 0 rgba(255,139,54,.12)}
+#appSplash .splash-brand-word:after{content:"";position:absolute;z-index:-1;right:-10px;left:5px;bottom:8px;height:12px;border-radius:50%;background:linear-gradient(90deg,#f36b25,#ffad61);transform:rotate(-5deg);opacity:.9}
+#appSplash .splash-brand-mark{position:relative;z-index:3;width:clamp(86px,23vw,124px);height:clamp(86px,23vw,124px);margin-inline-start:-22px;margin-top:76px;flex:0 0 auto;border-radius:27px;overflow:hidden;box-shadow:0 13px 30px rgba(92,39,14,.22);transform:rotate(-7deg);border:3px solid rgba(255,255,255,.8)}
+#appSplash .splash-brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+#appSplash .splash-brand-tag{font-size:clamp(13px,3.6vw,16px);font-weight:750;letter-spacing:.2px;color:#92502e;margin:4px 0 0}
+#appSplash .splash-loading{width:42px;height:42px;margin:clamp(42px,9vh,78px) auto 12px;border-radius:50%;border:4px solid rgba(243,107,37,.18);border-top-color:#f36b25;border-left-color:#e45b19;animation:enjazSplashSpin .85s linear infinite}
+#appSplash .splash-loading span{display:none}
+#appSplash .splash-loading-text{font-size:16px;font-weight:800;color:#5a2b17;letter-spacing:.1px}
+#appSplash .splash-wave{position:absolute;z-index:1;pointer-events:none;left:-18%;width:136%;height:28%;border-radius:50% 50% 0 0 / 34% 34% 0 0;transform:rotate(-8deg)}
+#appSplash .splash-wave-top{top:-18%;background:linear-gradient(118deg,#3b1d10 0%,#8e3514 34%,#f36b25 72%,#ffad61 100%);box-shadow:0 12px 35px rgba(121,50,17,.12)}
+#appSplash .splash-wave-bottom{bottom:-20%;background:linear-gradient(155deg,#ffb36e 0%,#f36b25 38%,#a74319 72%,#3b1d10 100%);transform:rotate(-8deg)}
+#appSplash .splash-wave-bottom:before{content:"";position:absolute;inset:0 0 35%;border-radius:50% 50% 0 0 / 40% 40% 0 0;background:linear-gradient(120deg,rgba(255,245,233,.95),rgba(255,166,91,.65));transform:translateY(-20px)}
+@keyframes enjazSplashSpin{to{transform:rotate(360deg)}}
+@media(max-height:680px){#appSplash .splash-brand-lockup{min-height:124px}#appSplash .splash-brand-mark{margin-top:56px}#appSplash .splash-loading{margin-top:28px}}
+@media(prefers-reduced-motion:reduce){#appSplash .splash-loading{animation:none}}
+html[data-theme='dark'] #appSplash.splash{color:#fff1e5;background:radial-gradient(ellipse at 50% 43%,#3b2b22 0%,#2f2119 52%,#211710 100%)}
+html[data-theme='dark'] #appSplash .splash-brand-word{color:#fff0e4;text-shadow:2px 3px 0 rgba(255,139,54,.16)}
+html[data-theme='dark'] #appSplash .splash-brand-tag{color:#f4b184}
+html[data-theme='dark'] #appSplash .splash-loading-text{color:#ffdfc9}
+html[data-theme='dark'] #appSplash .splash-brand-mark{border-color:rgba(255,240,228,.7)}
