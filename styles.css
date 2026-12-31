@@ -2698,3 +2698,53 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
 .admin-shared-product-image-tools>label{display:block;margin:10px 0;font-weight:700}
 .admin-shared-product-image-tools select,.admin-shared-product-image-tools input[type=file]{display:block;width:100%;max-width:100%;margin-top:6px;box-sizing:border-box}
 .admin-shared-product-image-tools button{margin-top:8px}
+
+/* 108.98.90 — keep the customer "عرض المنتجات" action inside every shop card */
+#homePage #shops>.shop,
+#homeShopSearchResults>.shop,
+#categoryPage #categoryShops>.shop{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow:visible!important;
+  padding:9px!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap,
+#homeShopSearchResults>.shop .shop-card-photo-wrap,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap{
+  width:100%!important;
+  height:100px!important;
+  min-height:100px!important;
+  flex:0 0 100px!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap img,
+#homeShopSearchResults>.shop .shop-card-photo-wrap img,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#homePage #shops>.shop>.shop-card-title,
+#homeShopSearchResults>.shop>.shop-card-title,
+#categoryPage #categoryShops>.shop>.shop-card-title{
+  display:block!important;min-height:0!important;max-height:2.8em!important;overflow:hidden!important;line-height:1.4!important;margin:6px 0 2px!important;
+}
+#homePage #shops>.shop .shop-card-actions,
+#homeShopSearchResults>.shop .shop-card-actions,
+#categoryPage #categoryShops>.shop .shop-card-actions{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:static!important;width:100%!important;flex:0 0 auto!important;
+  margin:8px 0 0!important;padding:0!important;overflow:visible!important;
+}
+#homePage #shops>.shop .shop-card-actions>.shop-card-open,
+#homeShopSearchResults>.shop .shop-card-actions>.shop-card-open,
+#categoryPage #categoryShops>.shop .shop-card-actions>.shop-card-open{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:38px!important;
+  flex:1 1 100%!important;margin:0!important;padding:8px 6px!important;
+  white-space:normal!important;font-size:12px!important;font-weight:800!important;
+  line-height:1.25!important;border-radius:10px!important;
+}
