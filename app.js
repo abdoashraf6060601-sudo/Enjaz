@@ -3524,6 +3524,11 @@ $('savePaymentSettings')?.addEventListener('click',savePaymentSettings);
 $('saveAdminWhatsAppPhone')?.addEventListener('click',saveAdminWhatsAppSettings);
 $('saveHomeServiceSettings')?.addEventListener('click',saveHomeServiceSettings);
 initHomeOfferBannerEditor();initOfferImageCropper('adminOffer');initOfferImageCropper('merchantOffer');
+// Admin navigation: group the many management tools into clear, focused categories.
+const adminTabGroups={stores:['shopsTab','merchantsTab','zonesTab','scheduleTab'],orders:['ordersTab','couriersTab','courierPayTab'],marketing:['homeCategoriesTab','homeOffersBannerTab','homeServicesTab','campaignsTab','shopOffersTab','couponsTab'],customers:['userStatsTab','supportAdminTab','loyaltyTab','walletTab','customPlacesTab','paymentSettingsTab','ratingsTab','reportsTab'],operations:['v61OpsTab','v61ComplaintsTab','v61GrowthTab','v62DomainTab']};
+Object.entries(adminTabGroups).forEach(([group,ids])=>ids.forEach(id=>{const button=document.querySelector(`[data-tab=\"${id}\"]`);if(button)button.dataset.adminGroup=group}));
+const adminGroupFilters=$('adminGroupFilters');
+adminGroupFilters?.querySelectorAll('[data-admin-group-filter]').forEach(filter=>filter.addEventListener('click',()=>{const selected=filter.dataset.adminGroupFilter;adminGroupFilters.querySelectorAll('[data-admin-group-filter]').forEach(x=>x.classList.toggle('active',x===filter));document.querySelectorAll('#adminPanel .tabs [data-tab]').forEach(button=>{button.hidden=selected!=='all'&&button.dataset.adminGroup!==selected})}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.hidden=true);
 document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));
 $(b.dataset.tab).hidden=false;
