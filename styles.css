@@ -2475,3 +2475,16 @@ html:not([data-theme="dark"]) .shop small:not([data-shop-status]),html[data-them
 
 html:not([data-theme="dark"]) .shop small[data-shop-status]{color:#18733a!important}
 html[data-theme="dark"] .shop small[data-shop-status]{color:#b7edc6!important}
+
+/* ENJAZ 108.98.79 — responsive home-offer frame: selected ratio controls banner and following content flow */
+#homePage>#homeOffersWrap:not([hidden]){height:auto!important;min-height:0!important;overflow:hidden!important;margin-bottom:14px!important}
+#homePage>#homeOffersWrap #homeOffers{height:auto!important;align-items:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;}
+#homePage>#homeOffersWrap .home-offer-card{height:auto!important;min-height:0!important;align-self:flex-start!important;}
+#homePage>#homeOffersWrap .home-offer-image{width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:var(--enjaz-offer-ratio,16/9)!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offer-image img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:var(--enjaz-offer-fit,cover)!important;}
+.home-banner-preview{height:auto!important;aspect-ratio:16/9;}
+
+/* ENJAZ 108.98.80 — slightly clearer service-tile text; keep three columns */
+#homePage>#homeCustomServicesSection .custom-service-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#homePage>#homeCustomServicesSection .custom-service-tile b{font-size:clamp(11px,3vw,14px)!important;line-height:1.32!important}
+#homePage>#homeCustomServicesSection .custom-service-tile small{font-size:clamp(9px,2.5vw,11px)!important;line-height:1.35!important}
