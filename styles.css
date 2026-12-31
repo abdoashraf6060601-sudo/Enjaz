@@ -2381,33 +2381,62 @@ html:not([data-theme="dark"]) #appMain>.page:not(#homePage){
   background-image:none!important;
 }
 
-/* ENJAZ 108.98.75 — full-bleed, soft LIGHT homepage gradient only.
-   The wash lives on body so it reaches both viewport edges beyond #appMain's centered width.
-   Non-home pages and the dark theme retain their existing surfaces. */
+/* ENJAZ 108.98.76 — use the exact warm LIGHT palette from 108.98.67 only.
+   Keep the existing full-bleed homepage-only scope; do not alter dark mode or other pages. */
 html:not([data-theme="dark"]) body:has(#homePage.active){
   background-color:#faf8f6!important;
   background-image:linear-gradient(180deg,
-    #8f3f1b 0px,
-    #a84f25 145px,
-    #bd6840 265px,
-    #d58c68 365px,
-    #e9b69d 465px,
-    #f3d7c9 555px,
-    #faf0eb 640px,
-    #faf8f6 710px
+    #1b0b06 0px,
+    #2b1108 26px,
+    #4b1c0b 52px,
+    #71300f 76px,
+    #984016 124px,
+    #c45a25 181px,
+    #e98a55 241px,
+    #f8eee8 326px,
+    #faf8f6 426px
   )!important;
   background-repeat:no-repeat!important;
-  background-size:100% 710px!important;
+  background-size:100% 426px!important;
 }
 html:not([data-theme="dark"]) body:has(#homePage.active) #appHeader{
-  background:linear-gradient(180deg,#71300f 0%,#843a19 52%,#98451f 100%)!important;
-  background-image:linear-gradient(180deg,#71300f 0%,#843a19 52%,#98451f 100%)!important;
+  background:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
+  background-image:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
   border:0!important;
   box-shadow:none!important;
 }
 html:not([data-theme="dark"]) body:has(#homePage.active) #appMain{
   background:transparent!important;
   background-image:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #homePage{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) body:not(:has(#homePage.active)){
+  background:#faf8f6!important;
+  background-image:none!important;
+}
+
+
+/* ENJAZ 108.98.77 — light mode only: restore the exact seamless gradient from 108.98.67.
+   Dark mode, other pages, layout, controls, and bottom navigation remain unchanged. */
+html:not([data-theme="dark"]) body:has(#homePage.active){
+  background-color:#faf8f6!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
+  background-image:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #appMain{
+  padding-top:0!important;
+  background:linear-gradient(180deg,#71300f 0px,#984016 48px,#c45a25 105px,#e98a55 165px,#f8eee8 250px,#faf8f6 350px)!important;
+  background-image:linear-gradient(180deg,#71300f 0px,#984016 48px,#c45a25 105px,#e98a55 165px,#f8eee8 250px,#faf8f6 350px)!important;
 }
 html:not([data-theme="dark"]) body:has(#homePage.active) #homePage{
   background:transparent!important;
