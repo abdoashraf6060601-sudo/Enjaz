@@ -1251,9 +1251,28 @@ const {data,error}=await db.rpc('w_admin_wallet_adjust',{p_user_id,p_amount,p_de
 if(error)return toast('تعذر تعديل المحفظة: '+error.message);
 toast('تم تحديث المحفظة. الرصيد الجديد: '+money(data));
 $('walletAdjustment').value=$('walletReason').value=''}
+let enjazInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();enjazInstallPrompt=event;});
+window.addEventListener('appinstalled',()=>{enjazInstallPrompt=null;const b=$('enjazInstallApp');if(b){b.textContent='✓ تطبيق إنجاز مثبت بالفعل';b.dataset.installed='1';}});
+function enjazIsInstalled(){return window.matchMedia?.('(display-mode: standalone)').matches||window.navigator.standalone===true;}
+function refreshEnjazInstallButton(){const b=$('enjazInstallApp');if(!b)return;const installed=enjazIsInstalled();b.dataset.installed=installed?'1':'0';b.textContent=installed?'✓ تطبيق إنجاز مثبت بالفعل':'📲 إضافة إنجاز إلى الشاشة الرئيسية';}
+async function handleEnjazInstall(){
+ const b=$('enjazInstallApp');
+ if(enjazIsInstalled()||b?.dataset.installed==='1'){toast('تطبيق إنجاز مثبت بالفعل على جهازك.');return;}
+ if(enjazInstallPrompt){enjazInstallPrompt.prompt();try{const choice=await enjazInstallPrompt.userChoice;if(choice?.outcome==='accepted'){toast('جاري تثبيت تطبيق إنجاز...');}else{toast('تقدر تثبّت إنجاز في أي وقت من هنا.');}}catch(_){toast('اتبع تعليمات المتصفح لإضافة إنجاز.');}finally{enjazInstallPrompt=null;}return;}
+ const ua=navigator.userAgent||'';
+ const isIOS=/iphone|ipad|ipod/i.test(ua);
+ const isSafari=/safari/i.test(ua)&&!/crios|fxios|edgios|chrome|android/i.test(ua);
+ if(isIOS&&isSafari){toast('لإضافة إنجاز: اضغط زر المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية» وبعدها اضغط «إضافة».');return;}
+ if(/android/i.test(ua)){toast('من قائمة ⋮ في Chrome اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');return;}
+ toast('افتح التطبيق من Chrome أو Safari ثم اختر «إضافة إلى الشاشة الرئيسية».');
+}
 function ensureAccountMenuFeatures(isCustomerView){
  const menu=$('accountPage')?.querySelector('.account-menu');
  if(!menu)return;
+ let installButton=menu.querySelector('#enjazInstallApp');
+ if(!installButton){installButton=document.createElement('button');installButton.type='button';installButton.id='enjazInstallApp';installButton.className='secondary full enjaz-install-button';installButton.addEventListener('click',handleEnjazInstall);const anchor=menu.querySelector('[data-account-page="courierApplyPage"]')||menu.querySelector('#logout');menu.insertBefore(installButton,anchor||null);}
+ refreshEnjazInstallButton();
  let loyaltyButton=menu.querySelector('[data-enjaz-loyalty-account]');
  if(!loyaltyButton){
   loyaltyButton=document.createElement('button');
