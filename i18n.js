@@ -32,8 +32,15 @@ function scan(root=document){
 }
 function paintLanguageButtons(){
  const english=lang==='en';
- const config=[['langToggle',english?'🌐 العربية':'🌐 English',english?'Switch language':'Change language'],['authLangToggle',english?'العربية':'English',english?'Switch to Arabic':'Switch to English']];
- for(const [id,label,aria] of config){const b=document.getElementById(id);if(!b)continue;b.textContent=label;b.setAttribute('aria-label',aria);b.setAttribute('title',aria);b.style.setProperty('color','#302923','important');b.style.setProperty('-webkit-text-fill-color','#302923','important');b.style.setProperty('background','#fff','important');b.style.setProperty('opacity','1','important');b.style.setProperty('visibility','visible','important');}
+ const b=document.getElementById('langToggle');
+ if(b){
+  const aria=english?'Switch language':'تغيير اللغة';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>';
+  b.setAttribute('aria-label',aria);b.setAttribute('title',aria);
+  b.style.removeProperty('color');b.style.removeProperty('-webkit-text-fill-color');b.style.removeProperty('background');b.style.removeProperty('opacity');b.style.removeProperty('visibility');
+ }
+ const auth=document.getElementById('authLangToggle');
+ if(auth){auth.textContent=english?'العربية':'English';auth.setAttribute('aria-label',english?'Switch to Arabic':'Switch to English');auth.setAttribute('title',english?'Switch to Arabic':'Switch to English');}
 }
 function apply(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';scan();paintLanguageButtons();document.querySelectorAll('[data-cat]').forEach(b=>{const v=b.dataset.cat;b.textContent=lang==='ar'?v:(cats[v]||v)});window.dispatchEvent(new CustomEvent('enjaz-language',{detail:{lang}}))}
 window.ENJAZ_LANG=()=>lang;window.ENJAZ_T=t=>translate(t);window.ENJAZ_SET_LANG=l=>{lang=l==='en'?'en':'ar';localStorage.setItem('enjaz_lang',lang);apply()};

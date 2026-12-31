@@ -2000,3 +2000,50 @@ html[data-theme='dark'] #homePage>#homeCustomServicesSection .custom-service-til
   #homePage>#categories .home-category-card img{height:68px!important;min-height:68px!important;max-height:68px!important}
   #homePage>#homeCustomServicesSection .custom-service-grid{gap:5px!important}
 }
+
+
+/* ENJAZ 108.98.65 — final header controls and compact reference banner */
+#appHeader .top{position:relative!important;direction:ltr!important;}
+#appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{
+  top:14px!important;width:42px!important;min-width:42px!important;max-width:42px!important;
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+  padding:0!important;border-radius:50%!important;
+  border:1px solid rgba(255,255,255,.34)!important;
+  background:rgba(255,255,255,.09)!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important;
+  color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;
+}
+/* Far right: night mode. Beside it: the single globe. Far left: notifications. */
+#appHeader #themeToggle{right:0!important;left:auto!important;font-size:0!important;}
+#appHeader #langToggle{right:52px!important;left:auto!important;font-size:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;overflow:hidden!important;}
+#appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;}
+#appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{
+  display:block!important;width:22px!important;height:22px!important;fill:none!important;
+  stroke:#fff!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#appHeader .enjaz-bell{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;padding:0!important;}
+#appHeader .enjaz-bell-count{font-family:inherit!important;}
+#appHeader .brand-lockup{left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;}
+/* Seamless warm colour: identical join between header and the content behind search. */
+#appHeader{background:linear-gradient(180deg,#210d06 0%,#321306 52%,#7a2e0d 100%)!important;}
+#appHeader:after{background:radial-gradient(ellipse at 50% 0%,rgba(243,107,43,.55) 0%,rgba(225,83,24,.30) 42%,rgba(243,107,43,0) 78%)!important;}
+#appMain{padding-top:0!important;background:linear-gradient(180deg,#7a2e0d 0px,#c6531a 56px,#f7eee8 190px,#faf8f6 285px)!important;}
+#homePage>.search{margin:0 0 12px!important;padding-top:5px!important;}
+#homePage>.search input{height:50px!important;min-height:50px!important;max-height:50px!important;border-radius:26px!important;padding-inline:48px 16px!important;font-size:15px!important;line-height:1.2!important;}
+#homePage>.search:before{font-size:24px!important;}
+/* Reference banner is a wide 3.2:1 strip; admin height choices remain effective. */
+#homeOffersWrap:not([hidden]){width:100%!important;max-width:100%!important;margin:0 auto 14px!important;overflow:hidden!important;}
+#homeOffers .home-offer-image{height:var(--enjaz-home-banner-height,110px)!important;min-height:90px!important;max-height:155px!important;aspect-ratio:auto!important;border-radius:14px!important;overflow:hidden!important;}
+#homeOffers .home-offer-card{border-radius:14px!important;overflow:hidden!important;}
+#homeOffers .home-offer-image img{object-fit:cover!important;}
+@media(max-width:390px){
+ #appHeader .top{height:70px!important;min-height:70px!important;}
+ #appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{top:13px!important;width:39px!important;min-width:39px!important;max-width:39px!important;height:39px!important;min-height:39px!important;max-height:39px!important;}
+ #appHeader #langToggle{right:47px!important;}
+ #appHeader #themeToggle{right:0!important;}
+ #appHeader .enjaz-bell{width:39px!important;height:39px!important;min-width:39px!important;min-height:39px!important;}
+ #appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}
+ #homePage>.search input{height:48px!important;min-height:48px!important;max-height:48px!important;}
+}
+
+#appHeader #langToggle:before,#appHeader #langToggle:after{content:none!important;display:none!important}
