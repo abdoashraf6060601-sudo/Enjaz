@@ -2111,3 +2111,32 @@ html[data-theme='dark'] #homePage>#homeCustomServicesSection .custom-service-til
 #homePage>#homeOffersWrap .home-offer-image{height:clamp(100px,28vw,118px)!important;min-height:100px!important;max-height:118px!important;border-radius:15px!important;overflow:hidden!important;}
 #homePage>#homeOffersWrap .home-offer-image img{width:100%!important;height:100%!important;object-fit:cover!important;}
 @media(max-width:390px){#appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{top:14px!important;width:39px!important;min-width:39px!important;max-width:39px!important;height:39px!important;min-height:39px!important;max-height:39px!important;}#appHeader #langToggle{right:47px!important;}#appHeader #themeToggle{right:0!important;}#appHeader .enjaz-bell{width:39px!important;min-width:39px!important;height:39px!important;min-height:39px!important;}#appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}}
+
+/* ENJAZ 108.98.68 — isolate the homepage gradient and rebuild compact header controls */
+/* Other customer pages keep their normal theme surface; no global gradient on appMain. */
+#appMain{background:var(--paper,#faf8f6)!important;color:var(--ink,#211c18)!important;}
+html[data-theme="dark"] #appMain{background:#171513!important;color:#f6eee8!important;}
+#homePage{background:linear-gradient(180deg,#71300f 0%,#984016 48px,#c45a25 105px,#e98a55 165px,#f8eee8 250px,#faf8f6 350px)!important;}
+html[data-theme="dark"] #homePage{background:linear-gradient(180deg,#35170d 0%,#4a2112 48px,#382218 112px,#251d18 190px,#1b1917 290px,#171513 390px)!important;}
+#appHeader{background:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;color:#fff!important;}
+html[data-theme="dark"] #appHeader{background:linear-gradient(180deg,#100b09 0%,#1b100c 38%,#2b170f 72%,#422012 100%)!important;color:#fff!important;}
+#appHeader .top{position:relative!important;display:block!important;direction:ltr!important;height:76px!important;min-height:76px!important;width:100%!important;}
+#appHeader .brand-lockup{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;z-index:2!important;width:clamp(118px,34vw,138px)!important;height:58px!important;max-height:58px!important;overflow:hidden!important;}
+#appHeader .brand-mark,#appHeader .brand-mark img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;object-fit:contain!important;}
+#appHeader #themeToggle,#appHeader #langToggle{position:absolute!important;top:16px!important;z-index:10!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;max-height:40px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:50%!important;background:rgba(255,255,255,.09)!important;box-shadow:none!important;color:#fff!important;line-height:0!important;font-size:0!important;}
+#appHeader #themeToggle{right:0!important;left:auto!important;}
+#appHeader #langToggle{right:48px!important;left:auto!important;overflow:hidden!important;color:transparent!important;-webkit-text-fill-color:transparent!important;}
+#appHeader #langToggle:before,#appHeader #langToggle:after,#appHeader #themeToggle:before,#appHeader #themeToggle:after{content:none!important;display:none!important;}
+#appHeader #langToggle svg,#appHeader #themeToggle svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+#appHeader .enjaz-notify-wrap{position:absolute!important;top:16px!important;left:0!important;right:auto!important;z-index:10!important;width:40px!important;height:40px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#appHeader .enjaz-bell{display:grid!important;place-items:center!important;box-sizing:border-box!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:50%!important;background:rgba(255,255,255,.09)!important;color:#fff!important;}
+#appHeader .enjaz-bell svg{width:21px!important;height:21px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;}
+@media(max-width:390px){
+ #appHeader .top{height:70px!important;min-height:70px!important;}
+ #appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{top:14px!important;width:38px!important;min-width:38px!important;max-width:38px!important;height:38px!important;min-height:38px!important;max-height:38px!important;}
+ #appHeader #themeToggle{right:0!important;}
+ #appHeader #langToggle{right:45px!important;}
+ #appHeader .enjaz-bell{width:38px!important;min-width:38px!important;height:38px!important;min-height:38px!important;}
+ #appHeader .brand-lockup{width:clamp(116px,34vw,130px)!important;height:54px!important;max-height:54px!important;}
+ #appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}
+}
