@@ -2931,3 +2931,12 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
 #adminPanel .admin-shop-inner-tabs button{flex:0 0 auto;min-height:32px;padding:6px 10px;border:1px solid var(--ui-line);border-radius:999px;background:var(--ui-soft);color:var(--ui-text);font-size:11px;font-weight:700}
 #adminPanel .admin-shop-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #adminPanel .admin-shop-card>.meta{flex:1 1 220px}
+
+/* Courier workspace: focused, separated sections with compact horizontal tabs. */
+.courier-workspace-tabs,.courier-order-filters{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;padding:10px 2px;margin:10px 0;scrollbar-width:thin}
+.courier-workspace-tabs button,.courier-order-filters button{flex:0 0 auto;border:1px solid var(--ej-line,#eadfd6);border-radius:999px;background:#fff7f1;color:#63351f;padding:10px 15px;font-weight:800}
+.courier-workspace-tabs button.active,.courier-order-filters button.active{background:#ed6b2e;color:#fff;border-color:#ed6b2e}
+.courier-workspace-pane{padding:4px 0}.courier-workspace-pane[hidden]{display:none!important}
+.support-conversation-choice{display:grid;gap:4px;text-align:right;margin:7px 0}.support-conversation-choice small{opacity:.75;font-weight:500}
+.merchant-shop-admin-row{margin:10px 0}
+#courierPanel~#bottomNav,#courierPanel .bottom-nav{display:none!important}
