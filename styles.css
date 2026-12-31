@@ -2662,3 +2662,23 @@ html[data-theme='dark'] #adminPanel .tab .admin-tools{background:#302a25!importa
 .market-sortable-product.is-drop-target{border-color:var(--primary,#ed7d22);border-style:dashed}
 .market-drag-handle{flex:0 0 34px;min-width:34px;height:38px;border:1px solid var(--border-color,rgba(120,120,120,.22));border-radius:10px;background:var(--surface-2,rgba(120,120,120,.08));color:var(--text-muted,currentColor);font-size:23px;line-height:1;cursor:grab}
 .market-save-order{width:100%;margin:12px 0 4px}
+
+
+/* Enjaz 108.98.87 — compact customer shop/product actions and admin shop cards */
+#shops .shop-card-actions,#homeShopSearchResults .shop-card-actions,#categoryPage #categoryShops .shop-card-actions{display:flex!important;margin-top:9px!important}
+#shops .shop-card-open,#homeShopSearchResults .shop-card-open,#categoryPage #categoryShops .shop-card-open{width:100%!important;min-height:36px!important;padding:8px 10px!important;border-radius:10px!important;font-size:12px!important;font-weight:800!important;line-height:1.2!important}
+#shopPage #menuCategoryProducts .shop-menu-product-actions{display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important}
+#shopPage #menuCategoryProducts .shop-menu-product-actions .product-add-button{flex:1 1 auto!important;min-width:0!important;min-height:36px!important;padding:8px 11px!important;border-radius:10px!important;font-size:12px!important;white-space:nowrap!important}
+#shopPage #menuCategoryProducts .shop-menu-product-actions .favorite-toggle{flex:0 0 36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:11px!important;font-size:19px!important;line-height:1!important}
+#shopPage #menuCategoryProducts .shop-menu-product{grid-template-columns:76px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:8px 10px!important;padding:10px!important}
+#shopPage #menuCategoryProducts .shop-menu-product-image{grid-column:1!important;grid-row:1!important;width:76px!important;height:76px!important}
+#shopPage #menuCategoryProducts .shop-menu-product-info{grid-column:2!important;grid-row:1!important}
+#shopPage #menuCategoryProducts .shop-menu-product-actions{grid-column:1/-1!important;grid-row:2!important}
+#adminPanel #adminShops .admin-shop-card{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;align-items:center!important;gap:8px!important;padding:11px!important;margin:8px 0!important;border:1px solid var(--ui-line,#eaded5)!important;border-radius:14px!important;background:var(--ui-surface,#fff)!important}
+#adminPanel #adminShops .admin-shop-card>.meta{grid-column:1/-1!important;min-width:0!important}
+#adminPanel #adminShops .admin-shop-card>.checkline{grid-column:1/-1!important;margin:0!important}
+#adminPanel #adminShops .admin-shop-card>button{min-width:0!important;padding:8px 10px!important;font-size:11px!important;border-radius:9px!important}
+#adminPanel #adminShops .admin-shop-card>[data-shop-suggested-panel]{grid-column:1/-1!important;width:100%!important;margin:4px 0!important;padding:10px!important}
+#adminPanel .admin-product-shop-picker{display:block!important;margin:10px 0!important;padding:10px!important;border:1px solid var(--ui-line,#eaded5)!important;border-radius:12px!important;background:var(--ui-surface,#fff)!important}
+#adminPanel .admin-product-shop-picker select{margin-top:7px!important}
+@media(max-width:480px){#shopPage #menuCategoryProducts .shop-menu-product{grid-template-columns:64px minmax(0,1fr)!important;gap:7px 9px!important}#shopPage #menuCategoryProducts .shop-menu-product-image{width:64px!important;height:64px!important}#adminPanel #adminShops .admin-shop-card{grid-template-columns:repeat(2,minmax(0,1fr))!important}#adminPanel #adminShops .admin-shop-card>.meta,#adminPanel #adminShops .admin-shop-card>.checkline,#adminPanel #adminShops .admin-shop-card>[data-shop-suggested-panel]{grid-column:1/-1!important}}
