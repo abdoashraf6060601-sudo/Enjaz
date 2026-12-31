@@ -2380,3 +2380,41 @@ html:not([data-theme="dark"]) #appMain>.page:not(#homePage){
   background:#faf8f6!important;
   background-image:none!important;
 }
+
+/* ENJAZ 108.98.75 — full-bleed, soft LIGHT homepage gradient only.
+   The wash lives on body so it reaches both viewport edges beyond #appMain's centered width.
+   Non-home pages and the dark theme retain their existing surfaces. */
+html:not([data-theme="dark"]) body:has(#homePage.active){
+  background-color:#faf8f6!important;
+  background-image:linear-gradient(180deg,
+    #8f3f1b 0px,
+    #a84f25 145px,
+    #bd6840 265px,
+    #d58c68 365px,
+    #e9b69d 465px,
+    #f3d7c9 555px,
+    #faf0eb 640px,
+    #faf8f6 710px
+  )!important;
+  background-repeat:no-repeat!important;
+  background-size:100% 710px!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #appHeader{
+  background:linear-gradient(180deg,#71300f 0%,#843a19 52%,#98451f 100%)!important;
+  background-image:linear-gradient(180deg,#71300f 0%,#843a19 52%,#98451f 100%)!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #appMain{
+  background:transparent!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) body:has(#homePage.active) #homePage{
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+}
+html:not([data-theme="dark"]) body:not(:has(#homePage.active)){
+  background:#faf8f6!important;
+  background-image:none!important;
+}
