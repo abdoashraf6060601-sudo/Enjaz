@@ -2047,3 +2047,67 @@ html[data-theme='dark'] #homePage>#homeCustomServicesSection .custom-service-til
 }
 
 #appHeader #langToggle:before,#appHeader #langToggle:after{content:none!important;display:none!important}
+
+
+/* ENJAZ 108.98.66 — definitive header controls, seamless gradient, banner order and welcome typography */
+#appHeader{background:linear-gradient(180deg,#1b0b06 0%,#2b1108 38%,#4b1b09 72%,#6b280d 100%)!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+#appHeader:after{content:none!important;display:none!important;background:none!important;}
+#appHeader .top{position:relative!important;display:block!important;direction:ltr!important;height:76px!important;min-height:76px!important;max-width:560px!important;margin:0 auto!important;}
+#appHeader .brand-lockup{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;z-index:3!important;width:clamp(148px,42vw,190px)!important;height:68px!important;max-height:68px!important;}
+#appHeader .brand-mark,#appHeader .brand-mark img{background:transparent!important;border:0!important;box-shadow:none!important;}
+#appHeader .brand-mark img{object-fit:contain!important;filter:none!important;}
+#appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{position:absolute!important;top:16px!important;z-index:8!important;display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.34)!important;border-radius:50%!important;background:rgba(255,255,255,.10)!important;box-shadow:0 2px 8px rgba(0,0,0,.10)!important;color:#fff!important;}
+/* Rightmost: night mode. Next: one globe. Leftmost: notifications. */
+#appHeader #themeToggle{right:0!important;left:auto!important;font-size:0!important;}
+#appHeader #langToggle{right:52px!important;left:auto!important;font-size:0!important;line-height:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important;overflow:hidden!important;}
+#appHeader #langToggle:before,#appHeader #langToggle:after{content:none!important;display:none!important;}
+#appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{display:block!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+#appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;width:42px!important;height:42px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#appHeader .enjaz-bell{display:grid!important;place-items:center!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.34)!important;border-radius:50%!important;background:rgba(255,255,255,.10)!important;color:#fff!important;}
+#appHeader .enjaz-bell-count{top:-4px!important;right:-4px!important;}
+#appHeader .home-location{margin:5px auto 7px!important;padding:6px 15px!important;font-size:14px!important;line-height:1.25!important;border-color:rgba(255,157,94,.65)!important;background:rgba(255,255,255,.09)!important;box-shadow:0 3px 12px rgba(0,0,0,.10)!important;}
+#appHeader h1{margin:7px auto 0!important;padding:0 8px!important;font-size:clamp(18px,4.8vw,22px)!important;font-weight:950!important;line-height:1.4!important;letter-spacing:.1px!important;color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.18)!important;}
+#appMain{padding-top:0!important;background:linear-gradient(180deg,#6b280d 0px,#87340f 42px,#b64d1a 88px,#e98248 132px,#f8eee8 220px,#faf8f6 330px)!important;}
+#homePage{background:transparent!important;}
+#homePage>.search{margin:0 0 12px!important;padding-top:4px!important;}
+#homePage>.search input{height:49px!important;min-height:49px!important;max-height:49px!important;padding-inline:48px 16px!important;border-radius:26px!important;font-size:15px!important;box-shadow:0 5px 15px rgba(50,23,11,.14)!important;}
+#homePage>#categories{margin-bottom:13px!important;}
+#homePage>#homeOffersWrap:not([hidden]){display:block!important;position:relative!important;z-index:2!important;clear:both!important;width:100%!important;max-width:100%!important;margin:0 auto 14px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offers-track{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:0!important;padding:0!important;}
+#homePage>#homeOffersWrap .home-offer-card{flex:0 0 100%!important;width:100%!important;max-width:100%!important;margin:0!important;border-radius:15px!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offer-image{height:clamp(100px,28vw,118px)!important;min-height:100px!important;max-height:118px!important;border-radius:15px!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offer-image img{width:100%!important;height:100%!important;object-fit:cover!important;}
+#homePage>#homeCustomServicesSection:not([hidden]){margin-top:0!important;}
+@media(max-width:390px){
+ #appHeader .top{height:70px!important;min-height:70px!important;}
+ #appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{top:14px!important;width:39px!important;min-width:39px!important;max-width:39px!important;height:39px!important;min-height:39px!important;max-height:39px!important;}
+ #appHeader #themeToggle{right:0!important;}
+ #appHeader #langToggle{right:47px!important;}
+ #appHeader .enjaz-bell{width:39px!important;min-width:39px!important;height:39px!important;min-height:39px!important;}
+ #appHeader .brand-lockup{width:clamp(140px,39vw,158px)!important;height:60px!important;max-height:60px!important;}
+ #appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}
+}
+
+
+/* ENJAZ 108.98.67 — clean single-control header and continuous warm gradient */
+#appHeader{background:linear-gradient(180deg,#1b0b06 0%,#2b1108 34%,#4b1c0b 70%,#71300f 100%)!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+#appHeader:before,#appHeader:after{content:none!important;display:none!important;background:none!important;}
+#appMain{padding-top:0!important;background:linear-gradient(180deg,#71300f 0px,#984016 48px,#c45a25 105px,#e98a55 165px,#f8eee8 250px,#faf8f6 350px)!important;}
+#homePage{background:transparent!important;}
+#appHeader .top{position:relative!important;display:block!important;direction:ltr!important;}
+#appHeader .brand-lockup{position:absolute!important;left:50%!important;right:auto!important;top:50%!important;transform:translate(-50%,-50%)!important;z-index:3!important;}
+#appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{position:absolute!important;top:16px!important;z-index:8!important;display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:50%!important;background:rgba(255,255,255,.09)!important;box-shadow:none!important;color:#fff!important;}
+#appHeader #themeToggle{right:0!important;left:auto!important;font-size:0!important;}
+#appHeader #langToggle{right:52px!important;left:auto!important;font-size:0!important;line-height:0!important;color:transparent!important;-webkit-text-fill-color:transparent!important;overflow:hidden!important;}
+#appHeader #langToggle:before,#appHeader #langToggle:after{content:none!important;display:none!important;}
+#appHeader #langToggle svg{display:block!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
+#appHeader #themeToggle:before,#appHeader #themeToggle:after{content:none!important;display:none!important;}
+#appHeader .enjaz-notify-wrap{left:0!important;right:auto!important;width:42px!important;height:42px!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+#appHeader .enjaz-bell{display:grid!important;place-items:center!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;border:1px solid rgba(255,255,255,.30)!important;border-radius:50%!important;background:rgba(255,255,255,.09)!important;color:#fff!important;}
+#appHeader .enjaz-bell svg{display:block!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:1.8!important;}
+#homePage>#homeOffersWrap:not([hidden]){display:block!important;position:relative!important;z-index:2!important;clear:both!important;width:100%!important;max-width:100%!important;margin:0 auto 14px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden!important;}
+#homePage>#categories{margin-bottom:13px!important;}
+#homePage>#homeOffersWrap .home-offer-card{flex:0 0 100%!important;width:100%!important;max-width:100%!important;margin:0!important;border-radius:15px!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offer-image{height:clamp(100px,28vw,118px)!important;min-height:100px!important;max-height:118px!important;border-radius:15px!important;overflow:hidden!important;}
+#homePage>#homeOffersWrap .home-offer-image img{width:100%!important;height:100%!important;object-fit:cover!important;}
+@media(max-width:390px){#appHeader #themeToggle,#appHeader #langToggle,#appHeader .enjaz-notify-wrap{top:14px!important;width:39px!important;min-width:39px!important;max-width:39px!important;height:39px!important;min-height:39px!important;max-height:39px!important;}#appHeader #langToggle{right:47px!important;}#appHeader #themeToggle{right:0!important;}#appHeader .enjaz-bell{width:39px!important;min-width:39px!important;height:39px!important;min-height:39px!important;}#appHeader #themeToggle svg,#appHeader #langToggle svg,#appHeader .enjaz-bell svg{width:20px!important;height:20px!important;}}
