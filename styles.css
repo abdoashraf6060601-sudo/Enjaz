@@ -3053,40 +3053,42 @@ html:not([data-theme='dark']) #adminPanel .admin-group-filters button.active{
   border-color:#ed6728!important;
 }
 
-/* ENJAZ — force account counters and account/orders navigation text to white */
-.account-shell :is(.account-count,.account-number,.account-badge,.account-stat-number,[class*="count"],[class*="number"],[class*="badge"]){
-  color:#fff!important;
-  -webkit-text-fill-color:#fff!important;
+/* ENJAZ account: final targeted contrast and icon cleanup */
+.account-shell .account-menu .account-action,
+.account-shell .account-menu .account-action * {
+  color: #29231f !important;
 }
-.account-shell :is(.account-count,.account-number,.account-badge,.account-stat-number){
-  background:#b94b19!important;
-  border-color:#b94b19!important;
+.account-shell .account-menu .account-action .account-action-copy b,
+.account-shell .account-menu .account-action .account-action-copy small,
+.account-shell .account-menu .account-action .account-chevron {
+  color: #29231f !important;
 }
-/* Bottom navigation is shared by Account and My Orders */
-.bottom-nav button,
-.bottom-nav button small,
-.bottom-nav button i,
-.bottom-nav button span,
-.bottom-nav button svg{
-  color:#fff!important;
-  -webkit-text-fill-color:#fff!important;
+.account-shell .account-profile-spark {
+  display: none !important;
 }
-.bottom-nav button.active{
-  color:#fff!important;
+.account-shell .account-icon {
+  background: #f36b2b !important;
+  color: #ffffff !important;
+  border: 1px solid #d95318 !important;
+  box-shadow: 0 2px 7px rgba(120, 55, 20, .18) !important;
 }
-
-
-/* ENJAZ — all bottom navigation writing stays white on every tab */
-#bottomNav.bottom-nav button,
-#bottomNav.bottom-nav button *,
-.bottom-nav button,
-.bottom-nav button small,
-.bottom-nav button span,
-.bottom-nav button i,
-.bottom-nav button svg,
-.bottom-nav button.active,
-.bottom-nav button.active *{
-  color:#fff!important;
-  -webkit-text-fill-color:#fff!important;
+.account-shell .account-heading-mark {
+  background: #f36b2b !important;
+  color: #ffffff !important;
+  border: 1px solid #d95318 !important;
 }
-#bottomNav.bottom-nav button.active{color:#fff!important;}
+html[data-theme="dark"] .account-shell .account-menu .account-action,
+html[data-theme="dark"] .account-shell .account-menu .account-action * {
+  color: #fff !important;
+}
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-action-copy b,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-action-copy small,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-chevron {
+  color: #fff !important;
+}
+html[data-theme="dark"] .account-shell .account-icon,
+html[data-theme="dark"] .account-shell .account-heading-mark {
+  background: #f36b2b !important;
+  color: #fff !important;
+  border-color: #ff9a68 !important;
+}
