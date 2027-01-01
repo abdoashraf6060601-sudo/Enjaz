@@ -3249,3 +3249,106 @@ html[data-theme='dark'] .account-shell .account-menu .account-action .account-ac
 #menuRows .menu-row-sizes{border-color:#e7b18f!important;background:#fffaf6!important}
 #adminPanel #adminShops .admin-shop-card [data-shop-order]{min-width:76px!important}
 @media(max-width:560px){#menuRows .menu-row-description,#menuRows .menu-row-sizes{grid-column:2/5!important}}
+
+/* ENJAZ follow-up 108.98.70 — account contrast in light and dark themes */
+html:not([data-theme="dark"]) .account-shell,
+html:not([data-theme="dark"]) .account-shell .account-page-heading h2,
+html:not([data-theme="dark"]) .account-shell .account-section-heading h3,
+html:not([data-theme="dark"]) .account-shell .account-section-heading span,
+html:not([data-theme="dark"]) .account-shell .account-eyebrow,
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action,
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action .account-action-copy,
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action .account-action-copy b,
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action .account-action-copy small,
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action .account-chevron {
+  color:#29231f!important;
+  -webkit-text-fill-color:#29231f!important;
+  opacity:1!important;
+}
+html[data-theme="dark"] .account-shell,
+html[data-theme="dark"] .account-shell .account-page-heading h2,
+html[data-theme="dark"] .account-shell .account-section-heading h3,
+html[data-theme="dark"] .account-shell .account-section-heading span,
+html[data-theme="dark"] .account-shell .account-eyebrow,
+html[data-theme="dark"] .account-shell .account-menu .account-action,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-action-copy,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-action-copy b,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-action-copy small,
+html[data-theme="dark"] .account-shell .account-menu .account-action .account-chevron {
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  opacity:1!important;
+}
+html[data-theme="dark"] .account-shell .account-menu .account-action {background:#302923!important;border-color:#655347!important}
+html:not([data-theme="dark"]) .account-shell .account-menu .account-action {background:#fff!important;border-color:#e2d8d0!important}
+.account-shell .account-menu .account-action .account-icon,
+.account-shell .account-heading-mark,
+.account-shell .account-menu .account-action .account-icon *,
+.account-shell .account-heading-mark * {color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* One full-width horizontal shop card per row — never two square cards side by side. */
+#homePage #shops,
+#homeShopSearchResults,
+#categoryPage #categoryShops {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:10px!important;
+  align-items:stretch!important;
+}
+#homePage #shops>.shop,
+#homeShopSearchResults>.shop,
+#categoryPage #categoryShops>.shop {
+  display:grid!important;
+  grid-template-columns:92px minmax(0,1fr)!important;
+  grid-auto-rows:min-content!important;
+  align-content:center!important;
+  gap:4px 11px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:112px!important;
+  height:auto!important;
+  padding:10px!important;
+  text-align:right!important;
+  overflow:hidden!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap,
+#homeShopSearchResults>.shop .shop-card-photo-wrap,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap {
+  grid-column:1!important;
+  grid-row:1 / span 6!important;
+  width:92px!important;
+  height:92px!important;
+  min-height:92px!important;
+  flex:none!important;
+  align-self:center!important;
+  border-radius:12px!important;
+  overflow:hidden!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap img,
+#homeShopSearchResults>.shop .shop-card-photo-wrap img,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap img {width:100%!important;height:100%!important;object-fit:cover!important}
+#homePage #shops>.shop>.emoji,
+#homeShopSearchResults>.shop>.emoji,
+#categoryPage #categoryShops>.shop>.emoji {grid-column:1!important;grid-row:1 / span 6!important;align-self:center!important;text-align:center!important}
+#homePage #shops>.shop>.shop-card-title,
+#homeShopSearchResults>.shop>.shop-card-title,
+#categoryPage #categoryShops>.shop>.shop-card-title {grid-column:2!important;grid-row:auto!important;min-width:0!important;margin:0!important;font-size:14px!important;line-height:1.45!important}
+#homePage #shops>.shop>.shop-card-description,
+#homeShopSearchResults>.shop>.shop-card-description,
+#categoryPage #categoryShops>.shop>.shop-card-description,
+#homePage #shops>.shop>small:not([data-shop-status]),
+#homeShopSearchResults>.shop>small:not([data-shop-status]),
+#categoryPage #categoryShops>.shop>small:not([data-shop-status]) {grid-column:2!important;min-width:0!important;max-width:100%!important;line-height:1.45!important}
+#homePage #shops>.shop>[data-shop-status],
+#homeShopSearchResults>.shop>[data-shop-status],
+#categoryPage #categoryShops>.shop>[data-shop-status] {grid-column:2!important;justify-self:start!important}
+#homePage #shops>.shop>.shop-card-actions,
+#homeShopSearchResults>.shop>.shop-card-actions,
+#categoryPage #categoryShops>.shop>.shop-card-actions {grid-column:2!important;grid-row:auto!important;margin:2px 0 0!important;align-self:start!important}
+#homePage #shops>.shop>.shop-card-actions .shop-card-open,
+#homeShopSearchResults>.shop>.shop-card-actions .shop-card-open,
+#categoryPage #categoryShops>.shop>.shop-card-actions .shop-card-open {width:auto!important;min-height:32px!important;padding:6px 12px!important}
+@media(max-width:420px){
+ #homePage #shops>.shop,#homeShopSearchResults>.shop,#categoryPage #categoryShops>.shop {grid-template-columns:78px minmax(0,1fr)!important;min-height:98px!important;gap:4px 9px!important;padding:9px!important}
+ #homePage #shops>.shop .shop-card-photo-wrap,#homeShopSearchResults>.shop .shop-card-photo-wrap,#categoryPage #categoryShops>.shop .shop-card-photo-wrap {width:78px!important;height:78px!important;min-height:78px!important}
+}
