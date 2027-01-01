@@ -3587,3 +3587,22 @@ html[data-theme='dark'] .v61-qr-modal>.panel{background:#2b241f!important;color:
 html[data-theme='dark'] .v61-qr-modal #v61QrDescription{color:#ded4cc!important}
 html[data-theme='dark'] .v61-qr-modal #v61QrUrl{background:#40362f!important;color:#fff!important}
 @media(max-height:700px){.v61-qr-modal>.panel{max-height:calc(100dvh - 16px)!important;padding:12px!important}.v61-qr-modal #v61QrCanvas{width:174px!important;height:174px!important;min-height:174px!important}.v61-qr-modal #v61QrCanvas canvas,.v61-qr-modal #v61QrCanvas img{width:154px!important;height:154px!important}}
+
+/* Customer-facing category and product ordering preview */
+.enjaz-sort-preview-sections{display:grid;gap:7px;max-height:32dvh;overflow:auto;margin:8px 0 16px;padding:2px}
+.enjaz-sort-preview-section{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line,#eadfd8);border-radius:12px;background:var(--card,#fff);cursor:grab}
+.enjaz-sort-preview-section .enjaz-sort-section-name{font-weight:750;min-width:0;overflow-wrap:anywhere}
+.enjaz-sort-preview-section.is-drop-target{border:2px dashed var(--ej-orange,#ef7d32)!important;background:var(--soft,#fff3eb)!important}
+.enjaz-sort-preview-section .product-drag-handle{font-size:22px;text-align:center;cursor:grab}
+@media(max-width:420px){.enjaz-sort-preview-section{grid-template-columns:24px minmax(0,1fr) auto;gap:6px;padding:8px}.enjaz-sort-preview-section button{font-size:11px;padding:7px}}
+
+/* Customer-facing shop card order preview */
+.enjaz-shop-sort-list{display:grid;gap:10px;max-height:62vh;overflow:auto;padding:2px}
+.enjaz-shop-sort-item{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:8px;padding:8px;border:1px solid var(--line,#eadfd8);border-radius:14px;background:var(--card,#fff);cursor:grab}
+.enjaz-shop-sort-item .shop{min-width:0;margin:0}
+.enjaz-shop-sort-item .product-drag-handle{font-size:24px;touch-action:none;cursor:grab;text-align:center;color:var(--muted,#766)}
+.enjaz-shop-sort-item.is-dragging{opacity:.45}
+.enjaz-shop-sort-item.is-drop-target{border:2px dashed var(--primary,#f36b2b);background:#fff5ee}
+.enjaz-shop-sort-preview footer{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.enjaz-shop-sort-preview footer button{flex:1;min-width:120px}
+@media(max-width:560px){.enjaz-shop-sort-item{grid-template-columns:24px minmax(0,1fr);padding:6px}.enjaz-shop-sort-list{max-height:58vh}}
