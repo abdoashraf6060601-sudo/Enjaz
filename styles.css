@@ -3054,51 +3054,12 @@ html:not([data-theme='dark']) #adminPanel .admin-group-filters button.active{
 }
 
 
-/* ENJAZ FINAL CONTRAST FIX — account screen and light-mode filter box */
-/* Keep the account screen readable regardless of inherited theme/component rules. */
-.account-shell,
-.account-shell :is(p,span,label,small,strong,b,h2,h3,a,button,div){
-  text-shadow:none!important;
-}
-.account-shell :is(.account-page-heading h2,.account-section-heading h3){
-  color:#29231f!important;
-}
-.account-shell :is(.account-section-heading span,.account-action-copy small){
-  color:#51463e!important;
-}
-.account-shell :is(.account-menu .account-action,.account-menu .account-action *){
-  opacity:1!important;
-}
-.account-shell .account-action-copy b{color:#29231f!important}
-.account-shell .account-action-copy small{color:#51463e!important}
-.account-shell .account-chevron{color:#75452a!important}
-html[data-theme='dark'] .account-shell :is(.account-page-heading h2,.account-section-heading h3){color:#fff!important}
-html[data-theme='dark'] .account-shell :is(.account-section-heading span,.account-action-copy small){color:#f0e4dc!important}
-html[data-theme='dark'] .account-shell .account-action-copy b{color:#fff!important}
-html[data-theme='dark'] .account-shell .account-chevron{color:#ffd2b4!important}
-
-/* Light theme filter/search panels: readable text, placeholders and selected values. */
-html:not([data-theme='dark']) :is(.filter-box,.filters-box,.filter-panel,.filter-control,.filter-select,.sort-filter,.admin-group-filters,[class*='filter']):not(option){
-  color:#29231f!important;
-}
-html:not([data-theme='dark']) :is(.filter-box,.filters-box,.filter-panel,.filter-control,.filter-select,.sort-filter,.admin-group-filters) :is(label,span,p,strong,b,small){
-  color:#29231f!important;
-  opacity:1!important;
-}
-html:not([data-theme='dark']) :is(.filter-box,.filters-box,.filter-panel,.filter-control,.filter-select,.sort-filter,.admin-group-filters) :is(input,select,textarea,button,[role='combobox'],[role='listbox']){
-  color:#29231f!important;
-  -webkit-text-fill-color:#29231f!important;
-  background-color:#fff!important;
-  border-color:#c9bdb3!important;
-  opacity:1!important;
-}
-html:not([data-theme='dark']) :is(.filter-box,.filters-box,.filter-panel,.filter-control,.filter-select,.sort-filter,.admin-group-filters) :is(input,textarea)::placeholder{
-  color:#6b5d52!important;
-  -webkit-text-fill-color:#6b5d52!important;
-  opacity:1!important;
-}
-html:not([data-theme='dark']) :is(.filter-box,.filters-box,.filter-panel,.filter-control,.filter-select,.sort-filter,.admin-group-filters) button.active,
-html:not([data-theme='dark']) #adminPanel .admin-group-filters button.active{
+/* ENJAZ ACCOUNT — white text only; preserve existing card backgrounds */
+.account-shell .account-menu .account-action,
+.account-shell .account-menu .account-action-copy,
+.account-shell .account-menu .account-action-copy b,
+.account-shell .account-menu .account-action-copy small,
+.account-shell .account-menu .account-action > span:not(.account-icon):not(.account-chevron){
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
 }
