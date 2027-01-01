@@ -3368,3 +3368,61 @@ html[data-theme='dark'] .account-shell .account-menu .account-action .account-ac
 html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy small{
   color:#fff!important;-webkit-text-fill-color:#fff!important;
 }
+
+
+/* ENJAZ 108.98.73 — checkout totals and shop status contrast in both themes. */
+#checkoutPage #checkoutTotals{
+  background:#fff8f3!important;
+  color:#30231d!important;
+  border:1px solid #efcdb9!important;
+}
+#checkoutPage #checkoutTotals p,
+#checkoutPage #checkoutTotals p span,
+#checkoutPage #checkoutTotals p:not(.total-final) b{
+  color:#514037!important;
+  -webkit-text-fill-color:#514037!important;
+}
+#checkoutPage #checkoutTotals .total-final,
+#checkoutPage #checkoutTotals .total-final span{
+  color:#34251e!important;
+  -webkit-text-fill-color:#34251e!important;
+  font-weight:900!important;
+}
+#checkoutPage #checkoutTotals .total-final b{
+  color:#b94312!important;
+  -webkit-text-fill-color:#b94312!important;
+  font-weight:950!important;
+}
+html[data-theme="dark"] #checkoutPage #checkoutTotals{
+  background:#3a3028!important;
+  border:1px solid #72523e!important;
+  color:#fff3e9!important;
+}
+html[data-theme="dark"] #checkoutPage #checkoutTotals p,
+html[data-theme="dark"] #checkoutPage #checkoutTotals p span,
+html[data-theme="dark"] #checkoutPage #checkoutTotals p:not(.total-final) b{
+  color:#fff0e5!important;
+  -webkit-text-fill-color:#fff0e5!important;
+}
+html[data-theme="dark"] #checkoutPage #checkoutTotals .total-final,
+html[data-theme="dark"] #checkoutPage #checkoutTotals .total-final span{
+  color:#fff7f0!important;
+  -webkit-text-fill-color:#fff7f0!important;
+}
+html[data-theme="dark"] #checkoutPage #checkoutTotals .total-final b{
+  color:#ffb184!important;
+  -webkit-text-fill-color:#ffb184!important;
+}
+#categoryPage [data-shop-status],#homePage [data-shop-status],#homeShopSearchResults [data-shop-status]{
+  background:#e2f5e8!important;color:#145b2d!important;-webkit-text-fill-color:#145b2d!important;
+  border:1px solid #a9d9b7!important;font-weight:850!important;opacity:1!important;
+}
+html[data-theme="dark"] #categoryPage [data-shop-status],
+html[data-theme="dark"] #homePage [data-shop-status],
+html[data-theme="dark"] #homeShopSearchResults [data-shop-status]{
+  background:#173d2a!important;color:#b9f5ce!important;-webkit-text-fill-color:#b9f5ce!important;
+  border-color:#34734d!important;
+}
+html[data-theme="dark"] #shopPage #catalogTitle .shop-open-status{
+  color:#b9f5ce!important;-webkit-text-fill-color:#b9f5ce!important;
+}
