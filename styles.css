@@ -3254,3 +3254,117 @@ html[data-theme='dark'] .account-shell .account-menu .account-action .account-ic
 html[data-theme='dark'] .account-shell .account-heading-mark{background:#f36b2b!important}
 html[data-theme='dark'] :is(a:not(.button),.link){color:#ffb184}
 :is(button,input,select,textarea,a,[tabindex]):focus-visible{outline:3px solid #f36b2b!important;outline-offset:2px!important}
+
+/* ENJAZ 108.98.72 — restore true horizontal shop cards and improve account contrast */
+#homePage #shops,
+#homeShopSearchResults,
+#categoryPage #categoryShops{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:12px!important;
+  align-items:stretch!important;
+}
+#homePage #shops>.shop,
+#homeShopSearchResults>.shop,
+#categoryPage #categoryShops>.shop{
+  display:grid!important;
+  grid-template-columns:92px minmax(0,1fr)!important;
+  grid-template-rows:auto auto 1fr auto!important;
+  align-items:center!important;
+  column-gap:12px!important;
+  row-gap:4px!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:112px!important;
+  height:auto!important;
+  padding:10px!important;
+  overflow:hidden!important;
+  border-radius:16px!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap,
+#homeShopSearchResults>.shop .shop-card-photo-wrap,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap,
+#homePage #shops>.shop>.emoji,
+#homeShopSearchResults>.shop>.emoji,
+#categoryPage #categoryShops>.shop>.emoji{
+  grid-column:1!important;
+  grid-row:1/4!important;
+  width:92px!important;
+  height:92px!important;
+  min-width:92px!important;
+  min-height:92px!important;
+  max-width:92px!important;
+  max-height:92px!important;
+  flex:none!important;
+  align-self:center!important;
+  overflow:hidden!important;
+  border-radius:12px!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap img,
+#homeShopSearchResults>.shop .shop-card-photo-wrap img,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#homePage #shops>.shop>.shop-card-title,
+#homeShopSearchResults>.shop>.shop-card-title,
+#categoryPage #categoryShops>.shop>.shop-card-title,
+#homePage #shops>.shop>b,
+#homeShopSearchResults>.shop>b,
+#categoryPage #categoryShops>.shop>b{
+  grid-column:2!important;grid-row:1!important;
+  min-width:0!important;min-height:0!important;max-height:none!important;
+  margin:0!important;line-height:1.4!important;overflow-wrap:anywhere!important;
+}
+#homePage #shops>.shop>small,
+#homeShopSearchResults>.shop>small,
+#categoryPage #categoryShops>.shop>small{
+  grid-column:2!important;min-width:0!important;white-space:normal!important;
+  line-height:1.4!important;overflow-wrap:anywhere!important;
+}
+#homePage #shops>.shop .shop-card-actions,
+#homeShopSearchResults>.shop .shop-card-actions,
+#categoryPage #categoryShops>.shop .shop-card-actions,
+#homePage #shops>.shop>.two,
+#homeShopSearchResults>.shop>.two,
+#categoryPage #categoryShops>.shop>.two{
+  grid-column:1/-1!important;grid-row:auto!important;
+  display:flex!important;width:100%!important;margin:7px 0 0!important;
+}
+@media(max-width:390px){
+  #homePage #shops>.shop,#homeShopSearchResults>.shop,#categoryPage #categoryShops>.shop{grid-template-columns:78px minmax(0,1fr)!important;min-height:98px!important;column-gap:10px!important;padding:9px!important}
+  #homePage #shops>.shop .shop-card-photo-wrap,#homeShopSearchResults>.shop .shop-card-photo-wrap,#categoryPage #categoryShops>.shop .shop-card-photo-wrap,#homePage #shops>.shop>.emoji,#homeShopSearchResults>.shop>.emoji,#categoryPage #categoryShops>.shop>.emoji{width:78px!important;height:78px!important;min-width:78px!important;min-height:78px!important;max-width:78px!important;max-height:78px!important}
+}
+
+/* Account page: readable white text on orange action cards in both themes. */
+.account-shell .account-menu .account-action{
+  background:linear-gradient(110deg,#f47732 0%,#e94e12 100%)!important;
+  border:1px solid #f7a06d!important;
+}
+.account-shell .account-menu .account-action .account-action-copy,
+.account-shell .account-menu .account-action .account-action-copy b,
+.account-shell .account-menu .account-action .account-action-copy small,
+.account-shell .account-menu .account-action .account-action-copy *{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  opacity:1!important;
+  text-shadow:0 1px 1px rgba(80,25,0,.28)!important;
+}
+.account-shell .account-menu .account-action .account-icon,
+.account-shell .account-menu .account-action .account-icon *{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;fill:#fff!important;stroke:#fff!important;
+}
+html[data-theme='dark'] .account-shell,
+html[data-theme='dark'] .account-shell .account-page-heading,
+html[data-theme='dark'] .account-shell .account-section-heading,
+html[data-theme='dark'] .account-shell .account-eyebrow{
+  color:#fff7f0!important;-webkit-text-fill-color:#fff7f0!important;
+}
+html[data-theme='dark'] .account-shell .account-menu .account-action{
+  background:linear-gradient(110deg,#d9561b 0%,#a9360c 100%)!important;
+  border-color:#f18a55!important;
+}
+html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy,
+html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy b,
+html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy small{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
