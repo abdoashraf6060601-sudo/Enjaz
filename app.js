@@ -1067,7 +1067,7 @@ if(signed&&!isMerchant&&!isCourier&&window.enjazRestorePage&&$(window.enjazResto
 $('accountName').value=profile?.full_name||'';
 if($('accountPhone'))$('accountPhone').value=profile?.phone||'';
 $('accountEmail').value=user.email||'';
-$('accountWelcome').textContent=profile?.full_name||user.email||'حسابك في إنجاز';
+$('accountWelcome').textContent=profile?.full_name||user.email||'حسابك في إنجاز';if($('accountPhoneSummary'))$('accountPhoneSummary').textContent=profile?.phone?`رقم التواصل: ${profile.phone}`:'إدارة بياناتك وطلباتك من مكان واحد';
 await loadMarketingPreference();
 await loadSavedCustomerAddresses();
 await loadCourierApplication();
@@ -1260,9 +1260,9 @@ function ensureAccountMenuFeatures(isCustomerView){
  let loyaltyButton=menu.querySelector('[data-enjaz-loyalty-account]');
  if(!loyaltyButton){
   loyaltyButton=document.createElement('button');
-  loyaltyButton.type='button';loyaltyButton.className='secondary full';
+  loyaltyButton.type='button';loyaltyButton.className='account-action';
   loyaltyButton.dataset.enjazLoyaltyAccount='1';
-  loyaltyButton.textContent='⭐ نقاط الولاء';
+  loyaltyButton.innerHTML='<span class="account-icon">⭐</span><span class="account-action-copy"><b>نقاط الولاء</b><small>رصيدك ومكافآتك</small></span><span class="account-chevron">‹</span>';
   loyaltyButton.addEventListener('click',()=>showPage('loyaltyAccountPage'));
   const customPlaceButton=menu.querySelector('[data-account-page="customPlacePage"]');
   menu.insertBefore(loyaltyButton,customPlaceButton||menu.querySelector('#logout')||null);

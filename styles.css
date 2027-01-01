@@ -2957,3 +2957,40 @@ html[data-theme='dark'] .menu-category-chip{background:#332b25!important;border-
 html[data-theme='dark'] .menu-category-chip.active{background:linear-gradient(135deg,#f47735,#c94712)!important;border-color:#d9571b!important;color:#fff!important}
 @media(max-width:390px){.bottom-nav{left:8px!important;right:8px!important;width:auto!important;gap:3px!important;padding-inline:5px!important}.bottom-nav button{min-height:49px!important;padding-inline:2px!important}.bottom-nav button small{font-size:11px!important}.menu-category-chip{min-width:94px!important;padding-inline:13px!important}}
 @media(prefers-reduced-motion:reduce){.bottom-nav button,.menu-category-chip{transition:none!important}.menu-category-strip{scroll-behavior:auto!important}}
+
+
+/* ENJAZ ACCOUNT — refreshed customer account screen */
+.account-shell{padding:18px!important;overflow:hidden}
+.account-page-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 15px}
+.account-page-heading h2{margin:3px 0 0;font-size:23px}
+.account-eyebrow{font-size:10px;letter-spacing:2px;font-weight:850;color:#bd7048}
+.account-heading-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#fff0e6;color:#a94d20;font-size:23px}
+.account-profile-card{position:relative;display:flex;align-items:center;gap:13px;padding:17px;border-radius:20px;background:linear-gradient(125deg,#3b3029 0%,#70401f 58%,#a84c20 100%);color:#fff;overflow:hidden;min-height:104px}
+.account-avatar{width:53px;height:53px;flex:0 0 53px;display:grid;place-items:center;border-radius:17px;background:#fff1e7;color:#9b481f;font-size:27px;border:2px solid #ffffff55}
+.account-profile-copy{min-width:0;display:flex;flex-direction:column;gap:4px;position:relative;z-index:1}
+.account-profile-label{font-size:11px;color:#f4d9c7}
+.account-profile-copy strong{font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+.account-profile-copy small{font-size:11px;color:#f3dfd2;line-height:1.6}
+.account-profile-spark{position:absolute;left:14px;bottom:-17px;font-size:68px;color:#ffffff12}
+.account-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:22px 2px 10px}
+.account-section-heading h3{margin:0;font-size:16px}
+.account-section-heading span{font-size:11px;color:var(--muted)}
+.account-menu{display:grid;grid-template-columns:1fr;gap:8px;margin-top:0}
+.account-menu .account-action{width:100%;min-height:66px;display:flex;align-items:center;gap:12px;text-align:right;padding:10px 12px;background:#fff;border:1px solid #eee6e0;border-radius:15px;color:#3d332c;box-shadow:0 4px 13px #3a24100a;transition:transform .16s,border-color .16s,background .16s}
+.account-menu .account-action:active{transform:scale(.985);background:#fff8f3;border-color:#efc9b3}
+.account-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:13px;background:#fff1e8;color:#9c4b23;font-size:19px}
+.account-action-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.account-action-copy b{font-size:13px;color:#3b3029}
+.account-action-copy small{font-size:11px;font-weight:500;color:#887b70;line-height:1.5}
+.account-chevron{font-size:25px;line-height:1;color:#b79b88;transform:rotate(180deg)}
+.account-menu .account-action[data-enjaz-loyalty-account]{order:4}
+.account-logout{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:49px;margin-top:16px;background:#fff1f1;color:#a33b3b;border:1px solid #f3d8d8;box-shadow:none}
+.account-logout span{font-size:18px}
+html[dir=ltr] .account-menu .account-action{text-align:left}
+html[data-theme='dark'] .account-menu .account-action{background:#302b27;color:#fff0e6;border-color:#51463e}
+html[data-theme='dark'] .account-action-copy b{color:#fff0e6}
+html[data-theme='dark'] .account-action-copy small{color:#c6b6a9}
+html[data-theme='dark'] .account-icon,html[data-theme='dark'] .account-heading-mark{background:#493326;color:#ffd5b8}
+html[data-theme='dark'] .account-logout{background:#482b2b;color:#ffcaca;border-color:#654040}
+@media(min-width:620px){.account-menu{grid-template-columns:1fr 1fr}.account-profile-card{padding:20px}.account-menu .account-action{min-height:72px}}
+@media(max-width:380px){.account-shell{padding:13px!important}.account-menu .account-action{gap:9px;padding:9px}.account-icon{width:38px;height:38px;flex-basis:38px}.account-action-copy b{font-size:12px}}
