@@ -3053,13 +3053,40 @@ html:not([data-theme='dark']) #adminPanel .admin-group-filters button.active{
   border-color:#ed6728!important;
 }
 
-
-/* ENJAZ ACCOUNT — white text only; preserve existing card backgrounds */
-.account-shell .account-menu .account-action,
-.account-shell .account-menu .account-action-copy,
-.account-shell .account-menu .account-action-copy b,
-.account-shell .account-menu .account-action-copy small,
-.account-shell .account-menu .account-action > span:not(.account-icon):not(.account-chevron){
+/* ENJAZ — force account counters and account/orders navigation text to white */
+.account-shell :is(.account-count,.account-number,.account-badge,.account-stat-number,[class*="count"],[class*="number"],[class*="badge"]){
   color:#fff!important;
   -webkit-text-fill-color:#fff!important;
 }
+.account-shell :is(.account-count,.account-number,.account-badge,.account-stat-number){
+  background:#b94b19!important;
+  border-color:#b94b19!important;
+}
+/* Bottom navigation is shared by Account and My Orders */
+.bottom-nav button,
+.bottom-nav button small,
+.bottom-nav button i,
+.bottom-nav button span,
+.bottom-nav button svg{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+.bottom-nav button.active{
+  color:#fff!important;
+}
+
+
+/* ENJAZ — all bottom navigation writing stays white on every tab */
+#bottomNav.bottom-nav button,
+#bottomNav.bottom-nav button *,
+.bottom-nav button,
+.bottom-nav button small,
+.bottom-nav button span,
+.bottom-nav button i,
+.bottom-nav button svg,
+.bottom-nav button.active,
+.bottom-nav button.active *{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+#bottomNav.bottom-nav button.active{color:#fff!important;}
