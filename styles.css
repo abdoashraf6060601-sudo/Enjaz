@@ -3211,3 +3211,41 @@ nav.bottom-nav {
   color: #29231f !important;
   -webkit-text-fill-color: #29231f !important;
 }
+
+
+/* Enjaz 108.98.69 — horizontal shop cards and account contrast */
+#homePage #shops>.shop,
+#homeShopSearchResults>.shop,
+#categoryPage #categoryShops>.shop{
+ display:grid!important;grid-template-columns:104px minmax(0,1fr)!important;
+ grid-template-rows:auto auto auto auto!important;align-items:center!important;
+ gap:5px 12px!important;padding:11px!important;min-height:116px!important;
+ border-radius:16px!important;text-align:right!important;overflow:hidden!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap,
+#homeShopSearchResults>.shop .shop-card-photo-wrap,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap{
+ grid-column:1!important;grid-row:1/5!important;width:104px!important;height:104px!important;
+ border-radius:13px!important;overflow:hidden!important;align-self:center!important;
+}
+#homePage #shops>.shop .shop-card-photo-wrap img,
+#homeShopSearchResults>.shop .shop-card-photo-wrap img,
+#categoryPage #categoryShops>.shop .shop-card-photo-wrap img{width:100%!important;height:100%!important;object-fit:cover!important}
+#homePage #shops>.shop>.emoji,#homeShopSearchResults>.shop>.emoji,#categoryPage #categoryShops>.shop>.emoji{grid-column:1!important;grid-row:1/5!important;font-size:42px!important;text-align:center!important}
+#homePage #shops>.shop>.shop-card-title,#homeShopSearchResults>.shop>.shop-card-title,#categoryPage #categoryShops>.shop>.shop-card-title{grid-column:2!important;grid-row:1!important;margin:0!important;font-size:15px!important;line-height:1.45!important}
+#homePage #shops>.shop>.shop-card-description,#homeShopSearchResults>.shop>.shop-card-description,#categoryPage #categoryShops>.shop>.shop-card-description{grid-column:2!important;grid-row:2!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important}
+#homePage #shops>.shop>[data-shop-status],#homeShopSearchResults>.shop>[data-shop-status],#categoryPage #categoryShops>.shop>[data-shop-status]{grid-column:2!important;grid-row:3!important}
+#homePage #shops>.shop>.shop-card-actions,#homeShopSearchResults>.shop>.shop-card-actions,#categoryPage #categoryShops>.shop>.shop-card-actions{grid-column:2!important;grid-row:4!important;margin:2px 0 0!important}
+#homePage #shops>.shop>.shop-card-actions .shop-card-open,#homeShopSearchResults>.shop>.shop-card-actions .shop-card-open,#categoryPage #categoryShops>.shop>.shop-card-actions .shop-card-open{min-height:34px!important;width:auto!important;padding:7px 13px!important}
+.account-shell .account-profile-spark{display:none!important}
+.account-shell .account-menu .account-action .account-action-copy b{color:#29231f!important}
+.account-shell .account-menu .account-action .account-action-copy small{color:#51463e!important}
+html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy b{color:#fff!important}
+html[data-theme='dark'] .account-shell .account-menu .account-action .account-action-copy small{color:#f0e5dc!important}
+@media(max-width:420px){#homePage #shops>.shop,#homeShopSearchResults>.shop,#categoryPage #categoryShops>.shop{grid-template-columns:82px minmax(0,1fr)!important;gap:5px 9px!important;padding:9px!important;min-height:98px!important}#homePage #shops>.shop .shop-card-photo-wrap,#homeShopSearchResults>.shop .shop-card-photo-wrap,#categoryPage #categoryShops>.shop .shop-card-photo-wrap{width:82px!important;height:82px!important}}
+
+/* Menu OCR review — editable product descriptions and size/price variants */
+#menuRows .menu-row-description,#menuRows .menu-row-sizes{grid-column:2/5!important;width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#menuRows .menu-row-sizes{border-color:#e7b18f!important;background:#fffaf6!important}
+#adminPanel #adminShops .admin-shop-card [data-shop-order]{min-width:76px!important}
+@media(max-width:560px){#menuRows .menu-row-description,#menuRows .menu-row-sizes{grid-column:2/5!important}}
