@@ -3530,3 +3530,43 @@ html[data-theme="dark"] #shopPage #catalogTitle .shop-open-status{
   #homeShopSearchResults>.shop-horizontal-card .shop-status-pill,
   #categoryPage #categoryShops>.shop-horizontal-card .shop-status-pill{font-size:10px!important}
 }
+
+
+/* ENJAZ 108.98.75 — green open / red closed status and translucent closed overlay. */
+#homePage #shops>.shop-horizontal-card .shop-horizontal-photo,
+#homeShopSearchResults>.shop-horizontal-card .shop-horizontal-photo,
+#categoryPage #categoryShops>.shop-horizontal-card .shop-horizontal-photo{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+}
+#homePage #shops>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill,
+#homeShopSearchResults>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill,
+#categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill{
+  color:#18733a!important;-webkit-text-fill-color:#18733a!important;
+}
+#homePage #shops>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill,
+#homeShopSearchResults>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill,
+#categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill{
+  color:#c62828!important;-webkit-text-fill-color:#c62828!important;
+}
+#homePage #shops>.shop-horizontal-card[data-shop-open="false"] .shop-horizontal-photo::after,
+#homeShopSearchResults>.shop-horizontal-card[data-shop-open="false"] .shop-horizontal-photo::after,
+#categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="false"] .shop-horizontal-photo::after{
+  content:"مغلق حاليًا"!important;position:absolute!important;inset:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:4px!important;text-align:center!important;direction:rtl!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  background:rgba(35,24,20,.58)!important;
+  font-size:11px!important;font-weight:900!important;line-height:1.35!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.8)!important;
+  border-radius:inherit!important;pointer-events:none!important;z-index:2!important;
+}
+html[data-theme="dark"] #homePage #shops>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill,
+html[data-theme="dark"] #homeShopSearchResults>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill,
+html[data-theme="dark"] #categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="true"] .shop-status-pill{
+  color:#65d98b!important;-webkit-text-fill-color:#65d98b!important;
+}
+html[data-theme="dark"] #homePage #shops>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill,
+html[data-theme="dark"] #homeShopSearchResults>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill,
+html[data-theme="dark"] #categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill{
+  color:#ff7777!important;-webkit-text-fill-color:#ff7777!important;
+}
