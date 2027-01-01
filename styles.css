@@ -3092,3 +3092,53 @@ html[data-theme="dark"] .account-shell .account-heading-mark {
   color: #fff !important;
   border-color: #ff9a68 !important;
 }
+
+
+/* ENJAZ FINAL OVERRIDE — keep account/orders navigation labels and square number white */
+.account-shell ~ .bottom-nav,
+.bottom-nav,
+nav.bottom-nav {
+  color: #fff !important;
+}
+.bottom-nav button,
+.bottom-nav button span,
+.bottom-nav button small,
+.bottom-nav button i,
+.bottom-nav button svg,
+.bottom-nav button b,
+.bottom-nav button strong,
+.bottom-nav button .label,
+.bottom-nav button [class*="label"],
+.bottom-nav button [class*="text"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.bottom-nav button.active,
+.bottom-nav button.active * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+/* Numeric counter/number displayed inside the small square on account */
+.account-shell :is(.account-icon, .account-heading-mark, .account-count, .account-badge, [class*="count"], [class*="badge"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.account-shell :is(.account-icon, .account-heading-mark, .account-count, .account-badge, [class*="count"], [class*="badge"]) :is(span,b,strong,small,i,svg) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+
+/* ENJAZ: all four items in the main bottom navigation — Home, Stores, Orders, Account */
+#bottomNav.bottom-nav button,
+#bottomNav.bottom-nav button *,
+.bottom-nav button,
+.bottom-nav button * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+#bottomNav.bottom-nav button svg,
+#bottomNav.bottom-nav button i {
+  color: #fff !important;
+  fill: currentColor !important;
+}
