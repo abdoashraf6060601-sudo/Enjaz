@@ -3142,3 +3142,27 @@ nav.bottom-nav {
   color: #fff !important;
   fill: currentColor !important;
 }
+
+/* ENJAZ ACCOUNT ONLY — black text on white surfaces; preserve colored cards/icons */
+.account-shell,
+.account-shell :is(.account-page-heading,.account-section-heading,.account-menu,.account-menu .account-action,.account-menu .account-action-copy,.account-menu .account-action-copy b,.account-menu .account-action-copy small,.account-section-heading span,.account-eyebrow) {
+  color: #29231f !important;
+  -webkit-text-fill-color: #29231f !important;
+}
+.account-shell .account-profile-card,
+.account-shell .account-profile-card * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.account-shell .account-icon,
+.account-shell .account-icon *,
+.account-shell .account-heading-mark,
+.account-shell .account-heading-mark * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.account-shell .account-logout,
+.account-shell .account-logout * {
+  color: #922d2d !important;
+  -webkit-text-fill-color: #922d2d !important;
+}
