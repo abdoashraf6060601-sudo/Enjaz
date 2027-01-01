@@ -3180,3 +3180,34 @@ nav.bottom-nav {
   fill: currentColor !important;
   stroke: currentColor !important;
 }
+
+/* ENJAZ ACCOUNT — force every glyph inside orange account icon tiles to white */
+.account-shell .account-menu .account-action .account-icon,
+.account-shell .account-menu .account-action .account-icon *,
+.account-shell .account-menu .account-action .account-icon::before,
+.account-shell .account-menu .account-action .account-icon::after,
+.account-shell .account-menu .account-action .account-icon *::before,
+.account-shell .account-menu .account-action .account-icon *::after,
+.account-shell .account-heading-mark,
+.account-shell .account-heading-mark *,
+.account-shell .account-heading-mark::before,
+.account-shell .account-heading-mark::after,
+.account-shell .account-heading-mark *::before,
+.account-shell .account-heading-mark *::after {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  fill: #fff !important;
+  stroke: #fff !important;
+  opacity: 1 !important;
+}
+.account-shell .account-menu .account-action .account-icon,
+.account-shell .account-heading-mark {
+  background: #f36b2b !important;
+}
+/* Keep the text beside the orange tiles dark on the white account cards. */
+.account-shell .account-menu .account-action .account-action-copy,
+.account-shell .account-menu .account-action .account-action-copy b,
+.account-shell .account-menu .account-action .account-action-copy small {
+  color: #29231f !important;
+  -webkit-text-fill-color: #29231f !important;
+}
