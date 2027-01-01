@@ -3644,28 +3644,50 @@ window.addEventListener('pageshow',event=>{if(event.persisted){try{window.scroll
 window.addEventListener('beforeunload',saveEnjazSessionState);
 // Native-feeling edge swipe back. Ignore horizontal category rails, maps, controls and form fields.
 // ENJAZ 108.98.73 — swipe between menu categories while browsing products.
-function moveShopMenuCategoryBySwipe(direction){
+function moveShopMenuCategoryBySwipe(physicalDirection){
  const page=$('shopPage'),root=$('menuCategoryProducts'),search=$('shopMenuSearch');
  if(!page?.classList.contains('active')||!root||window.shopFavoritesActive||String(search?.value||'').trim())return false;
  const parentRail=$('menuCategoryTiles'),subRail=$('menuSubcategoryTiles');
- const parentTabs=[...(parentRail?.querySelectorAll('[data-menu-all], [data-menu-category-open]')||[])];
- if(!parentTabs.length)return false;
+ const visibleButtons=rail=>[...(rail?.querySelectorAll('button[data-menu-category-open],button[data-menu-all],button[data-menu-subcategory-open]')||[])].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none');
+ // Resolve the next tab by its actual screen position, not DOM order. This is
+ // stable in RTL layouts and avoids the first-swipe direction inversion.
+ const choosePhysicalNeighbour=(buttons,current,dir)=>{
+  if(!buttons.length)return null;
+  const currentRect=current?.getBoundingClientRect();
+  if(!currentRect)return null;
+  const center=currentRect.left+currentRect.width/2;
+  const candidates=buttons.map(b=>({b,r:b.getBoundingClientRect()})).map(x=>({...x,c:x.r.left+x.r.width/2})).filter(x=>dir==='left'?x.c<center-3:x.c>center+3);
+  candidates.sort((a,b)=>dir==='left'?b.c-a.c:a.c-b.c);
+  return candidates[0]?.b||null;
+ };
  const current=String(window.currentMenuCategory||'__all__');
- const childTabs=[...(subRail?.querySelectorAll('[data-menu-subcategory-open]')||[])];
- const childIndex=childTabs.findIndex(b=>String(b.dataset.menuSubcategoryOpen)===current);
- if(childIndex>=0){
-  const nextChild=childTabs[childIndex+direction];
-  if(nextChild){openMenuCategory(nextChild.dataset.menuSubcategoryOpen);return true;}
+ const childButtons=visibleButtons(subRail).filter(b=>b.hasAttribute('data-menu-subcategory-open'));
+ const currentChild=childButtons.find(b=>String(b.dataset.menuSubcategoryOpen)===current);
+ if(currentChild){
+  const next=choosePhysicalNeighbour(childButtons,currentChild,physicalDirection);
+  if(next){openMenuCategory(next.dataset.menuSubcategoryOpen);return true;}
+  // At the end of a subcategory rail, move to the nearest parent in the same
+  // physical direction. The active parent is resolved from its database ID.
   const activeParent=parentRail?.querySelector('[data-menu-category-open].active');
-  const parentIndex=parentTabs.findIndex(b=>b===activeParent);
-  const nextParent=parentTabs[parentIndex+direction];
-  if(nextParent){if(nextParent.hasAttribute('data-menu-all'))openMenuAllProducts();else openMenuMainCategory(nextParent.dataset.menuCategoryId);return true;}
+  const parentButtons=visibleButtons(parentRail).filter(b=>b.hasAttribute('data-menu-category-open'));
+  const nextParent=choosePhysicalNeighbour(parentButtons,activeParent,physicalDirection);
+  if(nextParent){openMenuMainCategory(nextParent.dataset.menuCategoryId);return true;}
   return false;
  }
- let index=parentTabs.findIndex(b=>b.hasAttribute('data-menu-all')?current==='__all__':String(b.dataset.menuCategoryOpen)===current);
- if(index<0){const active=parentRail?.querySelector('[data-menu-category-open].active');index=parentTabs.indexOf(active);}
- if(index<0)index=0;
- const next=parentTabs[index+direction];
+ const parentButtons=visibleButtons(parentRail);
+ const currentParent=parentButtons.find(b=>b.hasAttribute('data-menu-all')?current==='__all__':String(b.dataset.menuCategoryOpen)===current)
+  ||parentRail?.querySelector('[data-menu-category-open].active');
+ if(!currentParent)return false;
+ // When a parent has subcategories, the first swipe enters the closest child
+ // in the physical direction rather than unexpectedly jumping to another parent.
+ const children=visibleButtons(subRail).filter(b=>b.hasAttribute('data-menu-subcategory-open'));
+ if(current!=='__all__'&&children.length){
+  const ordered=[...children].sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);
+  const nextChild=physicalDirection==='left'?ordered.find(b=>b.getBoundingClientRect().left>currentParent.getBoundingClientRect().left):ordered.find(b=>b.getBoundingClientRect().right<currentParent.getBoundingClientRect().right);
+  const chosen=nextChild||ordered[0];
+  if(chosen){openMenuCategory(chosen.dataset.menuSubcategoryOpen);return true;}
+ }
+ const next=choosePhysicalNeighbour(parentButtons,currentParent,physicalDirection);
  if(!next)return false;
  if(next.hasAttribute('data-menu-all'))openMenuAllProducts();else openMenuMainCategory(next.dataset.menuCategoryId);
  return true;
@@ -3676,13 +3698,14 @@ function moveShopMenuCategoryBySwipe(direction){
  let start=null;
  root.addEventListener('touchstart',e=>{
   if(e.touches?.length!==1||e.target?.closest('button,a,input,textarea,select,[contenteditable="true"],[data-no-swipe]')){start=null;return;}
-  const t=e.touches[0];start={x:t.clientX,y:t.clientY};
+  const t=e.touches[0];start={x:t.clientX,y:t.clientY,category:String(window.currentMenuCategory||'__all__'),shop:String(window.currentShopId||'')};
  },{passive:true});
  root.addEventListener('touchend',e=>{
   if(!start||e.changedTouches?.length!==1){start=null;return;}
-  const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;
+  const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y,initial=start;start=null;
+  if(initial.shop!==String(window.currentShopId||'')||initial.category!==String(window.currentMenuCategory||'__all__'))return;
   if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.25)return;
-  moveShopMenuCategoryBySwipe(dx<0?1:-1);
+  moveShopMenuCategoryBySwipe(dx<0?'left':'right');
  },{passive:true});
  root.addEventListener('touchcancel',()=>{start=null},{passive:true});
 })();

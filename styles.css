@@ -3570,3 +3570,20 @@ html[data-theme="dark"] #homeShopSearchResults>.shop-horizontal-card[data-shop-o
 html[data-theme="dark"] #categoryPage #categoryShops>.shop-horizontal-card[data-shop-open="false"] .shop-status-pill{
   color:#ff7777!important;-webkit-text-fill-color:#ff7777!important;
 }
+
+
+/* ENJAZ 108.98.76 — compact, readable QR dialog */
+.v61-qr-modal{z-index:150!important;box-sizing:border-box!important;padding:12px!important;overflow-y:auto!important;align-items:center!important;overscroll-behavior:contain!important}
+.v61-qr-modal>.panel{width:min(100%,360px)!important;max-height:calc(100dvh - 28px)!important;overflow-y:auto!important;box-sizing:border-box!important;margin:auto!important;padding:16px!important;border-radius:22px!important;gap:9px!important}
+.v61-qr-modal #v61CloseQr{display:block!important;width:auto!important;min-width:74px!important;margin:0 auto 2px!important;padding:8px 16px!important;font-size:13px!important}
+.v61-qr-modal #v61QrTitle{margin:4px 0!important;font-size:21px!important;line-height:1.35!important;font-weight:900!important}
+.v61-qr-modal #v61QrDescription{margin:0 auto!important;max-width:290px!important;font-size:13px!important;line-height:1.6!important;color:var(--muted,#766)!important}
+.v61-qr-modal #v61QrCanvas{display:grid!important;place-items:center!important;width:204px!important;height:204px!important;min-height:204px!important;margin:8px auto!important;padding:10px!important;box-sizing:border-box!important;background:#fff!important;border:1px solid #eee!important;border-radius:16px!important;box-shadow:0 3px 14px #00000012!important}
+.v61-qr-modal #v61QrCanvas canvas,.v61-qr-modal #v61QrCanvas img{display:block!important;width:184px!important;height:184px!important;max-width:100%!important;object-fit:contain!important;image-rendering:pixelated!important}
+.v61-qr-modal #v61QrUrl{display:block!important;max-width:100%!important;margin:0 auto 4px!important;padding:7px 10px!important;border-radius:10px!important;background:var(--soft,#f5f1ed)!important;color:var(--text,#302820)!important;font-size:11px!important;line-height:1.4!important;direction:ltr!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+.v61-qr-modal .two{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+.v61-qr-modal .two button{width:100%!important;min-width:0!important;min-height:42px!important;margin:0!important;padding:9px 7px!important;border-radius:12px!important;font-size:13px!important;font-weight:800!important;white-space:normal!important}
+html[data-theme='dark'] .v61-qr-modal>.panel{background:#2b241f!important;color:#fff!important;border:1px solid #625348!important}
+html[data-theme='dark'] .v61-qr-modal #v61QrDescription{color:#ded4cc!important}
+html[data-theme='dark'] .v61-qr-modal #v61QrUrl{background:#40362f!important;color:#fff!important}
+@media(max-height:700px){.v61-qr-modal>.panel{max-height:calc(100dvh - 16px)!important;padding:12px!important}.v61-qr-modal #v61QrCanvas{width:174px!important;height:174px!important;min-height:174px!important}.v61-qr-modal #v61QrCanvas canvas,.v61-qr-modal #v61QrCanvas img{width:154px!important;height:154px!important}}
