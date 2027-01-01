@@ -3166,3 +3166,17 @@ nav.bottom-nav {
   color: #922d2d !important;
   -webkit-text-fill-color: #922d2d !important;
 }
+
+/* ENJAZ ACCOUNT FIX — keep white text inside orange icon squares */
+.account-shell .account-menu .account-action .account-icon,
+.account-shell .account-menu .account-action .account-icon *,
+.account-shell .account-heading-mark,
+.account-shell .account-heading-mark * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.account-shell .account-menu .account-action .account-icon svg,
+.account-shell .account-heading-mark svg {
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
