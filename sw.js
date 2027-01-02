@@ -5,7 +5,7 @@
 'use strict';
 
 const PREFIX = 'enjaz-';
-const VERSION = 'enjaz-v108-98-69-shop-account-fixes';
+const VERSION = 'enjaz-v108-98-80-cartbar';
 const APP_CACHE = `${VERSION}-app`;
 const CDN_CACHE = `${VERSION}-cdn`;
 const CDN_HOSTS = new Set(['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'unpkg.com']);
@@ -99,6 +99,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (isNeverCache(url)) return;
+  // Standalone pages must not fall back to the cached app shell.
+  if (/\/(?:privacy|terms)\.html$/i.test(url.pathname)) return;
 
   if (request.mode === 'navigate' || (url.origin === self.location.origin && /\.html$/i.test(url.pathname))) {
     event.respondWith(fastNavigation(request, event));
