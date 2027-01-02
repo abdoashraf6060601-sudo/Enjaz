@@ -3790,3 +3790,38 @@ html body :is(#shopsTab,#quickShopEditor) button.qs-remove{margin:0!important;mi
 html[data-theme='dark'] .qs-editor,html[data-theme='dark'] .qs-head{background:#171513;color:#f6eee8}
 html[data-theme='dark'] .qs-tabs{background:#292521}
 html[data-theme='dark'] .qs-info small{color:#b9b0a8}
+
+/* One-page checkout */
+html body #checkoutPage .checkout-card{padding:14px!important;border-radius:18px!important}
+html body #checkoutPage .checkout-card h3{margin:0 0 10px!important;font-size:16px}
+html body #checkoutPage .co-hidden{display:none!important}
+#checkoutPage .co-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#checkoutPage .co-seg3{grid-template-columns:1fr 1fr 1fr}
+#checkoutPage .co-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+#checkoutPage .co-chips[hidden]{display:none}
+#checkoutPage #transferChips{margin:10px 0 0}
+html body #checkoutPage .co-seg button,html body #checkoutPage .co-chips button{min-height:44px;margin:0;padding:8px 14px;border-radius:12px;border:1px solid #e3dcd3!important;background:#fff!important;background-image:none!important;color:#2f2a26!important;-webkit-text-fill-color:currentColor!important;box-shadow:none!important;font-weight:700}
+html body #checkoutPage .co-seg button.on,html body #checkoutPage .co-chips button.on{border:2px solid #c2430c!important;background:#fff0e6!important;color:#b03b09!important}
+#checkoutPage .co-seg button:disabled{opacity:.45}
+#checkoutPage .co-more>summary{cursor:pointer;min-height:24px;font-weight:700}
+#checkoutPage .co-more[open]>summary{margin-bottom:10px}
+#checkoutPage .co-save{margin:10px 0 0;font-size:14px}
+#checkoutPage .co-save[hidden]{display:none}
+#checkoutPage .co-save>summary{cursor:pointer;color:#b03b09;padding:6px 0}
+#checkoutPage .co-submit{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;margin-top:12px}
+html body #checkoutPage #placeOrder{display:flex;justify-content:space-between;align-items:center;min-height:58px;padding:0 20px;border-radius:18px;font-size:16px;margin:0}
+#placeOrder b{color:#fff}
+body:has(#checkoutPage.active) #bottomNav{display:none!important}
+/* Offer badge and quick note chips */
+.shop-offer-badge{display:inline-block;align-self:flex-start;background:#c2430c;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;width:max-content;max-width:100%}
+.note-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+html body #cartPage .note-chips button.note-chip{min-height:36px;margin:0;padding:6px 14px;border-radius:999px;border:1px solid #e3dcd3!important;background:#fff!important;background-image:none!important;color:#2f2a26!important;-webkit-text-fill-color:currentColor!important;box-shadow:none!important;font-size:13px;font-weight:700}
+html body #cartPage .note-chips button.note-chip.on{border:2px solid #c2430c!important;background:#fff0e6!important;color:#b03b09!important}
+#quickShopEditor .qs-offers{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+#quickShopEditor .qs-offer{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #e3dcd3;border-radius:12px;padding:10px 12px;color:#2f2a26}
+#quickShopEditor .qs-offer span{display:flex;flex-direction:column;min-width:0}
+
+#cart .cartline b{display:block}
+html body #quickShopEditor .qs-tabs{grid-template-columns:repeat(3,1fr)!important}
+html body #quickShopEditor .checkline{display:flex;flex-direction:row;align-items:center;gap:10px}
+html body #quickShopEditor .checkline input{width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0}
