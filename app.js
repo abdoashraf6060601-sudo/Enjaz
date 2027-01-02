@@ -849,6 +849,7 @@ if($('cartCount'))$('cartCount').textContent=cart.reduce((n,x)=>n+x.qty,0);
 enjazUpdateCartBar();
 const pendingMarketplaceCount=cart.filter(x=>x.is_marketplace&&x.marketplace_price_unset).length;const totals=`<p><span>المنتجات</span><b>${money(subtotal)}</b></p>${pendingMarketplaceCount?`<p class="hint">${pendingMarketplaceCount} منتج سعره هيتحدد بعد ما المندوب يعرفه من المحل.</p>`:''}<p><span>رسوم التوصيل الأساسية</span><b>${money(deliveryFee)}</b></p><p><span>عدد المحلات</span><b>${shopCount}</b></p>${extraTrips?`<p><span>مشاوير إضافية (${extraTrips} × ${money(extraTripFee)})</span><b>${money(multiFee)}</b></p>`:''}${loyaltyDiscount?`<p><span>خصم نقاط الولاء (${usablePoints} نقطة)</span><b>−${money(loyaltyDiscount)}</b></p>`:''}${campaignDiscount?`<p><span>خصم العرض</span><b>−${money(campaignDiscount)}</b></p>`:''}${couponDiscount?`<p><span>كوبون ${esc(couponPreview.code)}${couponPreview.discount_type==='free_delivery'?' — توصيل مجاني حتى '+money(couponPreview.max_delivery_covered||couponPreview.discount_value):''}</span><b>−${money(couponDiscount)}</b></p>`:''}${couponPreview?.discount_type==='free_delivery'&&totalDelivery>couponDiscount?`<p><span>المتبقي من رسوم التوصيل</span><b>${money(totalDelivery-couponDiscount)}</b></p>`:''}<p class="total-final"><span>الإجمالي النهائي</span><b>${money(total)}</b></p>`;
 if($('checkoutTotals'))$('checkoutTotals').innerHTML=totals;
+$('cartPage')?.classList.toggle('cart-is-empty',!cart.length);
 $('cart').innerHTML=cart.length?cart.map(x=>`<div class="cartline"><span><b>${esc(x.name)}</b>${x.variant_name?`<small class="variant-label">الحجم: ${esc(x.variant_name)}</small>`:''}${(x.selected_options||[]).length?`<small class="variant-label">الإضافات: ${x.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}</small>`:''}<small>${esc(x.shop_name||'')}</small> × ${x.qty}<br><small>${x.is_marketplace&&x.marketplace_price_unset?'السعر يحدد بعد معرفة سعره':money(x.price*x.qty)}</small>${x.is_marketplace?`<small class="variant-label">${esc(x.marketplace_category||'منتجات الأقسام')}${x.marketplace_section_name?' / '+esc(x.marketplace_section_name):''}</small>`:''}<label class="cart-item-note">ملاحظات الصنف (اختياري)<textarea data-cart-note="${esc(x.cart_key||`${x.id}:${x.variant_id||'base'}`)}" maxlength="300" rows="2" placeholder="مثال: بدون بصل، الصوص منفصل...">${esc(x.customer_note||'')}</textarea></label></span><span><button data-qty="${esc(x.cart_key||`${x.id}:${x.variant_id||'base'}`)}" data-delta="-1">−</button> <button data-qty="${esc(x.cart_key||`${x.id}:${x.variant_id||'base'}`)}" data-delta="1">+</button></span></div>`).join('')+`<button id="clearCart" class="secondary">إفراغ السلة</button>`:'<p class="muted">السلة فارغة.</p>';
 document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>qty(b.dataset.qty,Number(b.dataset.delta)));
 document.querySelectorAll('[data-cart-note]').forEach(t=>t.oninput=()=>{const line=cart.find(x=>(x.cart_key||`${x.id}:${x.variant_id||'base'}`)===t.dataset.cartNote);
@@ -1203,8 +1204,8 @@ return msg}
 let currentAuthMode='login';
 function setAuthMode(mode){const signupMode=mode==='signup';
 currentAuthMode=signupMode?'signup':'login';
-$('authTitle').textContent=signupMode?'إنشاء حساب جديد':'تسجيل الدخول';
-$('authIntro').textContent=signupMode?'أنشئ حسابك وابدأ طلب احتياجاتك.':'ادخل بياناتك للمتابعة وطلب احتياجاتك.';
+$('authTitle').textContent=signupMode?'اعمل حسابك':'أهلاً بيك تاني';
+$('authIntro').textContent=signupMode?'خطوة واحدة وتبدأ تطلب.':'سجّل دخولك واطلب لحد باب البيت.';
 $('loginView').hidden=signupMode;
 $('signupView').hidden=!signupMode;
 $('showSignup').classList.toggle('primary',signupMode);
@@ -1696,15 +1697,10 @@ try{if(navigator.share){await navigator.share({title:`طلب إنجاز #${order
 }else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);
 toast('تم نسخ ملخص الطلب للمشاركة.')}else toast('المشاركة غير مدعومة على هذا المتصفح.')}catch(e){if(e?.name!=='AbortError')toast('تعذر مشاركة الطلب.')}}
 function orderProgressMarkup(status){
- const stages=[
-  {label:'تم قبول الطلب',statuses:['accepted','preparing','ready_for_pickup','picked_up','out_for_delivery','delivered']},
-  {label:'تم التجهيز',statuses:['preparing','ready_for_pickup','picked_up','out_for_delivery','delivered']},
-  {label:'خرج للتوصيل',statuses:['picked_up','out_for_delivery','delivered']},
-  {label:'تم الاستلام',statuses:['delivered']}
- ];
- const cancelled=status==='cancelled';
- const currentIndex=status==='pending'?-1:status==='accepted'?1:['preparing','ready_for_pickup'].includes(status)?2:['picked_up','out_for_delivery'].includes(status)?3:status==='delivered'?3:-1;
- return `<section class="order-progress" aria-label="مراحل الطلب">${cancelled?'<p class="order-progress-cancelled">تم إلغاء الطلب</p>':status==='pending'?'<p class="order-progress-waiting">الطلب بانتظار القبول</p>':''}<ol>${stages.map((stage,i)=>{const done=stage.statuses.includes(status),active=i===currentIndex&&!done;return `<li class="${done?'is-done':active?'is-current':''}"><span class="order-progress-mark">${done?'✓':i+1}</span><span>${stage.label}</span>${active?'<small>جاري التنفيذ</small>':''}</li>`}).join('')}</ol></section>`;
+ if(status==='cancelled')return '';
+ const labels=['اتقبل','بيتجهز','في الطريق','اتسلّم'];
+ const reached={pending:0,accepted:1,preparing:2,ready_for_pickup:2,picked_up:3,out_for_delivery:3,delivered:4}[status]??0;
+ return `<div class="order-steps" role="img" aria-label="مراحل الطلب: ${status==='pending'?'بانتظار القبول':labels[reached-1]||''}">${labels.map((label,i)=>`<div class="order-step${i<reached?' is-done':''}"><i></i><span>${label}</span></div>`).join('')}</div>${status==='pending'?'<p class="order-steps-note">الطلب بانتظار قبول المحل</p>':''}`;
 }
 async function loadMyOrders(){
  const host=$('orders');
@@ -1766,7 +1762,8 @@ rows.forEach(o=>o._rating=ratingById[o.id]||null)}
   const rating=o._rating||null;
   const items=o.w_order_items||[];
   const orderCoords=o.location?.type==='Point'&&Array.isArray(o.location.coordinates)&&o.location.coordinates.length===2?{lng:Number(o.location.coordinates[0]),lat:Number(o.location.coordinates[1])}:null;
-  return `<article class="order" data-order-card="${esc(o.id)}"><b>طلب #${orderCode(o.id)}</b><p>${esc(o.delivery_address||'العنوان غير مسجل')}</p><button class="secondary" data-share-order="${esc(o.id)}">مشاركة ملخص الطلب</button><button class="secondary" data-v61-complain="${esc(o.id)}">إرسال شكوى</button><small>${items.map(i=>`${esc(i.product_name||'منتج')}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${Number(i.quantity||1)}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')||'تفاصيل المنتجات غير متاحة حاليًا'}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد التوصيل المجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — اكتمال التجهيز المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:''}<div class="orderline"><span>${money(o.total)}</span><b>${esc(statusAr(o.status))}</b></div>${orderProgressMarkup(o.status)}${o.status==='pending'?`<button type="button" class="danger full" data-cancel-my-order="${esc(o.id)}">إلغاء الطلب</button>`:''}${o._refund>0?`<p class="hint">💰 رجع لمحفظتك ${money(o._refund)}</p>`:''}${o.assigned_courier_id&&!['delivered','cancelled'].includes(o.status)?(()=>{const c=o._courier||{},phone=String(c.phone||'').trim(),digits=phone.replace(/\D/g,''),international=digits?(digits.startsWith('00')?digits.slice(2):digits.startsWith('20')?digits:'20'+digits.replace(/^0/,'')):'',wa=international,tel=international?'+'+international:'';return `<section class="order-courier-contact"><div class="order-courier-profile">${c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="صورة المندوب" loading="lazy">`:'<span class="order-courier-avatar-fallback">🛵</span>'}<div><b>${esc(c.full_name||'مندوب إنجاز')}</b><small>مندوب الطلب</small></div></div>${phone?`<div class="order-courier-actions"><a class="secondary" href="tel:${esc(tel)}">☎ اتصال</a><a class="secondary" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener noreferrer">واتساب</a></div>`:'<small class="hint">رقم التواصل غير متاح حاليًا.</small>'}${o.courier_accepted_at&&!['delivered','cancelled'].includes(o.status)?`<button class="primary full order-track-button" data-track-courier="${esc(o.assigned_courier_id)}" data-target-lng="${orderCoords&&Number.isFinite(orderCoords.lng)?orderCoords.lng:''}" data-target-lat="${orderCoords&&Number.isFinite(orderCoords.lat)?orderCoords.lat:''}">📍 تتبع طلبك</button>`:''}</section>`})():''}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?`<small class="hint">الدفع عبر ${paymentMethodLabel(o.payment_method)} — ${o.payment_status==='paid'?'تم تأكيد الدفع':o.payment_status==='failed'?'مرفوض أو يحتاج إعادة طلب':'بانتظار مراجعة الإدارة'}</small>`:''}${o.status==='delivered'?(rating?`<p class="hint">تقييمك: ${'★'.repeat(Number(rating.rating))}${'☆'.repeat(5-Number(rating.rating))}</p>`:`<button class="secondary" data-rate-order="${esc(o.id)}">قيّم تجربتك (اختياري)</button>`):''}${['delivered','cancelled'].includes(o.status)?`<button class="primary full" data-reorder="${esc(o.id)}">اطلب نفس الطلب مرة تانية</button>`:''}</article>`;
+  const closed=['delivered','cancelled'].includes(o.status);
+  return `<article class="order order-v2${closed?' is-closed':''}" data-order-card="${esc(o.id)}"><div class="order-v2-head"><b>طلب #${orderCode(o.id)}</b><span class="order-badge status-${esc(o.status)}">${esc(statusAr(o.status))}</span></div><div class="order-v2-total"><span>${new Date(o.created_at).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}</span><b>${money(o.total)}</b></div>${closed?'<details class="order-more"><summary>التفاصيل</summary>':''}<p class="order-address">${esc(o.delivery_address||'العنوان غير مسجل')}</p><small class="order-items">${items.map(i=>`${esc(i.product_name||'منتج')}${i.variant_name?` (${esc(i.variant_name)})`:''}${(i.selected_options||[]).length?` [${i.selected_options.map(o=>esc(o.option_name)+(Number(o.extra_price)>0?' + '+money(o.extra_price):'')).join('، ')}]`:''} × ${Number(i.quantity||1)}${i.customer_note?` — ملاحظة: ${esc(i.customer_note)}`:''}`).join('، ')||'تفاصيل المنتجات غير متاحة حاليًا'}</small>${o.schedule_type==='scheduled'&&o.scheduled_for?`<p class="hint">موعد التوصيل المجدول: ${new Date(o.scheduled_for).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})}</p>`:''}${o.estimated_preparation_minutes!=null?`<p class="hint">تقدير تجهيز الطلب: ${Number(o.estimated_preparation_minutes)} دقيقة تقريبًا${o.estimated_preparation_ready_at?` — اكتمال التجهيز المتوقع ${new Date(o.estimated_preparation_ready_at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Cairo'})}`:''}</p>`:''}${orderProgressMarkup(o.status)}${o.status==='pending'?`<button type="button" class="danger full" data-cancel-my-order="${esc(o.id)}">إلغاء الطلب</button>`:''}${o._refund>0?`<p class="hint">💰 رجع لمحفظتك ${money(o._refund)}</p>`:''}${o.assigned_courier_id&&!['delivered','cancelled'].includes(o.status)?(()=>{const c=o._courier||{},phone=String(c.phone||'').trim(),digits=phone.replace(/\D/g,''),international=digits?(digits.startsWith('00')?digits.slice(2):digits.startsWith('20')?digits:'20'+digits.replace(/^0/,'')):'',wa=international,tel=international?'+'+international:'';return `<section class="order-courier-contact"><div class="order-courier-profile">${c.avatar_url?`<img src="${esc(c.avatar_url)}" alt="صورة المندوب" loading="lazy">`:'<span class="order-courier-avatar-fallback">🛵</span>'}<div><b>${esc(c.full_name||'مندوب إنجاز')}</b><small>مندوب الطلب</small></div></div>${phone?`<div class="order-courier-actions"><a class="secondary" href="tel:${esc(tel)}">☎ اتصال</a><a class="secondary" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener noreferrer">واتساب</a></div>`:'<small class="hint">رقم التواصل غير متاح حاليًا.</small>'}${o.courier_accepted_at&&!['delivered','cancelled'].includes(o.status)?`<button class="primary full order-track-button" data-track-courier="${esc(o.assigned_courier_id)}" data-target-lng="${orderCoords&&Number.isFinite(orderCoords.lng)?orderCoords.lng:''}" data-target-lat="${orderCoords&&Number.isFinite(orderCoords.lat)?orderCoords.lat:''}">📍 تتبع طلبك</button>`:''}</section>`})():''}${['instapay','vodafone_cash','orange_cash','etisalat_cash','we_pay'].includes(o.payment_method)?`<small class="hint">الدفع عبر ${paymentMethodLabel(o.payment_method)} — ${o.payment_status==='paid'?'تم تأكيد الدفع':o.payment_status==='failed'?'مرفوض أو يحتاج إعادة طلب':'بانتظار مراجعة الإدارة'}</small>`:''}${o.status==='delivered'?(rating?`<p class="hint">تقييمك: ${'★'.repeat(Number(rating.rating))}${'☆'.repeat(5-Number(rating.rating))}</p>`:`<button class="secondary" data-rate-order="${esc(o.id)}">قيّم تجربتك (اختياري)</button>`):''}<div class="order-v2-actions"><button class="secondary" data-share-order="${esc(o.id)}">مشاركة الطلب</button><button class="secondary" data-v61-complain="${esc(o.id)}">إرسال شكوى</button></div>${closed?`</details><button class="primary full order-again" data-reorder="${esc(o.id)}">اطلب تاني</button>`:''}</article>`;
  }).join('')||'<p class="muted">لا توجد طلبات حتى الآن.</p>';
  document.querySelectorAll('[data-share-order]').forEach(b=>b.onclick=()=>{const o=rows.find(x=>String(x.id)===b.dataset.shareOrder);
 if(o)shareOrderSummary(o)});
@@ -2456,6 +2453,7 @@ async function deleteAllProductsForSelectedShop(){
  finally{if(btn)btn.disabled=false;}
 }
 async function loadAdmin(){if(!db||!profile||profile.role!=='admin')return;
+ const productsRequest=Promise.resolve(db.from('w_products').select('*').order('created_at',{ascending:false}));
  const [sr,or,pr,cr,mr]=await Promise.all([
   db.from('w_shops').select('*').order('created_at',{ascending:false}),
   db.from('w_orders').select('id,status,total,delivery_address,created_at,closed_at,archived_at,archived_by,customer_id,assigned_courier_id,payment_method,payment_status,w_order_items(product_name,variant_name,unit_price,quantity,line_total,customer_note,selected_options)').order('created_at',{ascending:false}).limit(100),
@@ -2471,6 +2469,7 @@ orderRows=[]}else orderRows=fallback.data||[]}
  if(cr.error&&$('courierApplicationsList'))$('courierApplicationsList').innerHTML=`<p class="hint admin-load-error">تعذر تحميل بيانات المندوبين: ${esc(cr.error.message)}</p>`;
  const shopRows=sr.data||[],allOrders=orderRows,pending=allOrders.filter(x=>x.status==='pending').length;try{const saved=JSON.parse(localStorage.getItem('enjaz_admin_shop_card_order_v1')||'[]');if(Array.isArray(saved)&&saved.length){const rank=new Map(saved.map((id,i)=>[String(id),i]));shopRows.sort((a,b)=>(rank.get(String(a.id))??1e9)-(rank.get(String(b.id))??1e9));}}catch{}
  
+ if(!sr.error)enjazQuickSetShops(shopRows,mr.data||[]);
  await loadAdminWhatsAppSettings();if($('shopImagesTarget'))$('shopImagesTarget').innerHTML='<option value="">اختار المطعم</option>'+shopRows.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
  $('adminStats').innerHTML=`<div class="stat"><b>${shopRows.filter(x=>x.is_active).length}</b><small>محلات نشطة</small></div><div class="stat"><b>${pr.error?'—':(pr.count||0)}</b><small>منتج</small></div><div class="stat"><b>${pending}</b><small>طلبات جديدة</small></div>`;
 
@@ -2492,9 +2491,9 @@ $('merchantShop').innerHTML=shopRows.filter(x=>!x.owner_id).map(x=>`<option valu
 $('merchantShop').disabled=!shopRows.some(x=>!x.owner_id);
  const merchantProfiles=mr.data||[],merchantById=Object.fromEntries(merchantProfiles.map(x=>[x.id,x]));if($('merchantShopDirectory'))$('merchantShopDirectory').innerHTML=shopRows.filter(x=>x.owner_id||!x.is_active).map(x=>{const owner=merchantById[x.owner_id]||{};return `<article class="order merchant-shop-admin-row"><b>${esc(x.name)}</b><p>التاجر: ${esc(owner.full_name||'غير مربوط بحساب تاجر')} · الهاتف: ${esc(owner.phone||'غير مسجل')}</p><p class="hint">حالة المطعم: ${x.is_active?'نشط':'موقوف — محفوظ ويمكن استعادته'}</p><button type="button" class="${x.is_active?'danger':'primary'}" data-toggle-shop="${esc(x.id)}" data-active="${!x.is_active}">${x.is_active?'إيقاف المطعم':'إعادة تفعيل المطعم'}</button></article>`}).join('')||'<p class="hint">لا توجد مطاعم مرتبطة بحسابات تجار أو مطاعم موقوفة.</p>';
  if($('merchantAccountsDirectory'))$('merchantAccountsDirectory').innerHTML=merchantProfiles.map(m=>{const linked=shopRows.filter(x=>x.owner_id===m.id);const enabled=m.account_enabled!==false;return `<article class="order merchant-shop-admin-row"><b>${esc(m.full_name||'تاجر بدون اسم')}</b><p>الهاتف: ${esc(m.phone||'غير مسجل')}</p><p>المطاعم المرتبطة: ${esc(linked.map(x=>x.name).join('، ')||'لا يوجد مطعم مرتبط')}</p><p class="hint">حالة حساب الدخول: ${enabled?'نشط':'موقوف — لا يمكنه تسجيل الدخول'}</p><button type="button" class="${enabled?'danger':'primary'}" data-toggle-merchant-account="${esc(m.id)}" data-enabled="${!enabled}">${enabled?'إيقاف حساب التاجر':'إعادة تفعيل حساب التاجر'}</button></article>`}).join('')||'<p class="hint">لا توجد حسابات تجار.</p>';
- const productRows=await db.from('w_products').select('*').order('created_at',{ascending:false});
+ const productRows=await productsRequest;
 if(productRows.error){toast('تعذر تحميل المنتجات: '+productRows.error.message);
-return}window._allProducts=productRows.data||[];
+return}window._allProducts=productRows.data||[];enjazQuickSetProducts(window._allProducts);
 const previewShopSelect=$('adminOrderPreviewShopSelect');if(previewShopSelect){const previousPreviewShop=previewShopSelect.value;previewShopSelect.innerHTML='<option value="">اختار محلًا للمعاينة</option>'+shopRows.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');previewShopSelect.value=shopRows.some(x=>String(x.id)===String(previousPreviewShop))?previousPreviewShop:'';}
 const sharedImageShop=$('adminSharedImageShop');if(sharedImageShop){const prev=sharedImageShop.value;sharedImageShop.innerHTML='<option value="">اختار محلًا</option>'+shopRows.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');sharedImageShop.value=shopRows.some(x=>String(x.id)===String(prev))?prev:'';sharedImageShop.onchange=()=>{const sid=sharedImageShop.value;if($('productShop'))$('productShop').value=sid;document.querySelectorAll('#adminProducts [data-select-product]').forEach(c=>c.disabled=!!sid&&c.dataset.shopId!==sid)};}
 const applySharedImage=async(clear=false)=>{const sid=$('adminSharedImageShop')?.value||'',scope=$('adminSharedImageScope')?.value||'all',status=$('adminSharedProductImageStatus'),file=$('adminSharedProductImageFile')?.files?.[0];if(!sid)return toast('اختار المحل الأول.');let ids=[];if(scope==='selected'){ids=[...document.querySelectorAll('#adminProducts [data-select-product]:checked')].filter(c=>c.dataset.shopId===sid).map(c=>c.value);if(!ids.length)return toast('حدد المنتجات المطلوبة من قائمة المنتجات أولًا.')}else ids=(window._allProducts||[]).filter(x=>String(x.shop_id)===String(sid)).map(x=>x.id);if(!ids.length)return toast('المحل ده مفيهوش منتجات.');if(!clear&&!file)return toast('اختار الصورة الموحدة الأول.');const btn=$(clear?'adminClearSharedProductImage':'adminApplySharedProductImage');btn.disabled=true;if(status)status.textContent=clear?'جارٍ إزالة الصورة من المنتجات…':'جارٍ رفع الصورة وتطبيقها…';try{const image_url=clear?null:await uploadProductImage(file);const {error}=await db.from('w_products').update({image_url}).in('id',ids).eq('shop_id',sid);if(error)throw error;if(status)status.textContent=clear?`تم حذف الصورة من ${ids.length} منتج.`:`تم تطبيق الصورة على ${ids.length} منتج.`;toast(clear?'تم حذف الصورة من المنتجات.':'تم تطبيق الصورة على المنتجات.');if(!clear)$('adminSharedProductImageFile').value='';await refresh();await loadAdmin()}catch(e){if(status)status.textContent='تعذر تنفيذ العملية: '+(e.message||'');toast('تعذر تحديث صور المنتجات: '+(e.message||''))}finally{btn.disabled=false}};
@@ -2503,7 +2502,7 @@ if($('adminOrderPreviewOpen'))$('adminOrderPreviewOpen').onclick=()=>{const sid=
 refreshAdminProductSectionFilter(window._allProducts);
 renderSectionManager('adminMenuSections',$('productShop')?.value,false,window._allProducts.filter(x=>x.shop_id===$('productShop')?.value));
 renderBulkMoveControls('adminBulkMove',$('productShop')?.value);
-$('adminProducts').innerHTML=(productRows.data||[]).map(x=>`<div class="admin-row enjaz-sortable-product" draggable="true" data-sort-product="${esc(x.id)}" data-product-list-item="${esc(x.id)}"><span class="product-drag-handle" title="اسحب لترتيب المنتج" aria-hidden="true">⠿</span><label class="checkline"><input type="checkbox" data-select-product value="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}" ${x.shop_id!==$('productShop')?.value?'disabled':''}> تحديد</label><div class="meta"><b>${esc(x.name)}</b><small>${money(x.price)} · ${esc(x.category||'غير مصنف')} · ${x.is_available?'متاح':'موقوف'}</small></div><select data-admin-product-category="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}">${menuCategoryOptions(x.category||'غير مصنف',x.shop_id)}</select><button class="secondary" data-edit-product="${esc(x.id)}">تعديل</button><label class="secondary product-image-upload-label">${x.image_url?'تغيير الصورة':'إضافة صورة'}<input type="file" accept="image/jpeg,image/png,image/webp" data-product-image-file="${esc(x.id)}" hidden></label><button class="secondary" data-save-product-image="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}">حفظ الصورة</button><button class="secondary" data-product-variants="${esc(x.id)}">الأحجام والأسعار</button><button class="secondary" data-product-options="${esc(x.id)}">الإضافات والاختيارات</button><button class="secondary" data-toggle-product="${esc(x.id)}" data-available="${!x.is_available}">${x.is_available?'إخفاء':'إظهار'}</button><button class="danger" data-delete-product="${esc(x.id)}">حذف</button></div>`).join('')||'<p class="muted">لا توجد منتجات بعد.</p>';
+$('adminProducts').innerHTML=($('shopsAdvanced')&&!$('shopsAdvanced').open?[]:productRows.data||[]).map(x=>`<div class="admin-row enjaz-sortable-product" draggable="true" data-sort-product="${esc(x.id)}" data-product-list-item="${esc(x.id)}"><span class="product-drag-handle" title="اسحب لترتيب المنتج" aria-hidden="true">⠿</span><label class="checkline"><input type="checkbox" data-select-product value="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}" ${x.shop_id!==$('productShop')?.value?'disabled':''}> تحديد</label><div class="meta"><b>${esc(x.name)}</b><small>${money(x.price)} · ${esc(x.category||'غير مصنف')} · ${x.is_available?'متاح':'موقوف'}</small></div><select data-admin-product-category="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}">${menuCategoryOptions(x.category||'غير مصنف',x.shop_id)}</select><button class="secondary" data-edit-product="${esc(x.id)}">تعديل</button><label class="secondary product-image-upload-label">${x.image_url?'تغيير الصورة':'إضافة صورة'}<input type="file" accept="image/jpeg,image/png,image/webp" data-product-image-file="${esc(x.id)}" hidden></label><button class="secondary" data-save-product-image="${esc(x.id)}" data-shop-id="${esc(x.shop_id)}">حفظ الصورة</button><button class="secondary" data-product-variants="${esc(x.id)}">الأحجام والأسعار</button><button class="secondary" data-product-options="${esc(x.id)}">الإضافات والاختيارات</button><button class="secondary" data-toggle-product="${esc(x.id)}" data-available="${!x.is_available}">${x.is_available?'إخفاء':'إظهار'}</button><button class="danger" data-delete-product="${esc(x.id)}">حذف</button></div>`).join('')||'<p class="muted">لا توجد منتجات بعد.</p>';
  ensureProductOrderPreviewButton($('adminProducts'),$('adminProductShopFilter')?.value||'all',false);
  window._adminOrders=allOrders;
 window._couriers=cr.data||[];
@@ -3007,7 +3006,8 @@ toast('تمت إضافة المنتج');
 await refresh();
 await loadAdmin()}catch(e){toast(e.message||'تعذر رفع الصورة')}}
 
-async function editShop(id){const s=shops.find(x=>String(x.id)===String(id));if(!s)return;const name=prompt('اسم المحل',s.name);if(name===null)return;if(!name.trim())return toast('اسم المحل مطلوب.');const description=prompt('وصف المحل',s.description||'');if(description===null)return;const address=prompt('عنوان المحل',s.address||'');if(address===null)return;const phone=prompt('رقم تليفون المحل',s.phone||'');if(phone===null)return;const rawSlug=prompt('الرابط المخصص بالإنجليزية (بدون مسافات)',s.slug||'');if(rawSlug===null)return;const slug=normalizeShopSlug(rawSlug);if(!slug)return toast('الرابط لازم يكون حروف إنجليزية صغيرة وأرقام وشرطات فقط.');const {error}=await db.from('w_shops').update({name:name.trim(),description:description.trim(),address:address.trim()||null,phone:phone.trim()||null,slug}).eq('id',id);toast(error?error.message:'تم تعديل بيانات المحل والعنوان ورقم التليفون');if(!error){await refresh();await loadAdmin()}}
+async function editShop(id){return enjazQuickOpen(id)}
+async function editShopByPrompts(id){const s=shops.find(x=>String(x.id)===String(id));if(!s)return;const name=prompt('اسم المحل',s.name);if(name===null)return;if(!name.trim())return toast('اسم المحل مطلوب.');const description=prompt('وصف المحل',s.description||'');if(description===null)return;const address=prompt('عنوان المحل',s.address||'');if(address===null)return;const phone=prompt('رقم تليفون المحل',s.phone||'');if(phone===null)return;const rawSlug=prompt('الرابط المخصص بالإنجليزية (بدون مسافات)',s.slug||'');if(rawSlug===null)return;const slug=normalizeShopSlug(rawSlug);if(!slug)return toast('الرابط لازم يكون حروف إنجليزية صغيرة وأرقام وشرطات فقط.');const {error}=await db.from('w_shops').update({name:name.trim(),description:description.trim(),address:address.trim()||null,phone:phone.trim()||null,slug}).eq('id',id);toast(error?error.message:'تم تعديل بيانات المحل والعنوان ورقم التليفون');if(!error){await refresh();await loadAdmin()}}
 async function deleteShop(id){const shop=shops.find(x=>String(x.id)===String(id));if(!shop)return;if(!confirm(`حذف محل «${shop.name}» نهائيًا؟ سيتم حذف المنتجات والأحجام والإضافات والأقسام والعروض والكوبونات المرتبطة بالمحل حسب علاقات قاعدة البيانات. ستظل تفاصيل الأصناف المحفوظة داخل الطلبات السابقة كسجل للطلب. لا يمكن التراجع عن الحذف.`))return;const {error}=await db.from('w_shops').delete().eq('id',id);toast(error?('تعذر حذف المحل: '+error.message):'تم حذف المحل نهائيًا.');if(!error){await refresh();await loadAdmin()}}
 async function editProduct(id){return openProductEditor(id,false)}
 function openProductEditor(id,merchantOnly=false){
@@ -3605,8 +3605,7 @@ if($('saveOrderArchiveDays'))$('saveOrderArchiveDays').onclick=saveOrderArchiveS
 $('signup').onclick=signup;
 $('login').onclick=login;
 $('password')?.addEventListener('input',()=>{const v=$('password').value,checks=[v.length>=8,/[A-Z]/.test(v),/[a-z]/.test(v),/[0-9]/.test(v)],el=$('passwordRules');
-if(el){el.textContent=checks.every(Boolean)?'كلمة المرور مستوفية للشروط.':'المطلوب: '+[checks[0]?'':'8 أحرف على الأقل',checks[1]?'':'حرف كبير',checks[2]?'':'حرف صغير',checks[3]?'':'رقم'].filter(Boolean).join(' · ');
-el.classList.toggle('valid',checks.every(Boolean));
+if(el){[...el.children].forEach((chip,i)=>chip.classList.toggle('ok',checks[i]));
 }});
 $('guestLogin')?.addEventListener('click',guestLogin);
 $('showLogin').onclick=()=>setAuthMode('login');
@@ -3717,6 +3716,9 @@ $('accountLangAr').onclick=()=>window.ENJAZ_SET_LANG('ar');
 $('accountLangEn').onclick=()=>window.ENJAZ_SET_LANG('en');
 $('categorySearch').oninput=renderCategory;
 $('authLangToggle').onclick=()=>window.ENJAZ_SET_LANG(window.ENJAZ_LANG()==='ar'?'en':'ar');
+if($('cartBrowseShops'))$('cartBrowseShops').onclick=()=>document.querySelector('#bottomNav [data-page="homePage"]')?.click();
+if($('accountShareQr'))$('accountShareQr').onclick=()=>$('v61OpenAppQr')?.click();
+$('cartPage')?.classList.toggle('cart-is-empty',!cart.length);
 $('goCheckout').onclick=()=>{if(!cart.length)return toast('السلة فارغة.');
 showPage('checkoutPage')};
 if($('scheduleExceptionPeriods')&&!$('scheduleExceptionPeriods').children.length)addScheduleExceptionPeriod();
@@ -4035,3 +4037,91 @@ function enjazUpdateCartBar(){let bar=$('enjazCartBar');const count=cart.reduce(
 if(!count){bar?.remove();return}
 if(!bar){bar=document.createElement('button');bar.type='button';bar.id='enjazCartBar';bar.onclick=()=>{renderCart();showPage('cartPage')};document.body.appendChild(bar)}
 bar.innerHTML=`<span class="cart-bar-count">${count}</span><span>عرض السلة</span><strong>${money(cart.reduce((n,x)=>n+x.price*x.qty,0))}</strong>`}
+
+// Quick shop manager (admin): search, switch on/off, edit a shop and its products in one screen.
+const enjazQuick={shops:[],merchants:[],products:null,query:''};
+function enjazQuickSetShops(rows,merchants){enjazQuick.shops=rows;enjazQuick.merchants=merchants;enjazQuickRender()}
+function enjazQuickSetProducts(rows){enjazQuick.products=rows;enjazQuickRender()}
+function enjazQuickNorm(v){return String(v||'').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim()}
+function enjazQuickImage(url){return url?`<img src="${esc(url)}" alt="" loading="lazy">`:'<span aria-hidden="true">🏪</span>'}
+function enjazQuickRender(){const host=$('quickShopList');if(!host)return;
+ const q=enjazQuickNorm(enjazQuick.query),rows=enjazQuick.shops.filter(x=>!q||enjazQuickNorm(x.name+' '+x.category).includes(q));
+ host.innerHTML=rows.map(x=>{const count=enjazQuick.products?enjazQuick.products.filter(p=>p.shop_id===x.id).length:null;
+  return `<div class="qs-row"><button type="button" class="qs-open" data-qs-open="${esc(x.id)}"><span class="qs-thumb">${enjazQuickImage(x.logo_image_url||x.image_url)}</span><span class="qs-info"><b>${esc(x.name)}</b><small>${count===null?'…':count+' منتج'} · ${x.owner_id?'مربوط بتاجر':'<em>بدون تاجر</em>'}</small></span></button><button type="button" class="qs-switch${x.is_active?' on':''}" data-qs-toggle="${esc(x.id)}" aria-pressed="${!!x.is_active}">${x.is_active?'شغال':'موقوف'}</button></div>`}).join('')||'<p class="muted">مفيش محلات مطابقة.</p>';
+ host.querySelectorAll('[data-qs-open]').forEach(b=>b.onclick=()=>enjazQuickOpen(b.dataset.qsOpen));
+ host.querySelectorAll('[data-qs-toggle]').forEach(b=>b.onclick=async()=>{const x=enjazQuick.shops.find(r=>r.id===b.dataset.qsToggle);if(!x)return;b.disabled=true;
+  const {error}=await db.from('w_shops').update({is_active:!x.is_active}).eq('id',x.id);
+  if(error){b.disabled=false;return toast('تعذر الحفظ: '+error.message)}
+  x.is_active=!x.is_active;enjazQuickRender();toast(x.is_active?'المحل اشتغل':'المحل اتوقف');refresh()});
+}
+function enjazQuickClose(){$('quickShopEditor')?.remove();document.body.classList.remove('qs-lock');enjazQuickRender();refresh()}
+function enjazQuickOpen(id){
+ const shop=id?enjazQuick.shops.find(x=>String(x.id)===String(id)):null;if(id&&!shop)return;
+ $('quickShopEditor')?.remove();document.body.classList.add('qs-lock');
+ const box=document.createElement('div');box.id='quickShopEditor';box.className='qs-editor';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ box.innerHTML=`<div class="qs-sheet"><div class="qs-head"><button type="button" class="secondary" id="qsClose">← رجوع</button><b>${shop?esc(shop.name):'محل جديد'}</b></div>${shop?'<div class="qs-tabs"><button type="button" class="on" data-qs-tab="info">البيانات</button><button type="button" data-qs-tab="products">المنتجات</button></div>':''}<div id="qsBody"></div></div>`;
+ document.body.appendChild(box);$('qsClose').onclick=enjazQuickClose;
+ box.querySelectorAll('[data-qs-tab]').forEach(b=>b.onclick=()=>{box.querySelectorAll('[data-qs-tab]').forEach(x=>x.classList.toggle('on',x===b));b.dataset.qsTab==='info'?enjazQuickInfo(shop):enjazQuickProducts(shop)});
+ enjazQuickInfo(shop);
+}
+function enjazQuickInfo(shop){const body=$('qsBody');if(!body)return;
+ const v=k=>esc(shop?.[k]||''),taken=new Set(enjazQuick.shops.filter(x=>x.owner_id&&x.id!==shop?.id).map(x=>x.owner_id));
+ const categories=[...($('newShopCat')?.options||[])].map(o=>o.value);if(shop?.category&&!categories.includes(shop.category))categories.push(shop.category);
+ body.innerHTML=`<label>اسم المحل<input id="qsName" maxlength="120" value="${v('name')}"></label>
+ <label>القسم<select id="qsCategory">${categories.map(c=>`<option value="${esc(c)}"${c===shop?.category?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <label>رقم التليفون<input id="qsPhone" type="tel" dir="ltr" value="${v('phone')}"></label>
+ <label>العنوان<input id="qsAddress" value="${v('address')}"></label>
+ <label>وصف قصير<input id="qsDescription" value="${v('description')}"></label>
+ <label>صاحب المحل (حساب التاجر)<select id="qsOwner"><option value="">بدون تاجر</option>${enjazQuick.merchants.filter(m=>!taken.has(m.id)).map(m=>`<option value="${esc(m.id)}"${m.id===shop?.owner_id?' selected':''}>${esc(m.full_name||'تاجر')} ${esc(m.phone||'')}</option>`).join('')}</select></label>
+ ${shop?`<label>رابط المحل المخصص (إنجليزي بدون مسافات)<input id="qsSlug" dir="ltr" value="${v('slug')}"></label>`:''}
+ <label>صورة المحل<input id="qsLogo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+ <label>صورة الغلاف<input id="qsCover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+ <button type="button" class="primary full" id="qsSave">${shop?'حفظ':'إضافة المحل'}</button>
+ ${shop?'<button type="button" class="danger full" id="qsDelete">حذف المحل</button>':'<p class="hint">المحل الجديد بيتضاف موقوف. ضيف منتجاته وبعدين شغّله.</p>'}`;
+ $('qsSave').onclick=async()=>{const name=$('qsName').value.trim();if(!name)return toast('اكتب اسم المحل.');
+  const button=$('qsSave');button.disabled=true;
+  try{const data={name,category:$('qsCategory').value,phone:$('qsPhone').value.trim()||null,address:$('qsAddress').value.trim()||null,description:$('qsDescription').value.trim(),owner_id:$('qsOwner').value||null};
+   if(shop){data.slug=normalizeShopSlug($('qsSlug').value);if(!data.slug){button.disabled=false;return toast('الرابط لازم يكون حروف إنجليزية صغيرة وأرقام وشرطات فقط.')}}
+   const logo=$('qsLogo').files?.[0],cover=$('qsCover').files?.[0];
+   if(logo)data.image_url=data.logo_image_url=await uploadImage(logo,'shops');
+   if(cover)data.cover_url=data.cover_image_url=await uploadImage(cover,'shop-covers');
+   if(shop){const {error}=await db.from('w_shops').update(data).eq('id',shop.id);if(error)throw error;Object.assign(shop,data);toast('تم الحفظ ✓');document.querySelector('#quickShopEditor .qs-head b').textContent=name}
+   else{const {data:created,error}=await db.from('w_shops').insert({...data,slug:generatedShopSlug(name)+'-'+crypto.randomUUID().slice(0,4),is_active:false}).select('*').single();if(error)throw error;
+    enjazQuick.shops.unshift(created);await ensureShopSections(created.id);toast('المحل اتضاف ✓');enjazQuickOpen(created.id);document.querySelector('#quickShopEditor [data-qs-tab="products"]')?.click();return}
+  }catch(e){toast(String(e.message).includes('w_shops_slug_lower_uidx')?'الرابط مستخدم بالفعل. اختار رابطًا مختلفًا.':'تعذر الحفظ: '+(e.message||e))}
+  button.disabled=false};
+ if($('qsDelete'))$('qsDelete').onclick=async()=>{if(!confirm(`حذف «${shop.name}» وكل منتجاته نهائيًا؟ لا يمكن التراجع.`))return;
+  const {error}=await db.from('w_shops').delete().eq('id',shop.id);if(error)return toast('تعذر حذف المحل: '+error.message);
+  enjazQuick.shops.splice(enjazQuick.shops.indexOf(shop),1);toast('تم حذف المحل.');enjazQuickClose()};
+}
+async function enjazQuickProducts(shop){const body=$('qsBody');if(!body)return;
+ body.innerHTML='<p class="muted">جاري تحميل المنتجات…</p>';
+ const {data,error}=await db.from('w_products').select('id,shop_id,name,price,category,image_url,is_available').eq('shop_id',shop.id).order('category').order('name');
+ if(!$('quickShopEditor')||!body.isConnected)return;
+ if(error){body.innerHTML=`<p class="hint">تعذر تحميل المنتجات: ${esc(error.message)}</p>`;return}
+ const items=data||[],categories=[...new Set(items.map(p=>p.category).filter(Boolean))];
+ const sync=()=>{if(enjazQuick.products){enjazQuick.products=enjazQuick.products.filter(p=>p.shop_id!==shop.id).concat(items);window._allProducts=enjazQuick.products}};
+ body.innerHTML=`<div class="qs-add"><input id="qsNewName" placeholder="اسم منتج جديد"><input id="qsNewPrice" type="number" min="0" inputmode="decimal" placeholder="السعر"><input id="qsNewCategory" list="qsCategories" placeholder="القسم"><button type="button" class="primary" id="qsAdd">إضافة</button></div><datalist id="qsCategories">${categories.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="qsSearch" type="search" placeholder="دوّر على منتج…"><p class="hint">عدّل الاسم أو السعر واخرج من الخانة، بيتحفظ لوحده. اضغط على الصورة لتغييرها.</p><div id="qsProducts"></div>`;
+ const draw=()=>{const q=enjazQuickNorm($('qsSearch').value),list=$('qsProducts');
+  const rows=items.filter(p=>!q||enjazQuickNorm(p.name+' '+p.category).includes(q));
+  list.innerHTML=rows.slice(0,60).map(p=>`<div class="qs-product" data-qs-product="${esc(p.id)}"><label class="qs-thumb" title="تغيير الصورة">${p.image_url?`<img src="${esc(p.image_url)}" alt="" loading="lazy">`:'<span aria-hidden="true">📷</span>'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden data-qs-image></label><input data-qs-name value="${esc(p.name)}" aria-label="اسم المنتج"><input data-qs-price type="number" min="0" inputmode="decimal" value="${Number(p.price)}" aria-label="السعر"><button type="button" class="qs-switch${p.is_available?' on':''}" data-qs-available>${p.is_available?'متاح':'خلصان'}</button><button type="button" class="qs-remove" data-qs-remove aria-label="حذف المنتج">✕</button></div>`).join('')+(rows.length>60?`<p class="hint">ظاهر 60 من ${rows.length}. استخدم البحث للوصول للباقي.</p>`:'')||'<p class="muted">مفيش منتجات.</p>';
+  list.querySelectorAll('[data-qs-product]').forEach(row=>{const p=items.find(x=>x.id===row.dataset.qsProduct);
+   const save=async changes=>{const {error}=await db.from('w_products').update(changes).eq('id',p.id);if(error){toast('تعذر الحفظ: '+error.message);return false}Object.assign(p,changes);sync();toast('تم الحفظ ✓');return true};
+   row.querySelector('[data-qs-name]').onchange=async e=>{const name=e.target.value.trim();if(!name||!await save({name}))e.target.value=p.name};
+   row.querySelector('[data-qs-price]').onchange=async e=>{const price=Number(e.target.value);if(e.target.value===''||!(price>=0)||!await save({price}))e.target.value=p.price};
+   row.querySelector('[data-qs-available]').onclick=async e=>{e.target.disabled=true;if(await save({is_available:!p.is_available}))draw();else e.target.disabled=false};
+   row.querySelector('[data-qs-image]').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{toast('جاري رفع الصورة…');if(await save({image_url:await uploadImage(file,'products')}))draw()}catch(err){toast(err.message||'تعذر رفع الصورة')}};
+   row.querySelector('[data-qs-remove]').onclick=async()=>{if(!confirm(`حذف «${p.name}»؟`))return;const {error}=await db.from('w_products').delete().eq('id',p.id);if(error)return toast('تعذر الحذف: '+error.message);items.splice(items.indexOf(p),1);sync();draw()};
+  })};
+ $('qsSearch').oninput=draw;
+ $('qsAdd').onclick=async()=>{const name=$('qsNewName').value.trim(),raw=$('qsNewPrice').value,price=Number(raw);if(!name||raw===''||!(price>=0))return toast('اكتب اسم المنتج والسعر.');
+  $('qsAdd').disabled=true;const {data:created,error}=await db.from('w_products').insert({shop_id:shop.id,name,price,category:$('qsNewCategory').value.trim()||'غير مصنف',is_available:true}).select('id,shop_id,name,price,category,image_url,is_available').single();
+  $('qsAdd').disabled=false;if(error)return toast('تعذرت الإضافة: '+error.message);
+  items.unshift(created);sync();$('qsNewName').value=$('qsNewPrice').value='';$('qsSearch').value='';draw();$('qsNewName').focus();toast('المنتج اتضاف ✓')};
+ draw();
+}
+(()=>{const search=$('quickShopSearch');if(!search)return;
+ search.oninput=()=>{enjazQuick.query=search.value;enjazQuickRender()};
+ $('quickShopAdd').onclick=()=>enjazQuickOpen(null);
+ $('shopsAdvanced')?.addEventListener('toggle',()=>{if($('shopsAdvanced').open&&!$('adminProducts')?.querySelector('[data-product-list-item]'))loadAdmin()});
+})();
